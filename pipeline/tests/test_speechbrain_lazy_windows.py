@@ -28,9 +28,14 @@ PIPELINE_DIR = Path(__file__).resolve().parents[1]
 
 SCRIPT = r"""
 import inspect, sys, types, uuid
-GUARD = sys.argv[1] == "guard"
+MODE = sys.argv[1]
+GUARD = MODE in ("guard", "package")
+if MODE == "package":
+    # Only import the package, as a stage run on its own does: the import hook
+    # must patch speechbrain when it loads later.
+    import publikclip_pipeline  # noqa: F401
 import speechbrain.utils.importutils as iu
-if GUARD:
+if MODE == "guard":
     from publikclip_pipeline import compat
     assert compat.harden_speechbrain_lazy_modules()
 lazy = [k for k, v in sys.modules.items() if isinstance(v, iu.LazyModule)]
@@ -83,6 +88,16 @@ def test_without_the_guard_the_windows_walk_fails_like_the_blind_test():
 
 def test_with_the_guard_the_walk_passes_and_lazy_imports_still_work():
     out = _run("guard")
+    assert out.returncode == 0, out.stderr[-2000:]
+    assert "WALK OK" in out.stdout
+    assert "LAZY IMPORT OK" in out.stdout
+
+
+def test_importing_the_package_guards_a_later_speechbrain_import():
+    # Windows CI (Dec 12): EventsStage run directly, after another test had
+    # imported speechbrain, hit the ImportError: no stage runner had called
+    # the guard. The package import now installs it for every later import.
+    out = _run("package")
     assert out.returncode == 0, out.stderr[-2000:]
     assert "WALK OK" in out.stdout
     assert "LAZY IMPORT OK" in out.stdout

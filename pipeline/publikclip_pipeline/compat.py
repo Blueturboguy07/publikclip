@@ -29,13 +29,51 @@ class, so the lazy modules that already exist are covered too."""
 
 from __future__ import annotations
 
+import importlib.abc
 import sys
 
 _PATCHED_FLAG = "_publikclip_inspect_guard"
+_IMPORTUTILS = "speechbrain.utils.importutils"
 
 
 def _is_inspect_frame(filename: str) -> bool:
     return filename.replace("\\", "/").rsplit("/", 1)[-1] == "inspect.py"
+
+
+class _GuardOnImport(importlib.abc.MetaPathFinder):
+    """Patches LazyModule the moment speechbrain.utils.importutils is loaded,
+    whoever imports it (pyannote inside whisperx, SER, a test). The Windows CI
+    run showed the other entry points: a stage run on its own (no stage
+    runner) imported librosa after speechbrain and hit the same ImportError."""
+
+    def find_spec(self, fullname, path, target=None):
+        if fullname != _IMPORTUTILS:
+            return None
+        for finder in sys.meta_path:
+            if finder is self or not hasattr(finder, "find_spec"):
+                continue
+            spec = finder.find_spec(fullname, path, target)
+            if spec is None or spec.loader is None or not hasattr(spec.loader, "exec_module"):
+                continue
+            original_exec = spec.loader.exec_module
+
+            def exec_module(module, _original=original_exec):
+                _original(module)
+                lazy = getattr(module, "LazyModule", None)
+                if lazy is not None:
+                    _patch(lazy)
+
+            spec.loader.exec_module = exec_module
+            return spec
+        return None
+
+
+def install_import_guard() -> None:
+    """Guard speechbrain's lazy modules from the first import on (called when
+    the package loads). Also patches a speechbrain that is already loaded."""
+    if not any(isinstance(f, _GuardOnImport) for f in sys.meta_path):
+        sys.meta_path.insert(0, _GuardOnImport())
+    harden_speechbrain_lazy_modules()
 
 
 def harden_speechbrain_lazy_modules(import_if_missing: bool = False) -> bool:
@@ -46,19 +84,24 @@ def harden_speechbrain_lazy_modules(import_if_missing: bool = False) -> bool:
     ``import_if_missing`` (the ASR stage asks for that before whisperx can
     import it). Safe to call many times. Returns True when the guard is in
     place."""
-    if "speechbrain.utils.importutils" not in sys.modules:
+    if _IMPORTUTILS not in sys.modules:
         if not import_if_missing and "speechbrain" not in sys.modules:
             return False
         try:
             import speechbrain.utils.importutils  # noqa: F401
         except Exception:  # noqa: BLE001 - not installed: nothing to guard
             return False
-    importutils = sys.modules.get("speechbrain.utils.importutils")
+    importutils = sys.modules.get(_IMPORTUTILS)
     lazy = getattr(importutils, "LazyModule", None)
     if lazy is None:
         return False
+    _patch(lazy)
+    return True
+
+
+def _patch(lazy: type) -> None:
     if getattr(lazy, _PATCHED_FLAG, False):
-        return True
+        return
     original = lazy.ensure_module
 
     def ensure_module(self, stacklevel: int):
@@ -75,4 +118,3 @@ def harden_speechbrain_lazy_modules(import_if_missing: bool = False) -> bool:
 
     lazy.ensure_module = ensure_module
     setattr(lazy, _PATCHED_FLAG, True)
-    return True
