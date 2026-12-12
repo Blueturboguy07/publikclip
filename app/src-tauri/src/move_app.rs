@@ -68,7 +68,7 @@ pub fn classify(original: &Path, home: &Path) -> Place {
 /// $4 the disk image volume to eject ("" = none), $5 the app in Applications.
 pub const RELAUNCH_SCRIPT: &str = r#"while /bin/kill -0 "$1" 2>/dev/null; do /bin/sleep 0.2; done
 if [ -n "$2" ] && [ -d "$2" ]; then /bin/mv "$2" "$3" 2>/dev/null; fi
-if [ -n "$4" ]; then /usr/bin/hdiutil detach "$4" -quiet 2>/dev/null; fi
+if [ -n "$4" ]; then /usr/bin/hdiutil detach "$4" -quiet 2>/dev/null || { /bin/sleep 2; /usr/bin/hdiutil detach "$4" -force -quiet 2>/dev/null; }; fi
 /usr/bin/open "$5""#;
 
 /// The volume of a path under /Volumes ("/Volumes/publikclip" for "/Volumes/publikclip/x.app").
