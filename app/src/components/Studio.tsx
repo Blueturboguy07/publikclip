@@ -23,6 +23,8 @@ const CAPTION_PRESETS = ['classic', 'beast', 'hormozi', 'minimal', 'karaoke-pop'
 interface Props {
   jobs: JobSummary[]
   running: boolean
+  /** The job the working run belongs to (a resumed job keeps its old status in the list until it ends). */
+  activeJob?: string | null
   stages: Record<string, { fraction: number; message: string }>
   error: string | null
   /** the step that was running when the run stopped */
@@ -49,7 +51,8 @@ function shortWhen(iso?: string | null): string {
 }
 
 /** What a SESSIONS row says about its job, always visible (not only on hover). */
-function jobState(job: JobSummary, running: boolean): string {
+function jobState(job: JobSummary, running: boolean, activeJob: string | null): string {
+  if (running && job.id === activeJob) return 'working'
   if (job.rendered) return 'done · open'
   if (job.status === 'failed' && job.error) {
     const stage = explainStop(job.error).stage
@@ -60,7 +63,7 @@ function jobState(job: JobSummary, running: boolean): string {
 }
 
 export default function Studio({
-  jobs, running, stages, error, failedStage, startedAt, videoSec, captionsInUse,
+  jobs, running, activeJob, stages, error, failedStage, startedAt, videoSec, captionsInUse,
   onRun, onRetry, onOpenLoop, onOpenJob, onResume
 }: Props) {
   const [source, setSource] = useState('')
@@ -295,11 +298,11 @@ export default function Studio({
                 (job.source ? `\n${job.source}` : '')
               }
             >
-              <span className={`led ${job.rendered ? 'led-on' : job.status === 'failed' ? 'led-err' : 'led-half'}`} />
+              <span className={`led ${running && job.id === activeJob ? 'led-half' : job.rendered ? 'led-on' : job.status === 'failed' ? 'led-err' : 'led-half'}`} />
               <span className="rail-job-text">
                 <span className="rail-job-title">{job.title ?? job.id}</span>
                 <span className="rail-job-hint">
-                  {jobState(job, running)}
+                  {jobState(job, running, activeJob ?? null)}
                   {job.started_at ? ` · ${shortWhen(job.started_at)}` : ''}
                 </span>
               </span>

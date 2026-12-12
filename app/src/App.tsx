@@ -255,6 +255,7 @@ export default function App() {
       <Studio
         jobs={jobs}
         running={running}
+        activeJob={activeJob}
         stages={stages}
         error={runError}
         failedStage={failedStage}
