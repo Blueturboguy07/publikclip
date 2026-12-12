@@ -55,7 +55,7 @@ function jobState(job: JobSummary, running: boolean): string {
     const stage = explainStop(job.error).stage
     return `stopped${stage ? ` at ${STAGE_LABELS[stage] ?? stage}` : ''} · resume`
   }
-  if (job.status === 'running' && running) return 'working'
+  if (running && (job.status === 'running' || job.status === 'pending')) return 'working'
   return 'not finished · resume'
 }
 
