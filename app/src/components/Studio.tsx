@@ -5,7 +5,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import { api, dollars } from '../api'
 import { VIDEO_EXTENSIONS, pickVideo } from '../files'
 import {
-  FIRST_RUN_NOTE, STAGE_LABELS, STAGE_ORDER, explainStop, fmtElapsed, runTimeLine,
+  FIRST_RUN_NOTE, PER_MINUTE_NOTE, STAGE_LABELS, STAGE_ORDER, explainStop, fmtElapsed, runTimeLine,
   videoCostLine, videoCostMicros
 } from '../runhelp'
 import type { JobSummary, PublikStatus, UpdateNotice } from '../types'
@@ -356,7 +356,7 @@ export default function Studio({
           {notice && <p className="input-notice mono">{notice}</p>}
           {!running && !error && (
             <p className="run-estimate">
-              {FIRST_RUN_NOTE}
+              {jobs.some((j) => j.rendered) ? PER_MINUTE_NOTE : FIRST_RUN_NOTE}
               {llm === 'publik' &&
                 ` Scoring one video with publik API costs ${videoCostLine(Date.now())} of publik balance. The other steps run on this computer and cost nothing.`}
             </p>
@@ -474,7 +474,8 @@ export default function Studio({
         {running && startedAt && (
           <p className="run-estimate mono">
             Running for {fmtElapsed(now - startedAt)}.{' '}
-            {videoSec ? runTimeLine(videoSec) : FIRST_RUN_NOTE} You can use other apps meanwhile.
+            {videoSec ? runTimeLine(videoSec) : jobs.some((j) => j.rendered) ? PER_MINUTE_NOTE : FIRST_RUN_NOTE} You
+            can use other apps meanwhile.
           </p>
         )}
 

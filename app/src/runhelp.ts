@@ -168,8 +168,9 @@ export function runTimeLine(videoSec: number): string {
   return `About ${lo} to ${fmtDuration(hi)} for this ${vid}-minute video on this computer.`
 }
 
+export const PER_MINUTE_NOTE = 'A run takes about 2 to 4 minutes for each minute of video.'
 export const FIRST_RUN_NOTE =
-  'A run takes about 2 to 4 minutes for each minute of video. The first run also downloads about 5 GB of models, one time.'
+  PER_MINUTE_NOTE + ' The first run also downloads about 5 GB of models, one time.'
 
 /** "4 min 05 s" */
 export function fmtElapsed(ms: number): string {
