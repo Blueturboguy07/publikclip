@@ -456,6 +456,12 @@ class GeminiClient:
         self._last_call_at = 0.0
         # Models whose daily quota this run used up: skipped without a call.
         self._day_out: dict[str, QuotaHit] = {}
+        # publik API: what this client's calls cost, from each answer's
+        # x-publik-charge-micros header (the gateway's own charge). The review
+        # screen shows it as the real cost of scoring the video.
+        self.spent_micros = 0
+        self.calls = 0
+        self.cached_calls = 0
 
     def generate_json(
         self, prompt: str, schema: dict, images: list[bytes] | None = None
@@ -489,6 +495,7 @@ class GeminiClient:
         key = _cache_key(self.backend, self.model, prompt, schema, images)
         cache_file = _cache_dir() / f"{key}.json"
         if cache_file.exists():
+            self.cached_calls += 1
             return json.loads(cache_file.read_text())
         # A repeated call is the same call: the gateway can dedupe on it.
         headers = {**headers, "x-publik-idempotency-key": key}
@@ -500,6 +507,10 @@ class GeminiClient:
             if res.status_code in (401, 402, 403):
                 raise _publik_error(res)
             _record_publik_status(res)
+            self.calls += 1
+            charge = res.headers.get("x-publik-charge-micros", "")
+            if charge.isdigit():
+                self.spent_micros += int(charge)
             if res.status_code == 429:
                 # The gateway's own words: a quota backoff and a "credits
                 # depleted" billing stop look identical as bare 429s but

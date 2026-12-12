@@ -55,11 +55,14 @@ function fmt(t: number): string {
 interface Props {
   jobId: string
   clipIndex: number
+  /** The clip's place in the clip list (1-based) and the list's length, for the header. */
+  clipNumber?: number
+  clipCount?: number
   onClose: () => void
   onRendered: () => void
 }
 
-export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Props) {
+export default function ClipEditor({ jobId, clipIndex, clipNumber, clipCount, onClose, onRendered }: Props) {
   const [ctx, setCtx] = useState<EditContext | null>(null)
   const [edit, setEdit] = useState<EditState | null>(null)
   const [rendering, setRendering] = useState(false)
@@ -465,7 +468,7 @@ export default function ClipEditor({ jobId, clipIndex, onClose, onRendered }: Pr
       <header className="editor-head">
         <button className="btn-ghost" onClick={onClose}>← clips</button>
         <span className="mono editor-title">
-          CLIP {clipIndex} · {fmt(edit.start)}–{fmt(edit.end)} ·{' '}
+          CLIP {clipNumber ?? clipIndex + 1}{clipCount ? ` OF ${clipCount}` : ''} · {fmt(edit.start)}–{fmt(edit.end)} ·{' '}
           {(edit.end - edit.start).toFixed(1)}s source
         </span>
         <button className="btn-primary editor-render" onClick={doRender} disabled={rendering}>

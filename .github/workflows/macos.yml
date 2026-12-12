@@ -71,6 +71,11 @@ jobs:
         working-directory: app/src-tauri
         run: cargo test --locked
 
+      # The run-stop advice, the time range and the cost line (src/runhelp.ts).
+      - name: App text unit tests
+        working-directory: app
+        run: node --test tests/runhelp.test.ts
+
       - name: The bundle must not carry a venv or a dev cache
         # prepare-resources.mjs excludes .venv/__pycache__/tests, and
         # uv_project_environment() keeps uv from creating one at runtime. If

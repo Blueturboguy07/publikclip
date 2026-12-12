@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { api } from '../api'
+import { revealItemInDir } from '@tauri-apps/plugin-opener'
+import { api, dollars } from '../api'
 import type { Clip, JobResults, RenderOutput } from '../types'
 import ClipEditor from './ClipEditor'
 
@@ -18,8 +19,10 @@ const CAMERA_MODES: [string, string][] = [
 
 interface Props {
   results: JobResults
+  /** the clip to show first (after a restyle: the clip that was open) */
+  initialSelected?: number
   onBack: () => void
-  onRestyle: (captions: string, camera: string) => void
+  onRestyle: (captions: string, camera: string, selected: number) => void
 }
 
 const RULE_LABELS: Record<string, string> = {
@@ -60,10 +63,12 @@ function fmtTime(t: number): string {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-export default function Review({ results, onBack, onRestyle }: Props) {
+export default function Review({ results, initialSelected = 0, onBack, onRestyle }: Props) {
   const outputs = results.render?.outputs ?? []
   const clips = results.score?.clips ?? []
-  const [selected, setSelected] = useState(0)
+  const [selected, setSelected] = useState(
+    initialSelected < (results.render?.outputs?.length ?? 0) ? initialSelected : 0
+  )
   const [exported, setExported] = useState<Record<number, string>>({})
   const currentPreset = results.render?.caption_preset ?? 'classic'
   const [restylePreset, setRestylePreset] = useState(currentPreset)
@@ -94,6 +99,8 @@ export default function Review({ results, onBack, onRestyle }: Props) {
           key={`${editing}-${reloadKey}`}
           jobId={results.job_id}
           clipIndex={editing}
+          clipNumber={Math.max(0, outputs.findIndex((o) => o.clip === editing)) + 1}
+          clipCount={outputs.length}
           onClose={() => setEditing(null)}
           onRendered={() => setReloadKey((k) => k + 1)}
         />
@@ -113,7 +120,10 @@ export default function Review({ results, onBack, onRestyle }: Props) {
           <p className="review-sub mono">
             {outputs.length} clips · {scoredBy(results.score)} ·{' '}
             {results.candidates?.heatmap_present ? 'replay heatmap in play' : 'no public heatmap'}
+            {results.score?.cost_micros != null &&
+              ` · scoring cost ${dollars(results.score.cost_micros)} of publik balance`}
           </p>
+          <p className="review-sub mono">Scores are out of 100. Higher means a better short clip.</p>
         </div>
       </header>
 
@@ -144,10 +154,10 @@ export default function Review({ results, onBack, onRestyle }: Props) {
         <button
           className="btn-primary restyle-go"
           disabled={!styleChanged}
-          onClick={() => onRestyle(restylePreset, restyleCamera)}
-          title="re-renders only the changed stages — scores and cuts stay"
+          onClick={() => onRestyle(restylePreset, restyleCamera, selected)}
+          title={`Renders all ${outputs.length} clips again with this style; scores and cuts stay. To change one clip only, use EDIT CLIP.`}
         >
-          RESTYLE + RE-RENDER
+          RESTYLE ALL {outputs.length} CLIPS
         </button>
       </div>
 
@@ -161,7 +171,10 @@ export default function Review({ results, onBack, onRestyle }: Props) {
               onClick={() => setSelected(i)}
               style={{ animationDelay: `${i * 50}ms` }}
             >
-              <span className="film-score mono">{Math.round(clip?.score ?? out.score)}</span>
+              <span className="film-score mono">
+                {Math.round(clip?.score ?? out.score)}
+                <span className="film-score-of">/100</span>
+              </span>
               <span className="film-time mono">{clip ? fmtTime(clip.start) : ''}</span>
               <span className="film-platform">{out.best_platform}</span>
             </button>
@@ -187,7 +200,16 @@ export default function Review({ results, onBack, onRestyle }: Props) {
                 {exported[pair.out.clip] ? 'EXPORTED ✓' : 'EXPORT MP4'}
               </button>
               {exported[pair.out.clip] && (
-                <span className="mono export-path">{exported[pair.out.clip]}</span>
+                <span className="export-done">
+                  Saved to Downloads:{' '}
+                  <span className="mono export-path">{exported[pair.out.clip]}</span>{' '}
+                  <button
+                    className="btn-link"
+                    onClick={() => revealItemInDir(exported[pair.out!.clip]).catch(() => {})}
+                  >
+                    Show in folder
+                  </button>
+                </span>
               )}
             </div>
           </div>
@@ -195,7 +217,10 @@ export default function Review({ results, onBack, onRestyle }: Props) {
           <aside className="audit">
             <p className="audit-kicker">THE AUDIT</p>
             <div className="audit-score-row">
-              <span className="audit-big mono">{Math.round(pair.clip.score)}</span>
+              <span className="audit-big mono">
+                {Math.round(pair.clip.score)}
+                <span className="audit-of">/100</span>
+              </span>
               <div className="audit-platforms">
                 {Object.entries(pair.clip.platform_scores).map(([platform, value]) => (
                   <div className="platform-row" key={platform}>

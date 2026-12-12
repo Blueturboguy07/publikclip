@@ -128,18 +128,37 @@ jobs:
         with:
           workspaces: app/src-tauri
 
-      # Not code-signed. With the update key, tauri build also writes <installer>.sig
+      # Code-signed only when the Azure secrets exist. With the update key, tauri build also writes <installer>.sig
       # (createUpdaterArtifacts on from --config; tauri.conf.json keeps it off for source builds).
-      - name: Build the NSIS installer (unsigned) and its update signature
+      - name: Build the NSIS installer (signed when the Azure secrets exist) and its update signature
         working-directory: app
         shell: pwsh
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Azure Artifact Signing (same secret names as Iris). All six set: Tauri signs the app
+          # and the installer through bundle.windows.signCommand, BEFORE it writes the update
+          # signature. Any one missing: the build stays unsigned and green.
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          AZURE_SIGNING_PROFILE: ${{ secrets.AZURE_SIGNING_PROFILE }}
         run: |
           if (-not $env:TAURI_SIGNING_PRIVATE_KEY) { Write-Error "The TAURI_SIGNING_PRIVATE_KEY secret is not set. The installer would have no update signature."; exit 1 }
           $cfg = Join-Path $env:RUNNER_TEMP "updater.conf.json"
-          '{"bundle":{"createUpdaterArtifacts":true}}' | Set-Content $cfg -Encoding ascii
+          $conf = @{ bundle = @{ createUpdaterArtifacts = $true } }
+          $azure = @('AZURE_CLIENT_ID','AZURE_CLIENT_SECRET','AZURE_TENANT_ID','AZURE_SIGNING_ENDPOINT','AZURE_SIGNING_ACCOUNT','AZURE_SIGNING_PROFILE')
+          if (@($azure | Where-Object { -not [Environment]::GetEnvironmentVariable($_) }).Count -eq 0) {
+            cargo install trusted-signing-cli --locked
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $conf.bundle.windows = @{ signCommand = "trusted-signing-cli -e $($env:AZURE_SIGNING_ENDPOINT) -a $($env:AZURE_SIGNING_ACCOUNT) -c $($env:AZURE_SIGNING_PROFILE) -d publikclip %1" }
+            Write-Host 'Azure Artifact Signing: on.'
+          } else {
+            Write-Host 'No Azure Artifact Signing secrets: the installer stays unsigned.'
+          }
+          $conf | ConvertTo-Json -Depth 5 | Set-Content $cfg -Encoding ascii
           npm ci
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npx tauri build --bundles nsis --config $cfg

@@ -102,8 +102,10 @@ pub fn provision() -> Result<Value, String> {
     let mut prior = read_credential().unwrap_or(json!({}));
     let mut install_id = prior["install_id"].as_str().map(String::from).unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
     for _ in 0..2 {
-        let body = json!({ "app_token": token, "app_slug": APP_SLUG, "app_version": APP_VERSION, "os": OS, "arch": std::env::consts::ARCH,
+        let mut body = json!({ "app_token": token, "app_slug": APP_SLUG, "app_version": APP_VERSION, "os": OS, "arch": std::env::consts::ARCH,
             "install_id": install_id, "disclosure_version": 1, "dialects": ["chat_completions"] });
+        // The computer's name, so the link page and the Wallet do not say "an unnamed device".
+        if let Some(name) = device_name() { body["device_name"] = json!(name); }
         let url = format!("{}/api/v1/installs", origin());
         let (code, res) = curl(&["-m", "20", "-X", "POST", &url, "-H", "content-type: application/json", "--data-binary", "@-"], &body.to_string())?;
         let key = res["key"].as_str().or(if code == 200 { prior["key"].as_str() } else { None }).map(String::from);
@@ -117,6 +119,28 @@ pub fn provision() -> Result<Value, String> {
         return Err(res["error"]["message"].as_str().map(String::from).unwrap_or_else(|| format!("publik could not set up this computer ({code}).")));
     }
     Err("publik could not set up this computer.".into())
+}
+
+/// The name the person gave this computer: macOS "Computer Name" (System Settings > General >
+/// Sharing), Windows COMPUTERNAME, else the host name. At most 120 characters (POST /installs).
+pub fn device_name() -> Option<String> {
+    let from_cmd = |prog: &str, args: &[&str]| -> Option<String> {
+        let out = crate::quiet_command(prog).args(args).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    };
+    let raw = if cfg!(target_os = "macos") {
+        from_cmd("/usr/sbin/scutil", &["--get", "ComputerName"]).or_else(|| from_cmd("hostname", &[]))
+    } else if cfg!(windows) {
+        std::env::var("COMPUTERNAME").ok()
+    } else {
+        std::fs::read_to_string("/etc/hostname").ok().or_else(|| from_cmd("hostname", &[]))
+    };
+    clean_device_name(raw?.as_str())
+}
+
+fn clean_device_name(raw: &str) -> Option<String> {
+    let name: String = raw.chars().filter(|c| !c.is_control()).collect::<String>().trim().chars().take(120).collect();
+    (!name.is_empty()).then_some(name)
 }
 
 /// GET /api/v1/wallet: (status, wallet or None, message). Err: publik is not reachable.
@@ -356,6 +380,13 @@ mod tests {
         assert!(!has_plan(&json!({ "plan": { "kind": "none" }, "balance_micros": 0 })));
         assert!(has_plan(&json!({ "plan": { "kind": "pack" }, "balance_micros": 0 })));
         assert!(has_plan(&json!({ "plan": { "kind": "none" }, "balance_micros": 1 })));
+    }
+
+    #[test]
+    fn the_device_name_is_trimmed_and_capped() {
+        assert_eq!(clean_device_name("  Mann's MacBook Pro\n").as_deref(), Some("Mann's MacBook Pro"));
+        assert_eq!(clean_device_name("\n  \t"), None);
+        assert_eq!(clean_device_name(&"x".repeat(300)).map(|n| n.chars().count()), Some(120));
     }
 
     #[test]

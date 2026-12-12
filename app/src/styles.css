@@ -275,14 +275,17 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.rail-job-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+/* Always visible: what the job did and what a click does (it was hover-only; blind test). */
 .rail-job-hint {
   font-family: var(--mono);
   font-size: 10px;
-  color: var(--faint);
-  opacity: 0;
-  transition: opacity 0.15s;
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.rail-job:hover .rail-job-hint { opacity: 1; }
+.rail-job:hover .rail-job-hint { color: var(--amber); }
 
 .stage-area {
   position: relative;
@@ -390,6 +393,12 @@ body {
   transition: width 0.4s ease;
 }
 .deck-row.done .deck-fill { background: var(--green); width: 100% !important; }
+/* A step that has not started is an empty bar (it looked full; blind test). */
+.deck-row.idle .deck-fill { width: 0; }
+.deck-row.idle .deck-msg { color: var(--faint); }
+.deck-row.failed .deck-name { color: var(--red); }
+.deck-row.failed .deck-fill { background: var(--red); }
+.deck-row.failed .deck-msg { color: var(--red); }
 .deck-fill.indeterminate { width: 30%; animation: sweep 1.3s ease-in-out infinite; }
 @keyframes sweep {
   0% { transform: translateX(-110%); }
@@ -397,6 +406,19 @@ body {
 }
 .deck-msg { grid-column: 2; font-size: 12px; color: var(--dim); min-height: 15px; }
 
+.run-estimate { margin-top: 14px; max-width: 780px; font-size: 12px; line-height: 1.6; color: var(--dim); }
+.low-balance { margin-top: 18px; max-width: 780px; }
+.error-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.error-body p { margin: 0; color: var(--text); }
+.error-detail {
+  margin-top: 6px;
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 11px;
+  color: var(--dim);
+}
 .error-block {
   margin-top: 28px;
   max-width: 780px;
@@ -479,7 +501,9 @@ body {
   display: block;
 }
 .monitor-actions { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-.export-path { font-size: 10px; color: var(--faint); word-break: break-all; }
+.export-path { font-size: 11px; color: var(--dim); word-break: break-all; }
+.export-done { font-size: 13px; color: var(--green); }
+.film-score-of, .audit-of { font-size: 0.45em; color: var(--faint); margin-left: 2px; font-weight: 500; }
 
 /* THE AUDIT */
 .audit { min-width: 0; }
@@ -1106,3 +1130,17 @@ body {
 .publik-gate .btn-primary { font-size: 13px; padding: 10px 18px; }
 .publik-gate-inline { margin-top: 14px; }
 .ob-required { font-size: 12px !important; color: var(--faint) !important; margin-top: 8px; }
+
+/* Quit while a run works (App.tsx): above every screen. */
+.quit-scrim { z-index: 50; }
+.quit-modal h3 { margin: 0 0 10px; font-size: 18px; }
+.quit-modal p { margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: var(--dim); }
+
+/* Onboarding step 1: Continue stays in view on a short window. */
+.ob-next {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding: 14px 0 6px;
+  background: linear-gradient(to top, var(--ink) 70%, transparent);
+}

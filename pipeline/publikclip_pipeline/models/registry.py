@@ -27,6 +27,7 @@ class ModelSpec:
     url: str
     sha256: str | None = None
     approx_mb: int = 0
+    label: str = ""      # plain words for the progress line ("speaker model")
 
 
 REGISTRY: dict[str, ModelSpec] = {}
@@ -45,16 +46,55 @@ def is_present(spec: ModelSpec) -> bool:
     return model_path(spec).exists()
 
 
-def ensure(spec: ModelSpec, progress: ProgressFn) -> Path:
-    """Download with resume; verify sha256 when pinned."""
+# A dropped connection or a busy server (5xx, 429) gets this many more tries, after these
+# waits, before the stage stops. The .part file keeps what arrived, so a retry resumes.
+RETRY_WAITS_SEC = (5.0, 20.0)
+
+
+def _is_temporary(err: Exception) -> bool:
+    if isinstance(err, httpx.TransportError):  # timeouts, refused or dropped connections
+        return True
+    status = getattr(err, "status_code", None)
+    return status is not None and (status >= 500 or status == 429)
+
+
+class DownloadError(RuntimeError):
+    def __init__(self, message: str, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def _mb(n_bytes: int) -> str:
+    return f"{n_bytes / 1e6:.0f}"
+
+
+def ensure(spec: ModelSpec, progress: ProgressFn, sleep: Callable[[float], None] | None = None) -> Path:
+    """Download with resume and retries; verify sha256 when pinned."""
+    import time
+
     dest = model_path(spec)
     if dest.exists():
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
+    sleep = sleep or time.sleep
+    waits = list(RETRY_WAITS_SEC)
+    while True:
+        try:
+            _download(spec, dest, progress)
+            return dest
+        except Exception as err:  # noqa: BLE001 - sorted below
+            if not waits or not _is_temporary(err):
+                raise
+            wait = waits.pop(0)
+            progress(-1, f"The download of the {spec.label or spec.name} stopped ({err}). Trying again in {wait:.0f} s…")
+            sleep(wait)
+
+
+def _download(spec: ModelSpec, dest: Path, progress: ProgressFn) -> None:
     tmp = dest.with_suffix(dest.suffix + ".part")
     offset = tmp.stat().st_size if tmp.exists() else 0
     headers = {"Range": f"bytes={offset}-"} if offset else {}
-    label = f"Downloading {spec.name}" + (f" (~{spec.approx_mb} MB)" if spec.approx_mb else "")
+    what = f"the {spec.label}" if spec.label else spec.name
     with httpx.stream(
         "GET", spec.url, headers=headers, follow_redirects=True, timeout=config.HTTP_TIMEOUT
     ) as res:
@@ -62,7 +102,9 @@ def ensure(spec: ModelSpec, progress: ProgressFn) -> Path:
             offset = 0  # server ignored Range; start over
             tmp.unlink(missing_ok=True)
         elif res.status_code not in (200, 206):
-            raise RuntimeError(f"Model download failed for {spec.name}: HTTP {res.status_code}")
+            raise DownloadError(
+                f"Model download failed for {spec.name}: HTTP {res.status_code}", res.status_code
+            )
         total = int(res.headers.get("content-length", 0)) + offset
         seen = offset
         with open(tmp, "ab") as fh:
@@ -70,7 +112,7 @@ def ensure(spec: ModelSpec, progress: ProgressFn) -> Path:
                 fh.write(chunk)
                 seen += len(chunk)
                 if total:
-                    progress(seen / total, label)
+                    progress(seen / total, f"Downloading {what} ({_mb(seen)} of {_mb(total)} MB, one time)")
     if spec.sha256:
         digest = hashlib.sha256()
         with open(tmp, "rb") as fh:
@@ -82,4 +124,3 @@ def ensure(spec: ModelSpec, progress: ProgressFn) -> Path:
                 f"Checksum mismatch for {spec.name} — download corrupted, please retry."
             )
     tmp.replace(dest)
-    return dest

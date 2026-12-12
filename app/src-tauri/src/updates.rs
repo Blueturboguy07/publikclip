@@ -54,6 +54,11 @@ const APP_NAME: &str = "publikclip";
 const MAIN_WINDOW: &str = "main";
 const MENU_ID: &str = "check-for-updates";
 const MENU_TEXT: &str = "Check for Updates…";
+/// Help menu (Windows): the app's page on publik, with its help and the problem report form
+/// (blind test: the Help menu held only "Check for Updates…").
+const HELP_ID: &str = "publikclip-help";
+const HELP_TEXT: &str = "publikclip Help and Problem Reports";
+const HELP_URL: &str = "https://publikhq.com/publikclip";
 const FIRST_CHECK_AFTER: Duration = Duration::from_secs(10);
 const CHECK_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 /// How often the background loop looks at the wall clock.
@@ -112,6 +117,11 @@ pub fn install_menu(app: &AppHandle) {
     app.on_menu_event(|app, event| {
         if event.id() == MENU_ID {
             check_now(app);
+        } else if event.id() == HELP_ID {
+            use tauri_plugin_opener::OpenerExt;
+            if let Err(e) = app.opener().open_url(HELP_URL, None::<&str>) {
+                note!("could not open {HELP_URL}: {e}");
+            }
         }
     });
 }
@@ -128,8 +138,11 @@ pub fn on_page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<
         return;
     }
     let app = webview.app_handle();
-    let menu = MenuItem::with_id(app, MENU_ID, MENU_TEXT, true, None::<&str>)
-        .and_then(|item| tauri::menu::Submenu::with_items(app, "Help", true, &[&item]))
+    let menu = MenuItem::with_id(app, HELP_ID, HELP_TEXT, true, None::<&str>)
+        .and_then(|help_item| {
+            let item = MenuItem::with_id(app, MENU_ID, MENU_TEXT, true, None::<&str>)?;
+            tauri::menu::Submenu::with_items(app, "Help", true, &[&help_item, &item])
+        })
         .and_then(|help| Menu::with_items(app, &[&help]));
     if let Err(e) = menu.and_then(|m| window.set_menu(m)) {
         note!("could not add the Help menu: {e}");

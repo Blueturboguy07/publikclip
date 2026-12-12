@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import type { PublikStatus } from '../types'
-import { PayChoice, PublikReady } from './PublikCard'
+import { DATA_LEAVES, PayChoice, PublikReady } from './PublikCard'
 
 /**
  * Three beats: what this is → pick the brain (publik API preselected, your
@@ -58,10 +58,10 @@ export default function Onboarding({ onDone }: Props) {
           </h1>
           <p className="ob-body">
             Long video in, vertical clips out. Speech, laughter, speakers, and camera
-            moves are all computed <em>on this machine</em>. The only thing that ever
-            leaves it is two or three small text calls to score your moments — and
-            every score comes with the full audit trail of how it was made.
+            moves are all computed <em>on this machine</em>, and every score comes with
+            the full audit trail of how it was made.
           </p>
+          <p className="ob-fine">{DATA_LEAVES}</p>
           <button className="btn-primary" onClick={() => setStep(1)}>
             Set it up
           </button>
@@ -128,9 +128,12 @@ export default function Onboarding({ onDone }: Props) {
             You can switch per-run. Everything else — transcription, laughter
             detection, speaker tracking, rendering — is local either way.
           </p>
-          <button className="btn-primary" onClick={() => setStep(2)}>
-            Continue
-          </button>
+          {/* In view at 1280 x 800 too (blind test: it was below the window edge). */}
+          <div className="ob-next">
+            <button className="btn-primary" onClick={() => setStep(2)}>
+              Continue
+            </button>
+          </div>
         </section>
       )}
       {step === 2 && (
@@ -138,10 +141,16 @@ export default function Onboarding({ onDone }: Props) {
           <p className="ob-kicker">02 / one honest warning</p>
           <h2 className="ob-h2">First run downloads the models</h2>
           <p className="ob-body">
-            About <span className="mono">2.5 GB</span> of open speech and audio models,
-            fetched once into <span className="mono">~/.publikclip</span>. An hour-long
-            podcast then takes a while on-device — the progress bar never lies to you,
-            and every stage checkpoints, so you can quit and resume anytime.
+            The first run downloads about <span className="mono">5 GB</span> of open speech
+            and audio models and their tools, one time, into the publikclip folder in your
+            home folder (<span className="mono">.publikclip</span>). A run then takes about
+            2 to 4 minutes for each minute of video on this computer. Every step is saved
+            when it finishes: if a run stops, Try again continues from the last finished step.
+          </p>
+          <p className="ob-fine">
+            To remove publikclip fully, remove the app and then delete the{' '}
+            <span className="mono">.publikclip</span> folder in your home folder (on Windows,
+            the uninstaller asks).
           </p>
           <button className="btn-primary" onClick={onDone}>
             Open the studio

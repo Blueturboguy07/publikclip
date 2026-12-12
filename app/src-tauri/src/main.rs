@@ -7,9 +7,11 @@ use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 
 use serde_json::{json, Value};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 mod publik;
 mod publik_gate;
@@ -67,6 +69,10 @@ pub(crate) fn quiet_command(program: &str) -> Command {
     // the one spawn that isn't uv (curl).
     if let Some(env_dir) = uv_project_environment() {
         cmd.env("UV_PROJECT_ENVIRONMENT", env_dir);
+        // Same reason for Python's bytecode: without this, __pycache__
+        // folders appear inside the bundled pipeline (the .app bundle on a
+        // Mac, the install folder on Windows) and stay after an uninstall.
+        cmd.env("PYTHONPYCACHEPREFIX", home_dir().join("pycache"));
     }
     // The sidecar runs `uv sync` itself on first launch. A desktop launch
     // gives us a bare PATH with no uv on it, so tell the sidecar which uv to
@@ -242,6 +248,46 @@ fn resume_job(
     Ok(())
 }
 
+/// Pipeline processes this app started that are still running (jobs, edits, downloads), by
+/// process id. Quit asks first while one runs (blind test: Quit during a run, and during a
+/// restyle, closed the app with no word), and a confirmed quit stops them.
+static RUNNING: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+/// Set by `quit_now` after the person said yes, so the next exit request goes through.
+static QUIT_CONFIRMED: AtomicBool = AtomicBool::new(false);
+const CONFIRM_QUIT_EVENT: &str = "confirm-quit";
+
+fn pipeline_running() -> bool {
+    !RUNNING.lock().map(|v| v.is_empty()).unwrap_or(true)
+}
+
+fn stop_pipelines() {
+    let pids: Vec<u32> = RUNNING.lock().map(|v| v.clone()).unwrap_or_default();
+    for pid in pids {
+        // uv passes the stop on to the Python process it runs (a signal on macOS, the job
+        // object on Windows), so stopping uv stops the job. A stopped job resumes from its
+        // last finished step.
+        let pid = pid.to_string();
+        let _ = if cfg!(windows) {
+            quiet_command("taskkill").args(["/PID", &pid, "/T", "/F"]).output()
+        } else {
+            quiet_command("kill").args(["-TERM", &pid]).output()
+        };
+    }
+}
+
+/// Whether to stop an exit or a window close and ask first.
+fn should_ask_before_quit(running: bool, confirmed: bool) -> bool {
+    running && !confirmed
+}
+
+/// The person said "Quit" in the question the main window showed.
+#[tauri::command]
+fn quit_now(app: AppHandle) {
+    QUIT_CONFIRMED.store(true, Ordering::SeqCst);
+    stop_pipelines();
+    app.exit(0);
+}
+
 fn stream_pipeline(app: &AppHandle, program: &str, args: &[String]) {
     let child = quiet_command(program)
         .args(args)
@@ -258,6 +304,10 @@ fn stream_pipeline(app: &AppHandle, program: &str, args: &[String]) {
             return;
         }
     };
+    let pid = child.id();
+    if let Ok(mut running) = RUNNING.lock() {
+        running.push(pid);
+    }
     let mut saw_result = false;
     if let Some(stdout) = child.stdout.take() {
         for line in BufReader::new(stdout).lines().map_while(Result::ok) {
@@ -269,7 +319,11 @@ fn stream_pipeline(app: &AppHandle, program: &str, args: &[String]) {
             }
         }
     }
-    if let Ok(status) = child.wait() {
+    let waited = child.wait();
+    if let Ok(mut running) = RUNNING.lock() {
+        running.retain(|p| *p != pid);
+    }
+    if let Ok(status) = waited {
         // The CLI emits a structured `result` event before returning nonzero
         // for an expected stage failure. Emitting `exited` as well races the
         // frontend listener and replaces the useful stage error with the
@@ -317,6 +371,21 @@ mod tests {
     fn successful_sidecar_never_reports_exit() {
         assert!(!should_emit_exited(true, false));
     }
+
+    #[test]
+    fn quit_asks_only_while_a_job_runs_and_only_once() {
+        use super::should_ask_before_quit;
+        assert!(should_ask_before_quit(true, false));
+        assert!(!should_ask_before_quit(true, true));
+        assert!(!should_ask_before_quit(false, false));
+    }
+
+    #[test]
+    fn job_time_comes_from_the_job_id() {
+        use super::job_started_at;
+        assert_eq!(job_started_at("20261211-151502-a1b2c3").as_deref(), Some("2026-12-11T15:15:02"));
+        assert_eq!(job_started_at("not-a-job"), None);
+    }
 }
 
 /// Everything the review UI needs for one job, read straight off the job
@@ -355,17 +424,37 @@ fn list_job_dirs() -> Result<Vec<Value>, String> {
             let dir = entry.path();
             let has_render = dir.join("render.json").exists();
             let has_ingest = dir.join("ingest.json").exists();
-            let title = read_text_lossy(&dir.join("ingest.json"))
+            let ingest = read_text_lossy(&dir.join("ingest.json"))
                 .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-                .and_then(|v| v["data"]["title"].as_str().map(String::from));
+                .unwrap_or(Value::Null);
+            let title = ingest["data"]["title"].as_str().map(String::from);
+            // job.json (0.2.12+): the source as given and the last status the pipeline wrote.
+            let meta = read_text_lossy(&dir.join("job.json"))
+                .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+                .unwrap_or(Value::Null);
+            let source = meta["source"].as_str().or(ingest["data"]["media_path"].as_str()).map(String::from);
+            let started_at = job_started_at(&id);
             out.push(json!({
                 "id": id, "title": title,
                 "ingested": has_ingest, "rendered": has_render,
+                "source": source,
+                "status": meta["status"],
+                "error": meta["error"],
+                "started_at": started_at,
             }));
         }
     }
     out.sort_by(|a, b| b["id"].as_str().cmp(&a["id"].as_str()));
     Ok(out)
+}
+
+/// "20261211-151502-a1b2c3" -> "2026-12-11T15:15:02" (local time, as the pipeline wrote it).
+fn job_started_at(id: &str) -> Option<String> {
+    let b = id.as_bytes();
+    if !id.is_ascii() || b.len() < 15 || b[8] != b'-' || !id[..8].bytes().chain(id[9..15].bytes()).all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    Some(format!("{}-{}-{}T{}:{}:{}", &id[0..4], &id[4..6], &id[6..8], &id[9..11], &id[11..13], &id[13..15]))
 }
 
 #[tauri::command]
@@ -436,10 +525,29 @@ fn run_cli_json(args: Vec<String>) -> Result<Value, String> {
 /// suggestions). Long-running render-clip goes through run_edit_render
 /// instead so progress streams.
 #[tauri::command]
-async fn edit_tool(args: Vec<String>) -> Result<Value, String> {
+async fn edit_tool(app: AppHandle, args: Vec<String>) -> Result<Value, String> {
+    let is_context = args.first().is_some_and(|a| a == "context");
     let mut full = vec!["edit".to_string()];
     full.extend(args);
-    run_cli_json(full)
+    let out = run_cli_json(full)?;
+    if is_context {
+        // The editor plays the SOURCE video (often in Videos or Movies), which is outside
+        // the asset scope ($HOME/.publikclip/**). The file picker allows the file it picked,
+        // but only until the app quits: after a restart the editor got a 403 and showed a
+        // black preview (blind test, Windows). Allow this job's own source file again.
+        if let Some(media) = out["media_path"].as_str() {
+            allow_media(&app, media);
+        }
+    }
+    Ok(out)
+}
+
+/// Let the webview play one media file through the asset protocol. Only the exact file.
+fn allow_media(app: &AppHandle, media: &str) {
+    let path = std::path::Path::new(media);
+    if path.is_file() {
+        let _ = app.asset_protocol_scope().allow_file(path);
+    }
 }
 
 /// Fetches the curated starter pack — can take a while (several downloads),
@@ -727,7 +835,8 @@ fn main() {
             audio_search,
             audio_fetch,
             audio_suggest,
-            run_audio_bootstrap
+            run_audio_bootstrap,
+            quit_now
         ])
         // Windows: the main window's Help menu holds "Check for Updates…" (updates.rs).
         .on_page_load(updates::on_page_load)
@@ -746,6 +855,36 @@ fn main() {
             publik_gate::start(app.handle());
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running publikclip");
+        .build(tauri::generate_context!())
+        .expect("error while building publikclip")
+        .run(|app, event| match event {
+            // Quit from the menu (or the Dock) while a job runs: ask in the main window first.
+            // An exit with a code (the updater's restart) is never stopped.
+            tauri::RunEvent::ExitRequested { api, code: None, .. }
+                if should_ask_before_quit(pipeline_running(), QUIT_CONFIRMED.load(Ordering::SeqCst)) =>
+            {
+                api.prevent_exit();
+                ask_before_quit(app);
+            }
+            tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::CloseRequested { api, .. }, .. }
+                if label == "main" && should_ask_before_quit(pipeline_running(), QUIT_CONFIRMED.load(Ordering::SeqCst)) =>
+            {
+                api.prevent_close();
+                ask_before_quit(app);
+            }
+            _ => {}
+        });
+}
+
+/// Show the main window and let its page ask "A cut is running. Quit anyway?" (App.tsx).
+fn ask_before_quit(app: &AppHandle) {
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.show();
+        let _ = main.set_focus();
+        let _ = app.emit_to(tauri::EventTarget::labeled("main"), CONFIRM_QUIT_EVENT, ());
+    } else {
+        QUIT_CONFIRMED.store(true, Ordering::SeqCst);
+        stop_pipelines();
+        app.exit(0);
+    }
 }

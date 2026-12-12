@@ -73,6 +73,9 @@ fn ensure_gate_window(app: &AppHandle, title: &str) {
     build_on_main_thread(app, move |handle| {
         WebviewWindowBuilder::new(handle, GATE_LABEL, WebviewUrl::App("gate.html".into()))
             .title(&title)
+            // Dark from the first frame: WebView2 takes seconds to paint on a cold
+            // Windows start, and a white window read as a broken app (blind test).
+            .background_color(GATE_BACKGROUND)
             .inner_size(480.0, 340.0)
             .resizable(false)
             .center()
@@ -82,15 +85,44 @@ fn ensure_gate_window(app: &AppHandle, title: &str) {
     });
 }
 
+/// The gate page's own background (gate.html) and the studio's (styles.css --ink).
+const GATE_BACKGROUND: tauri::window::Color = tauri::window::Color(15, 14, 12, 255);
+const MAIN_BACKGROUND: tauri::window::Color = tauri::window::Color(14, 15, 18, 255);
+
+/// Preferred size of the main window, in logical pixels.
+const MAIN_SIZE: (f64, f64) = (1200.0, 800.0);
+const MAIN_MIN_SIZE: (f64, f64) = (900.0, 580.0);
+/// Room for the title bar and the window frame (Windows: about 32 px + borders).
+const FRAME_ALLOWANCE: (f64, f64) = (16.0, 48.0);
+
+/// The main window's inner size: the preferred size, made smaller to fit the screen's work
+/// area (the screen less the taskbar or the Dock). At 1200 x 800 on a 1280 x 800 Windows
+/// screen the window was taller than the work area, and the sidebar's "brain & keys" and
+/// "instagram loop" were below the screen edge (blind test).
+fn main_window_size(work_area: Option<(f64, f64)>) -> (f64, f64) {
+    let Some((w, h)) = work_area else { return MAIN_SIZE };
+    let fit_w = (w - FRAME_ALLOWANCE.0).max(MAIN_MIN_SIZE.0);
+    let fit_h = (h - FRAME_ALLOWANCE.1).max(MAIN_MIN_SIZE.1);
+    (MAIN_SIZE.0.min(fit_w), MAIN_SIZE.1.min(fit_h))
+}
+
 fn open_main_window(app: &AppHandle) {
     if app.get_webview_window(MAIN_LABEL).is_some() {
         return;
     }
     build_on_main_thread(app, |handle| {
+        let work_area = handle.primary_monitor().ok().flatten().map(|m| {
+            let scale = m.scale_factor().max(0.5);
+            let size = m.work_area().size;
+            (size.width as f64 / scale, size.height as f64 / scale)
+        });
+        let (width, height) = main_window_size(work_area);
         WebviewWindowBuilder::new(handle, MAIN_LABEL, WebviewUrl::App("index.html".into()))
             .title("publikclip")
-            .inner_size(1200.0, 800.0)
-            .min_inner_size(900.0, 620.0)
+            .background_color(MAIN_BACKGROUND)
+            .inner_size(width, height)
+            .min_inner_size(MAIN_MIN_SIZE.0.min(width), MAIN_MIN_SIZE.1.min(height))
+            .center()
             .build()
             .map(|_| ())
             .map_err(|e| e.to_string())
@@ -239,6 +271,8 @@ fn status_json(wallet: Option<&Value>, refreshed: Option<bool>) -> Value {
         "plan": if w["plan"].is_object() { w["plan"].clone() } else { json!({ "kind": "none", "label": null }) },
         "top_up_url": w["top_up_url"].as_str().unwrap_or(&wallet_url),
         "wallet_url": wallet_url,
+        // The plans page (each plan starts with the 7-day trial; a card is needed).
+        "plans_url": w["plans_url"].as_str().map(String::from).unwrap_or_else(|| format!("{}/pricing#plans", site())),
         "has_gemini_key": own_key.is_some(),
         // publik-status.json: the pipeline writes it after every publik API call (a 402
         // leaves needs_credit, message and top_up_url there).
@@ -332,6 +366,17 @@ mod tests {
         let s = status_json(Some(&json!({ "claim_state": "claimed" })), None);
         assert_eq!(s["plan"]["kind"], "none");
         assert!(s["top_up_url"].as_str().unwrap().ends_with("/wallet"));
+    }
+
+    #[test]
+    fn the_main_window_fits_a_1280_by_800_windows_screen() {
+        // 1280 x 800 at 100 %, taskbar 48 px: work area 1280 x 752.
+        let (w, h) = main_window_size(Some((1280.0, 752.0)));
+        assert!(w <= 1280.0 - 16.0 && h <= 752.0 - 48.0, "{w} x {h}");
+        assert_eq!(main_window_size(Some((2560.0, 1400.0))), MAIN_SIZE);
+        assert_eq!(main_window_size(None), MAIN_SIZE);
+        // a tiny screen never goes below the minimum
+        assert_eq!(main_window_size(Some((800.0, 500.0))), MAIN_MIN_SIZE);
     }
 
     #[test]

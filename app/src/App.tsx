@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { listen } from '@tauri-apps/api/event'
+import { invoke } from '@tauri-apps/api/core'
 import { api } from './api'
+import { liveStage, splitStage } from './runhelp'
 import type { JobResults, JobSummary, PipelineEvent, SetupState } from './types'
 import Onboarding from './components/Onboarding'
 import Studio from './components/Studio'
@@ -19,9 +21,23 @@ export default function App() {
   const [stages, setStages] = useState<Record<string, { fraction: number; message: string }>>({})
   const [running, setRunning] = useState(false)
   const [runError, setRunError] = useState<string | null>(null)
+  const [failedStage, setFailedStage] = useState<string | null>(null)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [videoSec, setVideoSec] = useState<number | null>(null)
+  // A restyle from the clip view: its caption style, and the clip to show again after it.
+  const [restyle, setRestyle] = useState<{ captions: string; clip: number } | null>(null)
+  const [reviewClip, setReviewClip] = useState(0)
+  // Quit (or the window's close button) while a run works: the Rust side asks this page.
+  const [askQuit, setAskQuit] = useState(false)
+  // The last CUT IT, for Try again when the run stopped before it had a job.
+  const lastRun = useRef<{ source: string; llm: string; captions: string } | null>(null)
   const unlistenRef = useRef<(() => void) | null>(null)
   const activeJobRef = useRef<string | null>(null)
   activeJobRef.current = activeJob
+  const stagesRef = useRef(stages)
+  stagesRef.current = stages
+  const videoSecRef = useRef(videoSec)
+  videoSecRef.current = videoSec
 
   const refreshJobs = useCallback(() => {
     api.listJobs().then(setJobs).catch(() => setJobs([]))
@@ -52,10 +68,16 @@ export default function App() {
 
   useEffect(() => {
     let disposed = false
+    let unQuit: (() => void) | null = null
+    listen('confirm-quit', () => setAskQuit(true)).then((un) => {
+      if (disposed) un()
+      else unQuit = un
+    })
     listen<PipelineEvent>('pipeline-event', ({ payload }) => {
       if (payload.event === 'job' && payload.job_id) {
         setActiveJob(payload.job_id)
         setResults(null)
+        refreshJobs()
       } else if (payload.event === 'progress' && payload.stage) {
         setStages((prev) => ({
           ...prev,
@@ -64,6 +86,14 @@ export default function App() {
             message: payload.message ?? ''
           }
         }))
+        // After INGEST the video's length is known: the time estimate uses it.
+        if (payload.stage !== 'ingest' && videoSecRef.current == null && activeJobRef.current) {
+          videoSecRef.current = 0
+          api
+            .jobResults(activeJobRef.current)
+            .then((r) => setVideoSec(r.ingest?.probe?.duration_sec || null))
+            .catch(() => setVideoSec(null))
+        }
       } else if (payload.event === 'result') {
         setRunning(false)
         refreshJobs()
@@ -73,11 +103,15 @@ export default function App() {
             setView('review')
           })
         } else if (!payload.ok) {
-          setRunError(String(payload.error ?? 'Pipeline failed'))
+          const error = String(payload.error ?? 'The run stopped.')
+          setFailedStage(splitStage(error)[0] ?? liveStage(stagesRef.current))
+          setRunError(error)
         }
       } else if (payload.event === 'exited') {
         setRunning(false)
-        setRunError('The pipeline exited unexpectedly. Resume the job to continue from its last checkpoint.')
+        refreshJobs()
+        setFailedStage(liveStage(stagesRef.current))
+        setRunError('The work stopped unexpectedly (the pipeline process ended with no result).')
       }
     }).then((un) => {
       if (disposed) un()
@@ -86,6 +120,7 @@ export default function App() {
     return () => {
       disposed = true
       unlistenRef.current?.()
+      unQuit?.()
     }
   }, [refreshJobs])
 
@@ -94,27 +129,86 @@ export default function App() {
   // the studio back to idle and show why.
   const failStart = useCallback((err: unknown) => {
     setRunning(false)
+    setFailedStage(null)
     setRunError(String(err))
   }, [])
 
+  /** Clear the deck and start the clock for a new run or a resume. */
+  const beginRun = useCallback((jobId: string | null) => {
+    setRunning(true)
+    setRunError(null)
+    setFailedStage(null)
+    setStages({})
+    setResults(null)
+    setActiveJob(jobId)
+    setVideoSec(null)
+    videoSecRef.current = null
+    setStartedAt(Date.now())
+  }, [])
+
+  const resume = useCallback(
+    (id: string, llm?: string, captions?: string, camera?: string) => {
+      beginRun(id)
+      api.resumeJob(id, llm, captions, camera).catch(failStart)
+    },
+    [beginRun, failStart]
+  )
+
   const startRun = useCallback(
     async (source: string, llm: string, captions: string) => {
-      setRunning(true)
-      setRunError(null)
-      setStages({})
-      setResults(null)
-      setActiveJob(null)
+      lastRun.current = { source, llm, captions }
+      setRestyle(null)
+      // CUT IT on a video whose run did not finish continues that run: the
+      // finished steps are reused (blind test: each try redid all the work
+      // and added one more identical session row).
+      const unfinished = jobs.find((j) => !j.rendered && j.source === source)
+      if (unfinished) {
+        resume(unfinished.id, llm, captions)
+        return
+      }
+      beginRun(null)
       await api.runJob(source, llm, captions).catch(failStart)
     },
-    [failStart]
+    [jobs, beginRun, resume, failStart]
+  )
+
+  /** Try again after a stop: continue the same job from its last finished step. */
+  const retry = useCallback(
+    (llm: string) => {
+      const id = activeJobRef.current
+      if (id) resume(id, llm)
+      else if (lastRun.current) startRun(lastRun.current.source, llm, lastRun.current.captions)
+    },
+    [resume, startRun]
   )
 
   const openJob = useCallback(async (jobId: string) => {
     const r = await api.jobResults(jobId)
     setActiveJob(jobId)
     setResults(r)
+    setReviewClip(0)
     if (r.render?.outputs?.length) setView('review')
   }, [])
+
+  const quitDialog = askQuit && (
+    <div className="modal-scrim quit-scrim" role="dialog" aria-modal="true">
+      <div className="modal quit-modal">
+        <h3>A run is working. Quit anyway?</h3>
+        <p>
+          If you quit now, the run stops. The finished steps are kept: open the session in
+          SESSIONS later and it continues from the last finished step.
+        </p>
+        <div className="publik-actions">
+          <button className="btn-primary" onClick={() => setAskQuit(false)}>
+            Keep working
+          </button>
+          <button className="btn-ghost" onClick={() => invoke('quit_now')}>
+            Quit and stop the run
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 
   if (view === 'boot') return <div className="boot" />
 
@@ -136,40 +230,44 @@ export default function App() {
 
   if (view === 'review' && results) {
     return (
-      <Review
-        results={results}
-        onBack={() => {
-          setView('studio')
-          refreshJobs()
-        }}
-        onRestyle={(captions, camera) => {
-          setRunning(true)
-          setRunError(null)
-          setStages({})
-          setActiveJob(results.job_id)
-          setView('studio')
-          api.resumeJob(results.job_id, undefined, captions, camera).catch(failStart)
-        }}
-      />
+      <>
+        <Review
+          results={results}
+          initialSelected={reviewClip}
+          onBack={() => {
+            setView('studio')
+            refreshJobs()
+          }}
+          onRestyle={(captions, camera, selected) => {
+            setRestyle({ captions, clip: selected })
+            setReviewClip(selected)
+            resume(results.job_id, undefined, captions, camera)
+            setView('studio')
+          }}
+        />
+        {quitDialog}
+      </>
     )
   }
 
   return (
-    <Studio
-      jobs={jobs}
-      running={running}
-      stages={stages}
-      error={runError}
-      onRun={startRun}
-      onOpenLoop={() => setView('loop')}
-      onOpenJob={openJob}
-      onResume={(id, llm) => {
-        setRunning(true)
-        setRunError(null)
-        setStages({})
-        setActiveJob(id)
-        api.resumeJob(id, llm).catch(failStart)
-      }}
-    />
+    <>
+      <Studio
+        jobs={jobs}
+        running={running}
+        stages={stages}
+        error={runError}
+        failedStage={failedStage}
+        startedAt={startedAt}
+        videoSec={videoSec}
+        captionsInUse={restyle?.captions ?? null}
+        onRun={startRun}
+        onRetry={retry}
+        onOpenLoop={() => setView('loop')}
+        onOpenJob={openJob}
+        onResume={(id, llm) => resume(id, llm)}
+      />
+      {quitDialog}
+    </>
   )
 }

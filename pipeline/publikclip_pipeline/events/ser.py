@@ -15,6 +15,8 @@ consumed as a percentile signal, never as absolute emotion.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 
 SER_REPO = "speechbrain/emotion-recognition-wav2vec2-IEMOCAP"
@@ -41,6 +43,33 @@ def _windows(segments: list[dict], duration: float) -> list[tuple[float, float]]
     return spans
 
 
+def _overrides(cache_dir: str) -> dict:
+    """The model's hyperparams.yaml puts the 727 MB wav2vec2 base model at
+    the relative path "wav2vec2_checkpoints", which lands in the process's
+    working folder: the app's own install folder (Windows) or the .app
+    bundle (Mac). There it stays after an uninstall, and on a Mac it changes
+    the signed bundle. Keep it under the models folder instead."""
+    return {"wav2vec2": {"save_path": str(Path(cache_dir) / "wav2vec2_checkpoints")}}
+
+
+def _adopt_old_copy(cache_dir: str, workdir: Path | None = None) -> None:
+    """0.2.11 and older left the model in the working folder (uv run
+    --directory = the bundled pipeline folder). Move it under the models
+    folder once, so an update does not download 727 MB again and the install
+    folder gets its space back."""
+    old = (workdir or Path.cwd()) / "wav2vec2_checkpoints"
+    new = Path(cache_dir) / "wav2vec2_checkpoints"
+    if not old.is_dir() or new.exists():
+        return
+    try:
+        import shutil
+
+        new.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(old), str(new))
+    except OSError:
+        pass  # a fresh download into the right folder still works
+
+
 def arousal_curve_ser(
     y16k: np.ndarray,
     segments: list[dict],
@@ -52,12 +81,18 @@ def arousal_curve_ser(
         import torch
         from speechbrain.inference.interfaces import foreign_class
 
+        from .. import compat
+
+        compat.harden_speechbrain_lazy_modules()
+        _adopt_old_copy(cache_dir)
+
         classifier = foreign_class(
             source=SER_REPO,
             pymodule_file="custom_interface.py",
             classname="CustomEncoderWav2vec2Classifier",
             savedir=cache_dir,
             run_opts={"device": "cpu"},
+            overrides=_overrides(cache_dir),
         )
     except Exception:  # noqa: BLE001 — any load failure → DSP fallback
         return None

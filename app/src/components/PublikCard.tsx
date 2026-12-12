@@ -11,10 +11,21 @@ import type { PublikStatus } from '../types'
  * for: how the app pays for AI (Connect your plan, or Use my own key).
  */
 
-export const PUBLIK_DATA_PATH =
-  "Your transcript slices and a few low-res frames go through publik's servers " +
-  'to score your moments. Everything else stays on this machine, and you can ' +
-  'switch to your own key at any time.'
+/**
+ * What leaves the computer, in the same words on every screen (blind test: the
+ * welcome said "two or three small text calls", but the JUDGE step also sends
+ * still frames to a vision model). scoring/stage.py: transcript text of up to
+ * 35 moments, then 5 to 12 small still frames (512 px wide) of each of the 12
+ * best moments, and one short text call for each clip's music brief.
+ */
+export const DATA_LEAVES =
+  'To score your moments, the JUDGE step sends parts of the transcript and small still ' +
+  'frames from the video (5 to 12 for each of the 12 best moments) to an AI model: through ' +
+  "publik's servers with publik API, or straight to Google with your own Gemini key. " +
+  'With Ollama nothing leaves this computer. The video file itself, the sound and all other ' +
+  'steps stay on this computer.'
+
+export const PUBLIK_DATA_PATH = DATA_LEAVES + ' You can switch to your own key at any time.'
 
 export function hasPlan(p: PublikStatus | null): boolean {
   if (!p) return false
@@ -29,9 +40,14 @@ export function balanceLine(p: PublikStatus | null): string {
   return b == null ? 'publik API' : `publik API · ${dollars(b)}`
 }
 
-/** "Paying for AI with your publik plan" / "with your own key" / "not chosen yet". */
+/** "Paying for AI with your publik plan" / "from your publik balance" / "with your own key" / "not chosen yet". */
 export function choiceLine(p: PublikStatus | null): string {
-  if (p?.choice === 'publik') return 'Paying for AI with your publik plan.'
+  if (p?.choice === 'publik') {
+    // "your publik plan" was false for an account with no plan (blind test: the wallet said "No plan").
+    return p.plan.kind === 'plan'
+      ? `Paying for AI with your publik plan (${p.plan.label ?? 'publik'}).`
+      : 'Paying for AI from your publik balance.'
+  }
   if (p?.choice === 'own_key') return 'Paying for AI with your own key.'
   return 'How this app pays for AI is not chosen yet.'
 }
@@ -44,9 +60,14 @@ export function PublikReady({ publik }: { publik: PublikStatus }) {
         {publik.handle ? `Signed in as @${publik.handle}` : 'Signed in to publik'} · {balanceLine(publik)}
       </p>
       <p className="publik-fine">{PUBLIK_DATA_PATH}</p>
-      <button className="btn-secondary publik-link" onClick={() => openUrl(publik.top_up_url)}>
-        {hasPlan(publik) ? 'Open your publik wallet' : 'Get a plan'}
-      </button>
+      <div className="publik-actions">
+        <button className="btn-secondary publik-link" onClick={() => openUrl(publik.wallet_url)}>
+          Open your publik wallet
+        </button>
+        <button className="btn-ghost publik-link" onClick={() => openUrl(publik.top_up_url)}>
+          Add credit
+        </button>
+      </div>
     </div>
   )
 }
@@ -82,20 +103,22 @@ export function PayChoice({
   return (
     <div className="publik-choice">
       <p className="publik-fine">{choiceLine(publik)}</p>
+      {/* Both quiet: the screen's one bright button is Continue (blind test: the
+          bright "Use my own key" read as the next step). The choice in use shows ✓. */}
       <div className="publik-actions">
         <button
-          className={publik?.choice === 'publik' ? 'btn-secondary' : 'btn-primary'}
+          className="btn-secondary"
           onClick={() => choose('publik')}
           disabled={busy || publik?.choice === 'publik'}
         >
-          Connect your plan
+          {publik?.choice === 'publik' ? '✓ Pay with publik' : 'Pay with publik'}
         </button>
         <button
-          className={publik?.choice === 'own_key' ? 'btn-secondary' : 'btn-primary'}
+          className="btn-secondary"
           onClick={() => choose('own_key')}
           disabled={busy || publik?.choice === 'own_key'}
         >
-          Use my own key
+          {publik?.choice === 'own_key' ? '✓ Use my own key' : 'Use my own key'}
         </button>
       </div>
       {note && <p className="ig-message mono">{note}</p>}
