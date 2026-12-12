@@ -213,7 +213,7 @@ async fn check(app: AppHandle, manual: bool) {
         Err(e) => {
             note!("the check failed: {e}");
             if manual {
-                tell(&app, &format!("{APP_NAME} could not check for updates.\n\n{e}"), true);
+                tell(&app, &format!("{APP_NAME} could not check for updates.\n\n{}", plain_error(&e)), true);
             }
         }
     }
@@ -288,6 +288,15 @@ fn ask_to_restart(app: &AppHandle, version: &str) {
     if ASKING.swap(true, Ordering::SeqCst) {
         return;
     }
+    // macOS: from the disk image or a translocated copy the app cannot be replaced (Read-only
+    // file system, os error 30). Say so, and offer the move instead of a failing install.
+    #[cfg(target_os = "macos")]
+    {
+        if crate::move_app::read_only_here() {
+            ask_to_move(app, version);
+            return;
+        }
+    }
     let (message, yes) = if cfg!(windows) {
         (format!("{APP_NAME} {version} is ready. {APP_NAME} closes, installs it and opens again."), "Restart and Install")
     } else if pending_install() {
@@ -306,8 +315,25 @@ fn ask_to_restart(app: &AppHandle, version: &str) {
             if restart {
                 if let Err(e) = restart_into_update(&handle) {
                     note!("{e}");
-                    tell(&handle, &format!("{APP_NAME} could not install the update.\n\n{e}"), true);
+                    tell(&handle, &format!("{APP_NAME} could not install the update.\n\n{}", plain_error(&e)), true);
                 }
+            }
+        });
+}
+
+/// macOS: the update is ready, but the app runs from a read-only place. Offer the move.
+#[cfg(target_os = "macos")]
+fn ask_to_move(app: &AppHandle, version: &str) {
+    let handle = app.clone();
+    app.dialog()
+        .message(format!("{APP_NAME} {version} is ready. {}", cannot_update_here()))
+        .title(format!("{APP_NAME} update"))
+        .kind(MessageDialogKind::Info)
+        .buttons(MessageDialogButtons::OkCancelCustom("Move to Applications".into(), "Later".into()))
+        .show(move |yes| {
+            ASKING.store(false, Ordering::SeqCst);
+            if yes {
+                crate::move_app::move_and_relaunch(&handle);
             }
         });
 }
@@ -341,6 +367,27 @@ fn install_pending(app: &AppHandle) -> Result<(), String> {
         let _ = app;
         update.install(&bytes).map_err(|e| e.to_string())
     }
+}
+
+/// "Read-only file system (os error 30)" in plain words: the app runs from a place that cannot
+/// be written (the disk image, or a downloaded copy macOS runs translocated).
+fn plain_error(e: &str) -> String {
+    if e.contains("os error 30") || e.contains("Read-only file system") {
+        cannot_update_here()
+    } else {
+        e.to_string()
+    }
+}
+
+fn cannot_update_here() -> String {
+    #[cfg(target_os = "macos")]
+    let place = crate::move_app::current_place().map(|p| p.words()).unwrap_or_else(|| "this folder".into());
+    #[cfg(not(target_os = "macos"))]
+    let place = String::from("this folder");
+    format!(
+        "{APP_NAME} cannot update itself while it runs from {place}. Move {APP_NAME} to the Applications folder, \
+         open it from there, and choose Check for Updates… again."
+    )
 }
 
 fn tell(app: &AppHandle, message: &str, error: bool) {
@@ -465,6 +512,15 @@ mod tests {
 
     /// The shipped config: the real feed over https, the key, the strict checks. Test builds
     /// change these with `--config` and PUBLIK_UPDATE_ENDPOINT, never in tauri.conf.json.
+    #[test]
+    fn a_read_only_error_is_said_in_plain_words() {
+        let e = super::plain_error("failed to install: Read-only file system (os error 30)");
+        assert!(e.contains("cannot update itself while it runs from"), "{e}");
+        assert!(e.contains("Move publikclip to the Applications folder"), "{e}");
+        assert!(!e.contains("os error"), "{e}");
+        assert_eq!(super::plain_error("timed out"), "timed out");
+    }
+
     #[test]
     fn the_shipped_config_points_at_the_publik_feed_with_strict_checks() {
         let conf: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
