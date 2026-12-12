@@ -235,6 +235,35 @@ screencapture -x "$OUT/prompt-macos.png" 2>/dev/null || echo "screencapture unav
 kill "$APP_PID" 2>/dev/null || true; wait "$APP_PID" 2>/dev/null || true
 sleep 2; echo "after the app quit: $(windows_of 0)" >> "$OUT/windows.log"
 
+echo "==> N on a read-only disk image (the opened dmg): the update must offer the move, not fail"
+# Before 0.2.13 the restart question here led to "Read-only file system (os error 30)".
+mkdir -p "$WORK/ro-src"; ditto "$WORK/N.app" "$WORK/ro-src/$NAME.app"
+hdiutil create -quiet -srcfolder "$WORK/ro-src" -volname publikclip-ro -format UDZO "$WORK/ro.dmg"
+RO_VOL="$(hdiutil attach -nobrowse -readonly "$WORK/ro.dmg" | awk -F'\t' '/\/Volumes\// { print $NF }' | tail -1)"
+RO_APP="$RO_VOL/$NAME.app"
+BIN="$RO_APP/Contents/MacOS/$(plist "$RO_APP" CFBundleExecutable)"
+R="$OUT/r-readonly.jsonl"; rm -f "$R"
+BEFORE="$(windows_of 0)"
+PUBLIK_UPDATE_SELF_TEST=prompt PUBLIK_UPDATE_SELF_TEST_OUT="$R" "$BIN" > "$R.stdout" 2> "$R.log" &
+APP_PID=$!
+for _ in $(seq 1 120); do grep -q '"asking"' "$R" 2>/dev/null && break; kill -0 "$APP_PID" 2>/dev/null || break; sleep 1; done
+sleep 5
+ALIVE=no; kill -0 "$APP_PID" 2>/dev/null && ALIVE=yes
+check "[read-only] N on the disk image finds N+1, cannot install in place, and asks" \
+  "result=$(field "$R" result) in_place=$(field "$R" in_place) running=$ALIVE" \
+  test "$(field "$R" result)/$(field "$R" in_place)/$ALIVE" = "asking/False/yes"
+check "[read-only] no 'os error 30' in the app's log" "" sh -c "! grep -q 'os error 30' '$R.log' '$R.stdout'"
+WINS=0
+for _ in $(seq 1 10); do WINS="$(windows_of "$APP_PID")"; [ "${WINS:-0}" -gt "${BEFORE:-0}" ] 2>/dev/null && break; sleep 1; done
+check "[read-only] the question is on screen (Move to Applications / Later: see prompt-readonly-macos.png)" \
+  "$WINS window(s), $BEFORE before launch" test "${WINS:-0}" -gt "${BEFORE:-0}"
+screencapture -x "$OUT/prompt-readonly-macos.png" 2>/dev/null || echo "screencapture unavailable"
+# The alert is drawn by UserNotificationCenter (see windows_of); its text, if UI scripting is allowed.
+osascript -e 'tell application "System Events" to get value of static texts of window 1 of process "UserNotificationCenter"' \
+  > "$OUT/prompt-readonly-text.txt" 2>&1 || true
+kill "$APP_PID" 2>/dev/null || true; wait "$APP_PID" 2>/dev/null || true
+hdiutil detach -quiet "$RO_VOL" 2>/dev/null || hdiutil detach -quiet -force "$RO_VOL" 2>/dev/null || true
+
 security delete-keychain "$KC" 2>/dev/null || true
 rm -rf "$INSTALLED"
 echo
