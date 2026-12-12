@@ -13,6 +13,7 @@ use std::sync::Mutex;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
+mod move_app;
 mod publik;
 mod publik_gate;
 mod update;
@@ -25,7 +26,7 @@ pub(crate) fn home_dir() -> PathBuf {
     dirs_home().join(".publikclip")
 }
 
-fn dirs_home() -> PathBuf {
+pub(crate) fn dirs_home() -> PathBuf {
     // HOME on Unix; Windows services and some launch paths only set USERPROFILE.
     std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
@@ -798,7 +799,14 @@ fn export_clip(path: String, title: Option<String>) -> Result<String, String> {
 fn main() {
     // Updater test hook (PUBLIK_UPDATE_SELF_TEST): no window, no gate; see updates.rs.
     let update_self_test = updates::self_test_mode();
-    updates::plugins(tauri::Builder::default())
+    let mut builder = tauri::Builder::default();
+    // One app window only (first in the list, as the plugin asks): a second start of publikclip
+    // ends at once and the running app shows its window. Two copies could run one video twice
+    // (found on Windows). Not in the updater self-test, which runs beside nothing.
+    if update_self_test.is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_open_window(app)));
+    }
+    updates::plugins(builder)
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -845,14 +853,19 @@ fn main() {
                 updates::run_self_test(app.handle(), mode);
                 return Ok(());
             }
-            // Update checks start at launch, before the gate, so a gate bug can be fixed by an update.
             updates::install_menu(app.handle());
-            updates::start(app.handle());
-            // Sign in with publik comes first: tauri.conf.json opens no window.
-            // The publik module's gate (src/publik.rs) runs on its own thread,
-            // draws its screens in a small window, and when the person is
-            // signed in it starts the usage counts and opens the main window.
-            publik_gate::start(app.handle());
+            // macOS: a copy outside Applications asks "Move to Applications" first (move_app.rs);
+            // after a move this process ends and the copy in Applications starts.
+            let handle = app.handle().clone();
+            move_app::prompt_at_start(app.handle(), move || {
+                // Update checks start before the gate, so a gate bug can be fixed by an update.
+                updates::start(&handle);
+                // Sign in with publik comes first: tauri.conf.json opens no window.
+                // The publik module's gate (src/publik.rs) runs on its own thread,
+                // draws its screens in a small window, and when the person is
+                // signed in it starts the usage counts and opens the main window.
+                publik_gate::start(&handle);
+            });
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -874,6 +887,18 @@ fn main() {
             }
             _ => {}
         });
+}
+
+/// A second start (single-instance plugin): show the running app's window, the studio when it is
+/// open, else the sign-in window, in front and not minimized.
+fn show_open_window(app: &AppHandle) {
+    let window = app.get_webview_window("main").or_else(|| app.webview_windows().into_values().next());
+    if let Some(w) = window {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+    eprintln!("publikclip: a second start ended; the open window is shown");
 }
 
 /// Show the main window and let its page ask "A cut is running. Quit anyway?" (App.tsx).
