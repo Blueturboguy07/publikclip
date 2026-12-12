@@ -48,9 +48,12 @@ publishes no macOS Intel (x86_64) wheel after 2.2.2.
 - A run takes about 2 to 4 minutes for each minute of video on a computer with
   no graphics chip. The first run also downloads about 5 GB of models and tools,
   one time.
-- Scoring one video with publik API (the JUDGE step) costs about $0.10 to $0.35
-  of publik balance at publik's price for `publik-vision`; the clip view shows the
-  real charge after a run. Everything else runs on your computer for free.
+- Scoring one video with publik API (the JUDGE step) costs about $0.13 to $0.17
+  of publik balance at publik's price for `publik-vision` (about $0.25 to $0.33
+  from January 1, 2027). The cost does not grow with the video's length. Each AI
+  call holds up to about $0.05 more while it works, so the app asks for about
+  $0.22 of balance before a run starts. The clip view shows the real charge after
+  a run. Everything else runs on your computer for free.
 - What leaves the computer: the JUDGE step sends parts of the transcript and small
   still frames (5 to 12 for each of the 12 best moments) to the AI model, through
   publik with publik API or straight to Google with your own Gemini key. With

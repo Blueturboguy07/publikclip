@@ -69,6 +69,10 @@ pub(crate) fn quiet_command(program: &str) -> Command {
     // the one spawn that isn't uv (curl).
     if let Some(env_dir) = uv_project_environment() {
         cmd.env("UV_PROJECT_ENVIRONMENT", env_dir);
+        // Same reason for Python's bytecode: without this, __pycache__
+        // folders appear inside the bundled pipeline (the .app bundle on a
+        // Mac, the install folder on Windows) and stay after an uninstall.
+        cmd.env("PYTHONPYCACHEPREFIX", home_dir().join("pycache"));
     }
     // The sidecar runs `uv sync` itself on first launch. A desktop launch
     // gives us a bare PATH with no uv on it, so tell the sidecar which uv to

@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  explainStop, liveStage, runMinutes, runTimeLine, videoCostLine, videoCostMicros, splitStage
+  explainStop, liveStage, runMinutes, runTimeLine, videoCostLine, videoCostMicros, splitStage,
+  runNeedsMicros, runNeedsLine, holdLine
 } from '../src/runhelp.ts'
 
 // The exact error texts the blind testers saw (runs/r2 and r2b reports).
@@ -63,10 +64,20 @@ test('the time range covers the measured runs (6 minutes: 22 to 31 minutes)', ()
 test('the cost of one video uses the price in force, and doubles on 2027-01-01', () => {
   const dec = Date.parse('2026-12-12T12:00:00Z')
   const jan = Date.parse('2027-01-02T12:00:00Z')
-  const [lo, hi] = videoCostMicros(dec)
-  // blind test: two videos took $0.38 together
-  assert.ok(lo <= 190_000 && hi >= 190_000)
-  assert.equal(videoCostMicros(jan)[1], hi * 2)
-  assert.equal(videoCostLine(dec), 'about $0.10 to $0.35')
-  assert.equal(videoCostLine(jan), 'about $0.20 to $0.70')
+  // publik usage rows for the test account: $0.126 to $0.161 for a 6-minute
+  // video; the Windows cloud run on Dec 12 recorded $0.127 (27 calls).
+  assert.deepEqual(videoCostMicros(dec), [126_000, 161_000])
+  assert.equal(videoCostMicros(jan)[1], 161_000 * 2)
+  assert.equal(videoCostLine(dec), 'about $0.13 to $0.17')
+  assert.equal(videoCostLine(jan), 'about $0.25 to $0.33')
+})
+
+test('the balance check asks for the whole job plus one vision hold, not one call', () => {
+  const dec = Date.parse('2026-12-12T12:00:00Z')
+  // the whole job's high end ($0.161) + one vision call's hold ($0.051)
+  assert.equal(runNeedsMicros(dec), 212_000)
+  assert.equal(runNeedsLine(dec), '$0.22')
+  assert.equal(holdLine(dec), '$0.05')
+  // $0.17 covers the job's cost but not the last call's hold: the panel shows
+  assert.ok(170_000 < runNeedsMicros(dec))
 })

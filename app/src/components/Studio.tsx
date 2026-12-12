@@ -6,7 +6,7 @@ import { api, dollars } from '../api'
 import { VIDEO_EXTENSIONS, pickVideo } from '../files'
 import {
   FIRST_RUN_NOTE, PER_MINUTE_NOTE, STAGE_LABELS, STAGE_ORDER, explainStop, fmtElapsed, runTimeLine,
-  videoCostLine, videoCostMicros
+  videoCostLine, runNeedsMicros, runNeedsLine, holdLine
 } from '../runhelp'
 import type { JobSummary, PublikStatus, UpdateNotice } from '../types'
 import KeyModal from './KeyModal'
@@ -237,8 +237,10 @@ export default function Studio({
     }
     setChecking(false)
     if (p) setPublik(p)
-    const low = videoCostMicros(Date.now())[0]
-    if (p && p.plan.kind !== 'plan' && p.balance_micros != null && p.balance_micros < low) {
+    // The whole job, not only the first call: every scoring call must find
+    // its hold free, up to the last one.
+    const needs = runNeedsMicros(Date.now())
+    if (p && p.plan.kind !== 'plan' && p.balance_micros != null && p.balance_micros < needs) {
       setLowBalance(p)
       return
     }
@@ -366,10 +368,11 @@ export default function Studio({
               <span className="led led-half" />
               <div>
                 <strong>Your publik balance is {dollars(lowBalance.balance_micros ?? 0)}.</strong>{' '}
-                Scoring this video (the JUDGE step) costs {videoCostLine(Date.now())}. The steps before
-                JUDGE run on this computer and cost nothing, but the run stops at JUDGE until you add
-                credit, start a plan (each plan starts with a 7-day free trial; a card is needed) or use
-                your own key.
+                Scoring this video (the JUDGE step) costs {videoCostLine(Date.now())}, and each AI call
+                holds up to {holdLine(Date.now())} more while it works, so a run needs about{' '}
+                {runNeedsLine(Date.now())}. The steps before JUDGE run on this computer and cost
+                nothing, but the run stops at JUDGE until you add credit, start a plan (each plan starts
+                with a 7-day free trial; a card is needed) or use your own key.
                 <div className="publik-actions">
                   <button className="btn-primary" onClick={() => openUrl(lowBalance.top_up_url)}>
                     Add credit

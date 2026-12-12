@@ -192,14 +192,21 @@ export const PUBLIK_VISION_PRICES = [
 ]
 
 /**
- * Tokens for one video (scoring/stage.py: about 7 text calls for up to 35
- * moments, 12 calls with 5 to 12 frames each, 12 short music calls). Low and
- * high ends; blind test Dec 11: two videos took $0.38 of balance together.
+ * Real cost of scoring one video at the first price row, from publik's usage
+ * rows for the blind-test account (Dec 2026): $0.126 to $0.161 for a 6-minute
+ * video, about 27 calls (7 text calls for up to 35 moments, 12 vision calls
+ * with 5 to 12 frames each, music calls). The cost does not grow with the
+ * video's length: the number of moments is capped (scoring/stage.py,
+ * candidates/windows.py MAX_CANDIDATES). Micros of a dollar.
  */
-export const VIDEO_TOKENS = {
-  low: { input: 70_000, output: 12_000 },
-  high: { input: 220_000, output: 45_000 }
-}
+export const VIDEO_COST = { low: 126_000, high: 161_000 }
+
+/**
+ * publik holds up to this much balance while one vision call works, and
+ * charges the real cost when it ends. A run needs the whole job's cost plus
+ * one hold free, or the last vision call fails with "balance too low".
+ */
+export const VISION_HOLD = 51_000
 
 export function priceAt(nowMs: number) {
   let row = PUBLIK_VISION_PRICES[0]
@@ -207,21 +214,38 @@ export function priceAt(nowMs: number) {
   return row
 }
 
+/** Price in force at `nowMs` relative to the row VIDEO_COST was measured at. */
+const priceFactor = (nowMs: number) =>
+  priceAt(nowMs).inputPer1m / PUBLIK_VISION_PRICES[0].inputPer1m
+
 /** [low, high] micros of a dollar for scoring one video at the price in force at `nowMs`. */
 export function videoCostMicros(nowMs: number): [number, number] {
-  const p = priceAt(nowMs)
-  const cost = (t: { input: number; output: number }) =>
-    (t.input * p.inputPer1m + t.output * p.outputPer1m) / 1_000_000
-  return [cost(VIDEO_TOKENS.low), cost(VIDEO_TOKENS.high)]
+  const f = priceFactor(nowMs)
+  return [VIDEO_COST.low * f, VIDEO_COST.high * f]
 }
 
-const cents5 = (micros: number, up: boolean) => {
+/** Balance a run needs before it starts: the whole job's high end plus one vision hold. */
+export function runNeedsMicros(nowMs: number): number {
+  return (VIDEO_COST.high + VISION_HOLD) * priceFactor(nowMs)
+}
+
+const cents = (micros: number, up: boolean) => {
   const c = micros / 10_000
-  return ((up ? Math.ceil(c / 5) : Math.round(c / 5)) * 5) / 100
+  return (up ? Math.ceil(c - 1e-9) : Math.round(c)) / 100
 }
 
-/** "about $0.10 to $0.35" */
+/** "$0.22" */
+export function runNeedsLine(nowMs: number): string {
+  return `$${cents(runNeedsMicros(nowMs), true).toFixed(2)}`
+}
+
+/** "$0.05" */
+export function holdLine(nowMs: number): string {
+  return `$${cents(VISION_HOLD * priceFactor(nowMs), false).toFixed(2)}`
+}
+
+/** "about $0.13 to $0.17" */
 export function videoCostLine(nowMs: number): string {
   const [lo, hi] = videoCostMicros(nowMs)
-  return `about $${Math.max(0.05, cents5(lo, false)).toFixed(2)} to $${cents5(hi, true).toFixed(2)}`
+  return `about $${cents(lo, false).toFixed(2)} to $${cents(hi, true).toFixed(2)}`
 }
