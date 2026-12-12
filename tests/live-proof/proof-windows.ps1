@@ -66,6 +66,36 @@ public static class Mouse {
     mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
   }
 }
+// Reads the native menu bar of another process's window (the texts only; nothing is clicked here).
+public static class NativeMenu {
+  [DllImport("user32.dll")] static extern IntPtr GetMenu(IntPtr hWnd);
+  [DllImport("user32.dll")] static extern IntPtr GetSubMenu(IntPtr hMenu, int nPos);
+  [DllImport("user32.dll")] static extern int GetMenuItemCount(IntPtr hMenu);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  static extern int GetMenuString(IntPtr hMenu, uint uIDItem, System.Text.StringBuilder lpString, int cchMax, uint flags);
+  static string Text(IntPtr menu, int i) {
+    var sb = new System.Text.StringBuilder(256);
+    GetMenuString(menu, (uint)i, sb, sb.Capacity, 0x400 /* MF_BYPOSITION */);
+    return sb.ToString();
+  }
+  // The texts of the items of the menu bar's menu named `top` ("Help"), in order; null when the
+  // window has no such menu. A separator gives an empty text.
+  public static string[] Items(IntPtr hWnd, string top) {
+    IntPtr bar = GetMenu(hWnd);
+    if (bar == IntPtr.Zero) return null;
+    int n = GetMenuItemCount(bar);
+    for (int i = 0; i < n; i++) {
+      if (Text(bar, i).Replace("&", "") != top) continue;
+      IntPtr sub = GetSubMenu(bar, i);
+      if (sub == IntPtr.Zero) return null;
+      int m = GetMenuItemCount(sub);
+      var items = new string[Math.Max(m, 0)];
+      for (int j = 0; j < m; j++) items[j] = Text(sub, j).Replace("&", "");
+      return items;
+    }
+    return null;
+  }
+}
 "@
 [void][Mouse]::SetProcessDPIAware()
 $AE = [System.Windows.Automation.AutomationElement]
@@ -178,27 +208,37 @@ function Tray-Menu([string]$item) {
         }
       }
     }
-    # The menu bar is not in the accessibility tree of this window: click "Help" by its place (the
-    # first and only menu, at the left of the bar under the title bar), then the one item of the
-    # popup menu that opens.
+    # The menu bar is not in the accessibility tree of this window, but it is a native menu: read
+    # its Help items with GetMenu/GetMenuString to find the item's place (0.2.11 has one item;
+    # 0.2.12 has "publikclip Help and Problem Reports" first, then "Check for Updates..."), then
+    # take it with real keys. Never guess the place: a wrong item opens the help page instead.
     foreach ($w in $wins) {
       if ($w.Current.Name -ne "publikclip" -or $w.Current.ClassName -ne "Tauri Window") { continue }
-      try { $w.SetFocus() } catch {}
       $r = $w.Current.BoundingRectangle
       "window rect $([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)" | Add-Content (Join-Path $Out "app-windows.txt")
+      $items = [NativeMenu]::Items([IntPtr]$w.Current.NativeWindowHandle, "Help")
+      if ($null -eq $items) { "Help menu: not readable" | Set-Content (Join-Path $Out "help-menu-items.txt"); continue }
+      ($items | ForEach-Object { "'$_'" }) | Set-Content (Join-Path $Out "help-menu-items.txt")
+      # Down moves over items with a text only (a separator has none).
+      $real = @($items | Where-Object { $_ })
+      $at = -1
+      for ($i = 0; $i -lt $real.Count; $i++) { if ($real[$i] -like "$item*") { $at = $i; break } }
+      if ($at -lt 0) { continue }
+      try { $w.SetFocus() } catch {}
       # Focus by a click on the title bar, then the keyboard: F10 selects the first menu (Help),
-      # Down opens it, Enter takes its first (and only) item.
+      # Down opens it on its first item, each further Down moves one item, Enter takes it.
       [Mouse]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + 14))
       Start-Sleep -Milliseconds 500
       Add-Type -AssemblyName System.Windows.Forms
       [System.Windows.Forms.SendKeys]::SendWait("{F10}"); Start-Sleep -Milliseconds 400
       [System.Windows.Forms.SendKeys]::SendWait("{DOWN}"); Start-Sleep -Milliseconds 700
+      for ($i = 0; $i -lt $at; $i++) { [System.Windows.Forms.SendKeys]::SendWait("{DOWN}"); Start-Sleep -Milliseconds 300 }
       # The open menu is drawn by the app's menu library and is not in the accessibility tree: the
-      # screenshot shows it (Help > "Check for Updates..."). The dialog check after this call is the
-      # proof that Enter took the item.
+      # screenshot shows the highlighted item. The dialog check after this call is the proof that
+      # Enter took the right item.
       Shot "help-menu"
       [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-      return "title bar click, then F10 (Help), Down, Enter: the first and only item of the Help menu (screenshot help-menu)"
+      return "title bar click, then F10 (Help), Down x$($at + 1), Enter: item $($at + 1) of $($real.Count) in the Help menu, '$($real[$at])' (items read with GetMenuString; screenshot help-menu)"
     }
     Start-Sleep 2
   }
