@@ -52,6 +52,10 @@ def arousal_curve_ser(
         import torch
         from speechbrain.inference.interfaces import foreign_class
 
+        from .. import compat
+
+        compat.harden_speechbrain_lazy_modules()
+
         classifier = foreign_class(
             source=SER_REPO,
             pymodule_file="custom_interface.py",

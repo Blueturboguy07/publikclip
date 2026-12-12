@@ -26,7 +26,7 @@ import wave
 from dataclasses import dataclass
 from pathlib import Path
 
-from .. import config, sysinfo
+from .. import compat, config, sysinfo
 from ..jobs.queue import Stage, StageContext, StageError
 
 ASR_MODEL = "large-v3-turbo"
@@ -179,6 +179,11 @@ class AsrStage(Stage):
             raise StageError("Analysis audio missing — re-run ingest.")
 
         _point_caches_at_home()
+        # whisperx.load_model imports pyannote.audio, which imports speechbrain.
+        # Guard speechbrain's lazy modules first: on Windows an inspect walk
+        # later in this process imported speechbrain.integrations.k2_fsa and
+        # stopped every fresh run at SPEAKERS (compat.py).
+        compat.harden_speechbrain_lazy_modules(import_if_missing=True)
         import torch  # deferred: heavy import
         import whisperx
 

@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from .. import config
+from .. import compat, config
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -288,6 +288,10 @@ def run_stages(job: Job, stages: Iterable[Stage], progress: ProgressFn) -> dict[
             continue
         mark_stage(job.id, stage.name, "running", stage.schema_version)
         progress(stage.name, -1.0, "starting")
+        # An earlier stage may have imported speechbrain (TRANSCRIBE does,
+        # through whisperx). Guard its lazy modules before this stage's code
+        # walks sys.modules (compat.py: the Windows SPEAKERS ImportError).
+        compat.harden_speechbrain_lazy_modules()
         try:
             data = stage.run(_ctx_for(ctx, stage.name, results))
         except StageError as err:
