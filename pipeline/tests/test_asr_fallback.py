@@ -30,6 +30,7 @@ from publikclip_pipeline.jobs import queue
 
 GIB = sysinfo.GIB
 MKL = "mkl_malloc: failed to allocate memory"
+BUNDLED_VAD = object()
 TORCH_OOM = "[enforce fail at alloc_cpu.cpp:114] . DefaultCPUAllocator: not enough memory: you tried to allocate 1234567890 bytes."
 
 
@@ -72,8 +73,11 @@ def _fake_whisperx(load_errors: dict[str, str], transcribe_errors: dict[str, str
     mod.loads: list[str] = []
     mod.batches: list[int] = []
 
-    def load_model(name, device, compute_type, vad_method):
+    mod.vad_args: list[dict] = []
+
+    def load_model(name, device, compute_type, vad_method=None, vad_model=None, vad_options=None):
         mod.loads.append(name)
+        mod.vad_args.append({"vad_method": vad_method, "vad_model": vad_model, "vad_options": vad_options})
         if name in load_errors:
             raise RuntimeError(load_errors[name])
         model = _FakeModel(name, transcribe_errors.get(name))
@@ -115,6 +119,10 @@ def _run(tmp_path, monkeypatch, whisperx_mod, available):
     monkeypatch.setitem(sys.modules, "whisperx", whisperx_mod)
     monkeypatch.setitem(sys.modules, "torch", types.ModuleType("torch"))  # no .mps attr: short-circuits the cleanup branch
     monkeypatch.setattr(sysinfo, "available_memory_bytes", lambda: available)
+    # The real ones import speechbrain / torch.hub; tests of those live in
+    # test_speechbrain_lazy_windows.py and test_asr_vad.py.
+    monkeypatch.setattr(asr_stage.compat, "harden_speechbrain_lazy_modules", lambda **_: True)
+    monkeypatch.setattr(asr_stage, "bundled_vad", lambda: BUNDLED_VAD)
     media = tmp_path / "media.mp4"
     media.write_bytes(b"never opened")
     audio = tmp_path / "audio16k.wav"
@@ -288,3 +296,43 @@ def test_sysinfo_never_raises(monkeypatch):
     monkeypatch.setattr(sysinfo, "_windows_available", lambda: 1 / 0)
     monkeypatch.setattr(sysinfo, "_linux_available", lambda: 1 / 0)
     assert sysinfo.available_memory_bytes() is None
+
+
+# ---------------------------------------------------------------- voice detector
+
+
+def test_every_load_uses_the_bundled_voice_detector_not_torch_hub(tmp_path, monkeypatch):
+    """vad_method="silero" made whisperX call torch.hub (GitHub API, 403 on a
+    shared network). Every load must pass the bundled model instead."""
+    wx = _fake_whisperx({"large-v3-turbo": MKL})
+    _run(tmp_path, monkeypatch, wx, available=None)
+    assert wx.loads == ["large-v3-turbo", "small"]
+    for args in wx.vad_args:
+        assert args["vad_model"] is BUNDLED_VAD
+        assert args["vad_method"] is None
+        assert args["vad_options"] == asr_stage.VAD_OPTIONS
+
+
+def test_a_broken_bundled_voice_detector_is_one_human_line(tmp_path, monkeypatch):
+    wx = _fake_whisperx({})
+
+    def broken():
+        raise RuntimeError("PytorchStreamReader failed reading zip archive")
+
+    monkeypatch.setattr(asr_stage, "bundled_vad", broken)
+    monkeypatch.setitem(sys.modules, "whisperx", wx)
+    monkeypatch.setitem(sys.modules, "torch", types.ModuleType("torch"))
+    monkeypatch.setattr(asr_stage.compat, "harden_speechbrain_lazy_modules", lambda **_: True)
+    media = tmp_path / "media.mp4"
+    media.write_bytes(b"never opened")
+    audio = tmp_path / "audio16k.wav"
+    _wav(audio)
+    job = queue.create_job("file", str(media), json.dumps(config.Settings().to_json()))
+    ctx = queue._ctx_for(  # noqa: SLF001
+        queue.StageContext(job=job, settings=config.Settings(), progress=lambda *a: None),
+        "asr",
+        {"ingest": {"media_path": str(media), "audio_path": str(audio)}},
+    )
+    with pytest.raises(queue.StageError, match="voice detector that ships with publikclip"):
+        asr_stage.AsrStage().run(ctx)
+    assert wx.loads == []

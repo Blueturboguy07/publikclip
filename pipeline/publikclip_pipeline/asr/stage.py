@@ -10,7 +10,7 @@ viable on Apple Silicon. Hosts without the memory for it step down the
 SPEECH_MODELS ladder (small, then base), chosen up front from free memory
 and again on a failed allocation. Silero VAD (MIT) instead of whisperX's
 bundled pyannote VAD checkpoint, whose license the research flagged as
-unresolved.
+unresolved; the Silero model ships inside the app (asr/vad.py).
 
 The stage records wall-clock + realtime factor into its checkpoint — the M1
 gate's Apple Silicon benchmark comes from real runs, not synthetic tests.
@@ -18,9 +18,11 @@ gate's Apple Silicon benchmark comes from real runs, not synthetic tests.
 
 from __future__ import annotations
 
+import contextlib
 import gc
 import os
 import subprocess
+import sys
 import time
 import wave
 from dataclasses import dataclass
@@ -28,6 +30,7 @@ from pathlib import Path
 
 from .. import compat, config, sysinfo
 from ..jobs.queue import Stage, StageContext, StageError
+from .vad import VAD_OPTIONS, bundled_vad
 
 ASR_MODEL = "large-v3-turbo"
 COMPUTE_TYPE = "int8"
@@ -196,6 +199,16 @@ class AsrStage(Stage):
         if reason:
             ctx.emit(-1, reason)
 
+        # The voice detector ships inside the app (asr/vad.py): no torch.hub,
+        # so no GitHub API call that a shared network's rate limit can refuse.
+        try:
+            vad = bundled_vad()
+        except Exception as err:  # noqa: BLE001 - a broken install, not the network
+            raise StageError(
+                f"Could not load the voice detector that ships with publikclip ({err}). "
+                "Install publikclip again from publikhq.com/publikclip."
+            ) from err
+
         t0 = time.monotonic()
         failures: list[str] = []
         result = None
@@ -208,9 +221,13 @@ class AsrStage(Stage):
             )
             model = None
             try:
-                model = whisperx.load_model(
-                    spec.name, device, compute_type=COMPUTE_TYPE, vad_method="silero"
-                )
+                # whisperX prints "Use manually assigned vad_model" to stdout,
+                # which is the JSONL channel to the app.
+                with contextlib.redirect_stdout(sys.stderr):
+                    model = whisperx.load_model(
+                        spec.name, device, compute_type=COMPUTE_TYPE,
+                        vad_model=vad, vad_options=dict(VAD_OPTIONS),
+                    )
                 ctx.emit(-1, "Transcribing…")
                 result = model.transcribe(audio, batch_size=spec.batch_size)
                 used = spec

@@ -21,6 +21,7 @@ here. "Adapted" = algorithm/constants faithfully ported into our structures;
 | [qiuqiangkong/audioset_tagging_cnn](https://github.com/qiuqiangkong/audioset_tagging_cnn) | MIT | `pipeline/.../vendor/panns/` | Vendored: Cnn14_DecisionLevelMax inference subset + AudioSet labels |
 | [modelscope/3D-Speaker](https://github.com/modelscope/3D-Speaker) | Apache-2.0 | `pipeline/.../vendor/campplus/` | Vendored: CAM++ model definition (DTDNN + layers) |
 | [artbyjazi/autoclip](https://github.com/artbyjazi/autoclip) | MIT | `pipeline/.../candidates/windows.py`, `events/post.py` | Adapted: IOU span dedupe pattern |
+| [snakers4/silero-vad](https://github.com/snakers4/silero-vad) v6.2.3 | MIT | `pipeline/.../vendor/silero_vad/` | Vendored: `get_speech_timestamps` (verbatim) and the `silero_vad.jit` model (sha256 e1122837…3720), shipped in the app so TRANSCRIBE never calls torch.hub / the GitHub API |
 
 ## Model weights (downloaded at runtime, never redistributed by us)
 
@@ -28,7 +29,6 @@ here. "Adapted" = algorithm/constants faithfully ported into our structures;
 |---|---|---|
 | Whisper large-v3-turbo (CT2) | MIT | HuggingFace via faster-whisper |
 | wav2vec2 alignment (EN) | Apache-2.0 | torchaudio/HF via whisperX |
-| Silero VAD | MIT | via whisperX `vad_method="silero"` |
 | CAM++ (`campplus_cn_common.bin`) | Apache-2.0 | huggingface.co/funasr/campplus (ungated — verified 2026-08-10) |
 | PANNs Cnn14_DecisionLevelMax | MIT (checkpoint per repo) | zenodo.org/record/3987831 |
 | jrgillick laughter checkpoint | MIT (in-repo) | github.com/jrgillick/laughter-detection |
