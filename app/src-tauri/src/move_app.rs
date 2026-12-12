@@ -164,7 +164,8 @@ mod mac {
         let Ok(c) = std::ffi::CString::new(dir.as_os_str().as_bytes()) else { return false };
         const W_OK: c_int = 2;
         const EROFS: i32 = 30;
-        unsafe { access(c.as_ptr(), W_OK) } != 0 && std::io::Error::last_os_error().raw_os_error() == Some(EROFS)
+        let denied = unsafe { access(c.as_ptr(), W_OK) } != 0;
+        denied && std::io::Error::last_os_error().raw_os_error() == Some(EROFS)
     }
 
     /// Where the running app is, as the person sees it.
