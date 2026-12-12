@@ -18,6 +18,7 @@ LAUGHTER = register(
             "checkpoints/in_use/resnet_with_augmentation/best.pth.tar"
         ),
         approx_mb=10,
+        label="laughter model",
     )
 )
 
@@ -30,6 +31,7 @@ PANNS_CNN14_MAX = register(
             "Cnn14_DecisionLevelMax_mAP%3D0.385.pth?download=1"
         ),
         approx_mb=466,
+        label="sound model",
     )
 )
 
@@ -39,6 +41,7 @@ CAMPPLUS = register(
         filename="campplus_cn_common.bin",
         url="https://huggingface.co/funasr/campplus/resolve/main/campplus_cn_common.bin",
         approx_mb=28,
+        label="speaker model",
     )
 )
 
@@ -53,6 +56,7 @@ ULTRAFACE = register(
             "ultraface-rfb-320.onnx"
         ),
         approx_mb=2,
+        label="face model",
     )
 )
 
@@ -62,6 +66,7 @@ LR_ASD_FRONTEND = register(
         filename="frontend.onnx",
         url="https://github.com/JeremySNR/clip-forge/raw/main/resources/models/lr-asd-frontend.onnx",
         approx_mb=3,
+        label="speaker-tracking model",
     )
 )
 
@@ -71,5 +76,6 @@ LR_ASD_BACKEND = register(
         filename="backend.onnx",
         url="https://github.com/JeremySNR/clip-forge/raw/main/resources/models/lr-asd-backend.onnx",
         approx_mb=1,
+        label="speaker-tracking model",
     )
 )

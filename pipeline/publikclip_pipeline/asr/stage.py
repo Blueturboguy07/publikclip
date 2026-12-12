@@ -216,8 +216,12 @@ class AsrStage(Stage):
         for idx, spec in enumerate(plan):
             ctx.emit(
                 -1,
-                f"Loading the {spec.name} speech model"
-                + (f" (downloads ~{spec.download_mb} MB on first run)…" if spec.download_mb else "…"),
+                ("Loading the speech model" if idx == 0 else f"Loading a smaller speech model ({spec.name})")
+                + (
+                    f" (a one-time download of about {spec.download_mb / 1000:.1f} GB the first time; "
+                    "this step shows no percentage)…"
+                    if spec.download_mb else "…"
+                ),
             )
             model = None
             try:

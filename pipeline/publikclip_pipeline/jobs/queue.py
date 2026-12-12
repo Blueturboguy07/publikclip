@@ -102,6 +102,7 @@ def create_job(source_type: str, source: str, settings_json: str) -> Job:
     job.dir.mkdir(parents=True, exist_ok=True)
     # Snapshot settings into the job dir so resume never picks up new defaults.
     _atomic_write_json(job.dir / "settings.json", json.loads(settings_json))
+    write_job_meta(job, status="pending")
     return job
 
 
@@ -130,6 +131,27 @@ def set_job_status(job_id: str, status: str, error: str | None = None, title: st
             conn.execute(
                 "UPDATE jobs SET status = ?, error = ? WHERE id = ?", (status, error, job_id)
             )
+    job = get_job(job_id)
+    if job is not None:
+        write_job_meta(job, status=status, error=error)
+
+
+def write_job_meta(job: "Job", status: str, error: str | None = None) -> None:
+    """job.json beside the checkpoints: the source as given and the last status, for the
+    app's SESSIONS list (it reads files, not the database). Never fails the job."""
+    try:
+        _atomic_write_json(
+            job.dir / "job.json",
+            {
+                "source_type": job.source_type,
+                "source": job.source,
+                "status": status,
+                "error": error,
+                "updated_at": time.time(),
+            },
+        )
+    except OSError:
+        pass
 
 
 # ---------------------------------------------------------------------------

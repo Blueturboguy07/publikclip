@@ -305,6 +305,10 @@ class ScoreStage(Stage):
             "clips": finalists,
             "scored_count": len(scored),
             "t2_ran": supports_vision,
+            # publik API only: the gateway's charges for this run's calls
+            # (x-publik-charge-micros). Answers from the local cache cost 0.
+            "cost_micros": getattr(client, "spent_micros", None) if getattr(client, "provider", None) == "publik" else None,
+            "calls": getattr(client, "calls", None),
             "scoring_config_version": scoring_config["version"],
             "scoring_constants": cv_constants,
         }
