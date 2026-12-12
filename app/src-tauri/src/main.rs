@@ -521,10 +521,29 @@ fn run_cli_json(args: Vec<String>) -> Result<Value, String> {
 /// suggestions). Long-running render-clip goes through run_edit_render
 /// instead so progress streams.
 #[tauri::command]
-async fn edit_tool(args: Vec<String>) -> Result<Value, String> {
+async fn edit_tool(app: AppHandle, args: Vec<String>) -> Result<Value, String> {
+    let is_context = args.first().is_some_and(|a| a == "context");
     let mut full = vec!["edit".to_string()];
     full.extend(args);
-    run_cli_json(full)
+    let out = run_cli_json(full)?;
+    if is_context {
+        // The editor plays the SOURCE video (often in Videos or Movies), which is outside
+        // the asset scope ($HOME/.publikclip/**). The file picker allows the file it picked,
+        // but only until the app quits: after a restart the editor got a 403 and showed a
+        // black preview (blind test, Windows). Allow this job's own source file again.
+        if let Some(media) = out["media_path"].as_str() {
+            allow_media(&app, media);
+        }
+    }
+    Ok(out)
+}
+
+/// Let the webview play one media file through the asset protocol. Only the exact file.
+fn allow_media(app: &AppHandle, media: &str) {
+    let path = std::path::Path::new(media);
+    if path.is_file() {
+        let _ = app.asset_protocol_scope().allow_file(path);
+    }
 }
 
 /// Fetches the curated starter pack — can take a while (several downloads),

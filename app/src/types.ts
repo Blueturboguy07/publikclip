@@ -64,7 +64,15 @@ export interface JobResults {
     heatmap: unknown[] | null
     probe: { duration_sec: number; width: number; height: number }
   } | null
-  score: { clips: Clip[]; llm_mode: string; model: string; scored_count: number } | null
+  score: {
+    clips: Clip[]
+    llm_mode: string
+    model: string
+    scored_count: number
+    /** publik API only (0.2.12+): the gateway's charges for this run's scoring calls */
+    cost_micros?: number | null
+    calls?: number | null
+  } | null
   render: { outputs: RenderOutput[]; emoji_ok: boolean; caption_preset: string } | null
   events: { counts: Record<string, number>; timeline: unknown[]; arousal_source: string } | null
   candidates: { count: number; effective_weights: Record<string, number>; heatmap_present: boolean } | null
@@ -75,6 +83,14 @@ export interface JobSummary {
   title: string | null
   ingested: boolean
   rendered: boolean
+  /** the video file or URL as given (job.json, 0.2.12+; older jobs: the ingested file) */
+  source?: string | null
+  /** the last status the pipeline wrote: pending | running | done | failed */
+  status?: string | null
+  /** "<stage>: <message>" when the job failed */
+  error?: string | null
+  /** local time the job was made, "2026-12-11T15:15:02" */
+  started_at?: string | null
 }
 
 export interface SetupState {
@@ -103,6 +119,8 @@ export interface PublikStatus {
   /** the one link for money: the wallet's top_up_url */
   top_up_url: string
   wallet_url: string
+  /** the plans page; a plan starts with the 7-day free trial (a card is needed) */
+  plans_url?: string
   has_gemini_key: boolean
   /** ~/.publikclip/publik-status.json, written by the pipeline after every publik API call */
   last_call: {

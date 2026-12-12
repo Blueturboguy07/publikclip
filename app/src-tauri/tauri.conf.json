@@ -40,6 +40,11 @@
     "macOS": {
       "entitlements": "entitlements.plist",
       "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "windows/installer-hooks.nsh"
+      }
     }
   },
   "plugins": {

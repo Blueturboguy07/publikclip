@@ -271,6 +271,8 @@ fn status_json(wallet: Option<&Value>, refreshed: Option<bool>) -> Value {
         "plan": if w["plan"].is_object() { w["plan"].clone() } else { json!({ "kind": "none", "label": null }) },
         "top_up_url": w["top_up_url"].as_str().unwrap_or(&wallet_url),
         "wallet_url": wallet_url,
+        // The plans page (each plan starts with the 7-day trial; a card is needed).
+        "plans_url": w["plans_url"].as_str().map(String::from).unwrap_or_else(|| format!("{}/pricing#plans", site())),
         "has_gemini_key": own_key.is_some(),
         // publik-status.json: the pipeline writes it after every publik API call (a 402
         // leaves needs_credit, message and top_up_url there).
