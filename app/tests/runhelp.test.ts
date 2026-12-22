@@ -81,3 +81,12 @@ test('the balance check asks for the whole job plus one vision hold, not one cal
   // $0.17 covers the job's cost but not the last call's hold: the panel shows
   assert.ok(170_000 < runNeedsMicros(dec))
 })
+
+test('a refused model download (HTTP 403) is not called a rate limit', () => {
+  const s = explainStop(
+    "listen: Couldn't prepare the audio-event model: Model download failed for panns-cnn14-decisionlevelmax: HTTP 403"
+  )
+  assert.equal(s.kind, 'network')
+  assert.match(s.title, /refused the download \(HTTP 403\)/)
+  assert.doesNotMatch(s.title + s.advice, /too many requests|Wait 5 to 10/)
+})

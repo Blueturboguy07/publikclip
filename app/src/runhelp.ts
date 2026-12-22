@@ -73,6 +73,15 @@ export function explainStop(raw: string, fallbackStage: string | null = null): S
       advice: 'Open brain & keys and sign in again, or use your own key. Then press Try again.' + keep
     }
   }
+  const dl = /model download failed for ([\w.-]+): HTTP (\d{3})/i.exec(text)
+  if (dl && dl[2] !== '429' && !dl[2].startsWith('5')) {
+    return {
+      ...base,
+      kind: 'network',
+      title: `The run stopped${at}: the server that holds a model file refused the download (HTTP ${dl[2]}).`,
+      advice: 'This is not a rate limit. Press Try again. If it fails again, check that your network or VPN allows downloads, then send a bug report.' + keep
+    }
+  }
   if (has(text, 'rate limit', 'too many requests', /\b429\b/, /\b403\b/)) {
     return {
       ...base,

@@ -9,7 +9,7 @@ sha256 of None are verified by size-only until first release pinning.
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
@@ -28,6 +28,7 @@ class ModelSpec:
     sha256: str | None = None
     approx_mb: int = 0
     label: str = ""      # plain words for the progress line ("speaker model")
+    mirrors: tuple[str, ...] = ()  # tried in order after `url` fails (any refusal or error)
 
 
 REGISTRY: dict[str, ModelSpec] = {}
@@ -55,7 +56,8 @@ def _is_temporary(err: Exception) -> bool:
     if isinstance(err, httpx.TransportError):  # timeouts, refused or dropped connections
         return True
     status = getattr(err, "status_code", None)
-    return status is not None and (status >= 500 or status == 429)
+    # 403 counts too: Zenodo answers a busy or shared address with 403, not 429 (blind report, Dec 22).
+    return status is not None and (status >= 500 or status in (429, 403))
 
 
 class DownloadError(RuntimeError):
@@ -77,17 +79,26 @@ def ensure(spec: ModelSpec, progress: ProgressFn, sleep: Callable[[float], None]
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     sleep = sleep or time.sleep
-    waits = list(RETRY_WAITS_SEC)
-    while True:
-        try:
-            _download(spec, dest, progress)
-            return dest
-        except Exception as err:  # noqa: BLE001 - sorted below
-            if not waits or not _is_temporary(err):
+    urls = (spec.url, *spec.mirrors)
+    for i, url in enumerate(urls):
+        attempt = replace(spec, url=url)
+        waits = list(RETRY_WAITS_SEC) if i == len(urls) - 1 else []  # wait only on the last source
+        while True:
+            try:
+                _download(attempt, dest, progress)
+                return dest
+            except Exception as err:  # noqa: BLE001 - sorted below
+                if waits and _is_temporary(err):
+                    wait = waits.pop(0)
+                    progress(-1, f"The download of the {spec.label or spec.name} stopped ({err}). Trying again in {wait:.0f} s…")
+                    sleep(wait)
+                    continue
+                if i < len(urls) - 1:  # any failure moves to the next source
+                    progress(-1, f"The first server refused the {spec.label or spec.name} ({err}). Trying another server…")
+                    dest.with_suffix(dest.suffix + ".part").unlink(missing_ok=True)
+                    break
                 raise
-            wait = waits.pop(0)
-            progress(-1, f"The download of the {spec.label or spec.name} stopped ({err}). Trying again in {wait:.0f} s…")
-            sleep(wait)
+    raise AssertionError("unreachable")
 
 
 def _download(spec: ModelSpec, dest: Path, progress: ProgressFn) -> None:
