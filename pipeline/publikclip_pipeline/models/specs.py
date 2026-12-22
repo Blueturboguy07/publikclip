@@ -27,10 +27,15 @@ PANNS_CNN14_MAX = register(
         name="panns-cnn14-decisionlevelmax",
         filename="Cnn14_DecisionLevelMax.pth",
         url=(
-            "https://zenodo.org/record/3987831/files/"
+            "https://zenodo.org/records/3987831/files/"
             "Cnn14_DecisionLevelMax_mAP%3D0.385.pth?download=1"
         ),
-        approx_mb=466,
+        sha256="dd3b4043a87d4ec13df8082c0fcfee3fb5084151808e47e060987a95eabdd142",
+        mirrors=(
+            "https://github.com/Blueturboguy07/publikclip/releases/download/"
+            "models-v1/panns_cnn14_decisionlevelmax.pth",
+        ),
+        approx_mb=327,
         label="sound model",
     )
 )
