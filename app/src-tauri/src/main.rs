@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
@@ -272,18 +272,25 @@ pub(crate) fn stop_pipelines(which: impl Fn(&Running) -> bool) -> Result<(), Str
         for pid in &pids {
             let _ = quiet_command("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).output();
         }
-    } else {
-        // Each pipeline leads its own process group. Ask first (yt-dlp then removes its
-        // temporary files), then end whatever is left.
-        for signal in ["-TERM", "-KILL"] {
-            for pid in &pids {
-                let _ = quiet_command("/bin/kill").args([signal, "--", &format!("-{pid}")]).output();
-            }
-            std::thread::sleep(Duration::from_millis(500));
-        }
     }
-    for _ in 0..100 {
-        if !RUNNING.lock().map(|v| v.iter().any(|r| pids.contains(&r.pid))).unwrap_or(false) {
+    // Each pipeline leads its own process group on a Mac. True when the signal found somebody.
+    let signal = |name: &str| {
+        pids.iter().fold(false, |found, pid| {
+            let kill = quiet_command("/bin/kill").args([name, "--", &format!("-{pid}")]).output();
+            found | kill.is_ok_and(|k| k.status.success())
+        })
+    };
+    if !cfg!(windows) {
+        // Ask first: yt-dlp then removes its temporary files.
+        signal("-TERM");
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(10) {
+        // One kill misses a process that is born in the same moment. That one works on and keeps
+        // the pipeline's output open, so kill again until the group has nobody.
+        let left = !cfg!(windows) && signal("-KILL");
+        if !left && !RUNNING.lock().map(|v| v.iter().any(|r| pids.contains(&r.pid))).unwrap_or(false) {
             return Ok(());
         }
         std::thread::sleep(Duration::from_millis(100));
