@@ -194,7 +194,9 @@ def _net_ready(args: argparse.Namespace) -> bool:
     if ok:
         return True
     message = f"Couldn't install the app's network library (one-time setup): {err}"
-    print(json.dumps({"ok": False, "error": message}), flush=True)
+    # `event` and `stage` are for the starter pack, whose end the app waits for on its event stream.
+    end = {"event": "result", "stage": getattr(args, "audio_cmd", None), "ok": False, "error": message}
+    print(json.dumps(end), flush=True)
     return False
 
 
@@ -577,8 +579,12 @@ def cmd_audio(args: argparse.Namespace) -> int:
         from .audio_library import starter_pack
 
         emit = _progress_printer(args.jsonl)
-        items = starter_pack.bootstrap(lambda f, m: emit("bootstrap", f, m))
-        _emit_result(args.jsonl, {"ok": True, "items": [i.to_json() for i in items]})
+        try:
+            items = starter_pack.bootstrap(lambda f, m: emit("bootstrap", f, m))
+        except Exception as err:  # noqa: BLE001 - the app waits for this end
+            _emit_result(args.jsonl, {"stage": "bootstrap", "ok": False, "error": queue.describe_error(err)})
+            return 1
+        _emit_result(args.jsonl, {"stage": "bootstrap", "ok": True, "items": [i.to_json() for i in items]})
         return 0
     return 2
 

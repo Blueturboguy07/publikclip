@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..jobs.queue import Stage, StageContext, StageError
+from ..jobs.queue import Stage, StageContext, StageError, whole_file
 from ..models import registry, specs
 
 
@@ -64,20 +64,23 @@ class CameraStage(Stage):
                 analysis, clip_turns, timeline, dynamics, grid,
                 start, end, src_w, src_h, ctx.settings,
             )
-            out_path = ctx.job_dir / f"trajectory_{i:02d}.json"
-            out_path.write_text(
-                json.dumps(
-                    {
-                        "clip_start": start,
-                        "clip_end": end,
-                        "fps": traj.fps,
-                        "frames": traj.frames,
-                        "cuts": traj.cuts,
-                        "punches": traj.punches,
-                        "meta": traj.meta,
-                    }
+            # One name for each camera style: the clips on disk still belong to the old one
+            # until the render step has made all the new ones.
+            out_path = ctx.job_dir / f"trajectory_{i:02d}_{ctx.settings.camera.speaker_change}.json"
+            with whole_file(out_path) as tmp:
+                tmp.write_text(
+                    json.dumps(
+                        {
+                            "clip_start": start,
+                            "clip_end": end,
+                            "fps": traj.fps,
+                            "frames": traj.frames,
+                            "cuts": traj.cuts,
+                            "punches": traj.punches,
+                            "meta": traj.meta,
+                        }
+                    )
                 )
-            )
             trajectories[str(i)] = str(out_path)
             stats.append(
                 {

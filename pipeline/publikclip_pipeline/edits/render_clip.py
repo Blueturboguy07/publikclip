@@ -40,6 +40,18 @@ def _load_stage(job_dir: Path, stage: str) -> dict:
     return queue.read_json_compat(job_dir / f"{stage}.json")["data"]
 
 
+def _load_clips(job_dir: Path) -> dict:
+    """The render checkpoint, or {} before the first render."""
+    return _load_stage(job_dir, "render") if (job_dir / "render.json").exists() else {}
+
+
+def _load_camera(job_dir: Path) -> dict:
+    """The camera the clips on disk were made with. camera.json can already hold the next one:
+    a camera change that was stopped before its clips were made."""
+    clips = _load_clips(job_dir)
+    return clips if "trajectories" in clips else _load_stage(job_dir, "camera")
+
+
 def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
     """Everything the timeline UI needs, in one JSON blob."""
     ingest = _load_stage(job_dir, "ingest")
@@ -72,9 +84,8 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
     cuts = detect_dead_space(all_words, events["timeline"], edit.start, edit.end)
 
     trajectory = None
-    camera_path = job_dir / "camera.json"
-    if camera_path.exists():
-        cam = queue.read_json_compat(camera_path)["data"]
+    if (job_dir / "camera.json").exists():
+        cam = _load_camera(job_dir)
         traj_file = cam.get("trajectories", {}).get(str(clip_idx))
         if traj_file and Path(traj_file).exists():
             t = json.loads(Path(traj_file).read_text())
@@ -93,9 +104,7 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
         "rms_grid": grid,
         "events": clip_events,
         "auto_cuts": cuts,
-        "run_caption_preset": _load_stage(job_dir, "render").get("caption_preset", "classic")
-        if (job_dir / "render.json").exists()
-        else "classic",
+        "run_caption_preset": _load_clips(job_dir).get("caption_preset", "classic"),
     }
 
 
@@ -103,7 +112,7 @@ def _camera_needs_redirect(job_dir: Path, clip_idx: int, edit: ClipEdit, score_c
     if abs(edit.start - score_clip["start"]) > 0.05 or abs(edit.end - score_clip["end"]) > 0.05:
         return True
     if edit.camera_mode:
-        camera = _load_stage(job_dir, "camera")
+        camera = _load_camera(job_dir)
         run_mode = (camera.get("camera_settings") or {}).get("speaker_change", "cut")
         return edit.camera_mode != run_mode
     return False
@@ -111,7 +120,7 @@ def _camera_needs_redirect(job_dir: Path, clip_idx: int, edit: ClipEdit, score_c
 
 def _trajectory_for(job_dir: Path, clip_idx: int, edit: ClipEdit, score_clip: dict, settings: config.Settings, emit) -> dict:
     if not _camera_needs_redirect(job_dir, clip_idx, edit, score_clip):
-        traj_path = _load_stage(job_dir, "camera")["trajectories"][str(clip_idx)]
+        traj_path = _load_camera(job_dir)["trajectories"][str(clip_idx)]
         return json.loads(Path(traj_path).read_text())
 
     emit(-1, "Re-directing camera for new bounds…")
@@ -335,6 +344,9 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
     events = _load_stage(job_dir, "events")
     score = _load_stage(job_dir, "score")
     settings = config.Settings.from_json(queue.read_json_compat(job_dir / "settings.json"))
+    # settings.json keeps the first style; a restyle is only written down with the clips it made.
+    settings.caption_preset = _load_clips(job_dir).get("caption_preset") or settings.caption_preset
+    settings.camera = config.CameraSettings(**(_load_camera(job_dir).get("camera_settings") or settings.camera.__dict__))
     clip = score["clips"][clip_idx]
     edit = store.edit_for_clip(job_dir, clip_idx, clip)
 
@@ -389,7 +401,9 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
     preset = edit.caption_preset or settings.caption_preset
     captions_ok = ffmpeg_bin.supports_captions()
     emoji_ok = ass_mod.emoji_probe() if captions_ok else False
-    out_dir = job_dir / "clips"
+    # The folder of the clips on disk: render/stage.py changes it at each restyle.
+    outputs = _load_clips(job_dir).get("outputs")
+    out_dir = Path(outputs[0]["path"]).parent if outputs else job_dir / "clips"
     out_dir.mkdir(exist_ok=True)
     ass_path = out_dir / f"clip_{clip_idx:02d}.ass"
     ass_path.write_text(
@@ -459,9 +473,12 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
         cmd_path.unlink(missing_ok=True)
         if proc.returncode != 0:
             raise RuntimeError(f"Clip render failed: {(proc.stderr or '')[-800:]}")
+        check = renderer.verify_output(tmp, remap.output_duration)
+        # Only too short is a fault: a picture placed near the end can make the clip a little longer.
+        if check["duration"] < remap.output_duration - 1.5:
+            raise RuntimeError(f"Clip render failed: it is {check['duration']:.1f} s long, not {remap.output_duration:.1f} s.")
     _write_credits(out_dir, clip_idx, edit.audio, lib_index)
 
-    check = renderer.verify_output(out_path, remap.output_duration)
     entry = {
         "clip": clip_idx,
         "path": str(out_path),

@@ -123,7 +123,9 @@ export function explainStop(raw: string, fallbackStage: string | null = null): S
     }
   }
   if (has(text, 'timed out', 'timeout', 'connecterror', 'connection', 'network', 'getaddrinfo',
-    'name or service', 'nodename nor servname', 'unreachable', 'download failed', 'http 5', /HTTP Error 5\d\d/)) {
+    'name or service', 'nodename nor servname', 'unreachable', 'download failed', 'http 5', /HTTP Error 5\d\d/,
+    'server disconnected', 'readerror',
+    'could not be found in huggingface' /* whisperx says this for every failed download of its word timing model */)) {
     return {
       ...base,
       kind: 'network',

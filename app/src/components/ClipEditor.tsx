@@ -116,9 +116,10 @@ export default function ClipEditor({ jobId, clipIndex, clipNumber, clipCount, on
 
   useEffect(() => {
     let un: (() => void) | null = null
-    listen<{ event: string; message?: string; ok?: boolean; error?: string }>(
+    listen<{ event: string; stage?: string; message?: string; ok?: boolean; error?: string }>(
       'pipeline-event',
       ({ payload }) => {
+        if (payload.stage === 'bootstrap') return // the starter pack: AudioPanel shows it
         if (payload.event === 'progress') setRenderMsg(payload.message ?? '')
         if (payload.event === 'result') {
           setRendering(false)

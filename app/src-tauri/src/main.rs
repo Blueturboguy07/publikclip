@@ -257,7 +257,7 @@ fn pipeline_running() -> bool {
 
 /// Stop the pipelines `which` picks together with every program they started (ffmpeg, yt-dlp),
 /// and return when they are gone. A stopped job resumes from its last finished step.
-fn stop_pipelines(which: impl Fn(&Running) -> bool) -> Result<(), String> {
+pub(crate) fn stop_pipelines(which: impl Fn(&Running) -> bool) -> Result<(), String> {
     let mut pids = vec![];
     if let Ok(mut running) = RUNNING.lock() {
         for r in running.iter_mut().filter(|r| which(r)) {
@@ -986,7 +986,8 @@ fn main() {
                 api.prevent_close();
                 ask_before_quit(app);
             }
-            // However the app ends, the work it started ends with it.
+            // However the app ends, the work it started ends with it. (The Windows installer of an
+            // update ends the app with no Exit event: updates.rs stops the work before it.)
             tauri::RunEvent::Exit => {
                 let _ = stop_pipelines(|_| true);
             }

@@ -313,6 +313,7 @@ def run_stages(job: Job, stages: Iterable[Stage], progress: ProgressFn) -> dict[
     ctx = StageContext(job=job, settings=settings, progress=progress)
     results: dict[str, dict] = {}
     set_job_status(job.id, "running")
+    compat.limit_waits()
     for stage in stages:
         cached = read_checkpoint(job, stage.name, stage.schema_version)
         if cached is not None and stage.artifacts_ok(ctx, cached):

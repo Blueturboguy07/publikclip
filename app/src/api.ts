@@ -54,7 +54,8 @@ export const api = {
   audioImport: (paths: string[], kind: 'auto' | 'music' | 'sfx') =>
     invoke<{ ok: boolean; items: LibraryItem[]; error?: string }>('audio_import', { paths, kind }),
   audioList: (kind?: 'music' | 'sfx', query?: string) =>
-    invoke<{ ok: boolean; items: LibraryItem[] }>('audio_list', { kind, query }),
+    invoke<{ ok: boolean; items?: LibraryItem[] }>('audio_list', { kind, query })
+      .then((r) => ({ ...r, items: r.items ?? [] })), // none when the network library could not be installed
   audioRemove: (id: string) => invoke<{ ok: boolean }>('audio_remove', { id }),
   audioSearch: (
     query: string,

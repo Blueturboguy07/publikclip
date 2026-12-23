@@ -79,7 +79,7 @@ export default function App() {
     })
     listen<PipelineEvent>('pipeline-event', ({ payload }) => {
       // A clip edit or a starter pack download beside the run: this screen shows the run.
-      if (runningRef.current && !payload.run) return
+      if (payload.stage === 'bootstrap' || (runningRef.current && !payload.run)) return
       if (payload.event === 'job' && payload.job_id) {
         setActiveJob(payload.job_id)
         setResults(null)

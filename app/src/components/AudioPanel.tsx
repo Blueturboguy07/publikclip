@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { open } from '@tauri-apps/plugin-dialog'
 import { listen } from '@tauri-apps/api/event'
 import { api } from '../api'
-import type { AudioKeysStatus, LibraryItem, OnlineAudioResult } from '../types'
+import type { AudioKeysStatus, LibraryItem, OnlineAudioResult, PipelineEvent } from '../types'
 
 /**
  * Music & SFX library — a side panel over the clip editor with two tabs:
@@ -43,6 +43,8 @@ export default function AudioPanel({ onClose, onLibraryChanged }: Props) {
   const [importing, setImporting] = useState(false)
   const [libraryEmpty, setLibraryEmpty] = useState<boolean | null>(null) // unfiltered — for the starter-pack prompt
   const [bootstrapping, setBootstrapping] = useState(false)
+  const bootstrappingRef = useRef(bootstrapping)
+  bootstrappingRef.current = bootstrapping
   const [bootstrapMsg, setBootstrapMsg] = useState('')
 
   function reloadLibrary() {
@@ -53,14 +55,17 @@ export default function AudioPanel({ onClose, onLibraryChanged }: Props) {
 
   useEffect(() => {
     let un: (() => void) | null = null
-    listen<{ event: string; stage?: string; fraction?: number; message?: string; ok?: boolean; error?: string }>(
+    listen<PipelineEvent>(
       'pipeline-event',
       ({ payload }) => {
-        if (payload.stage !== 'bootstrap') return
+        // A process that could not start or that crashed names no stage.
+        const died = bootstrappingRef.current && !payload.run && (payload.event === 'exited' || payload.ok === false)
+        if (payload.stage !== 'bootstrap' && !died) return
         if (payload.event === 'progress') setBootstrapMsg(payload.message ?? '')
-        if (payload.event === 'result') {
+        else {
           setBootstrapping(false)
-          setBootstrapMsg(payload.ok ? 'done ✓' : (payload.error ?? 'failed'))
+          // After a good end the last progress line stays: how many items came.
+          if (!payload.ok) setBootstrapMsg(payload.error ?? 'The download stopped. Try again.')
           reloadLibrary()
           onLibraryChanged()
         }
@@ -220,6 +225,7 @@ export default function AudioPanel({ onClose, onLibraryChanged }: Props) {
                 <button className="btn-secondary" onClick={doBootstrap} disabled={bootstrapping}>
                   {bootstrapping ? bootstrapMsg || 'fetching…' : '★ get starter pack'}
                 </button>
+                {!bootstrapping && bootstrapMsg && <span>{bootstrapMsg}</span>}
               </div>
             )}
             {libraryEmpty === false && items.length === 0 && (

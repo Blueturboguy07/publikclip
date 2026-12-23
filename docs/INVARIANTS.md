@@ -28,19 +28,28 @@ Rules for what stops a run and what deletes files. Each rule has an id; its prop
   package has every file its RECORD lists.
 - **STOP-8 (quit).** Let `e` be the end of the app, by any way but a kill or a crash. ∀ r ∈ R(e): P(r) has no live
   process after e. If R ≠ ∅, the close button, the menu, Cmd-Q and the Dock first ask, and they
-  end the app only after the answer Quit. (The updater's restart has its own question.)
+  end the app only after the answer Quit. (The updater's restart has its own question, which says that
+  a running cut stops. On Windows its installer ends the app with no Exit event, so the updater stops R before
+  the installer starts, and does not start it when that fails.)
 - **STOP-9 (whose event).** While a run works, the page changes what it shows of the run only on an event of that run,
   not on one of any r with ¬run(r).
 
 ## Whole files
 
 - **FILE-1.** Let `W` be the files a later step or run trusts because they exist: `media_cfr.mp4`, `audio16k.wav`,
-  `audio32k.wav`, `diar_embeddings.npy`, `clips/clip_NN.mp4`, `bin/ffmpeg`, `bin/ffprobe`. ∀ w ∈ W, for a stop at any
-  time t: w ∉ F(t), or w holds the complete output of one finished write.
+  `audio32k.wav`, `transcript.json`, `diar_embeddings.npy`, `clips/clip_NN.mp4`, `clips-2/clip_NN.mp4`, `bin/ffmpeg`,
+  `bin/ffprobe`. ∀ w ∈ W, for a stop at any time t: w ∉ F(t), or w holds the complete output of one finished write.
 - **FILE-2.** A restyle or clip edit stopped at any time t: every clip file in F(t0) is in F(t) and is whole (the old or
-  the new version).
+  the new version). The same when ffmpeg fails, or ends more than 1.5 s too early and says all is well.
 - **FILE-3.** A download stopped at any time t does not break a later run: the next run takes `bin/ffmpeg` for ours only
   with `bin/ffprobe` beside it and downloads what is missing, and the next try of a model download ends whole.
+
+- **FILE-4 (old or new, never both).** Let `C(t)` be the render checkpoint of a session at t with the bytes of every
+  clip and camera file it names. A restyle or camera change stopped at any time t: C(t) = C(t0), or C(t) is the complete
+  new set. And the render step says "cached" ⇒ every clip that C names was made with the caption style and the camera
+  settings of the run. (The two clip folders take turns: a restyle fills the one that the checkpoint does not name. The
+  one it leaves stays until the next restyle or the delete. `camera.json` may already hold the next camera; the page
+  and the clip edit read the style and the camera of the clips from `render.json`.)
 
 ## Delete
 
@@ -55,9 +64,14 @@ Rules for what stops a run and what deletes files. Each rule has an id; its prop
 
 ## Waits
 
-- **WAIT-1.** For every model download in TRANSCRIBE: a connection that delivers no byte ends in an error or a retry
-  within 60 s, and the number of retries is finite. So no download waits for ever.
+- **WAIT-1.** For every download in TRANSCRIBE, also one that a library starts by itself: a connection that delivers no
+  byte ends in an error or a retry within 60 s, and the number of retries is finite. So no download waits for ever.
+  In every other step of a run, a connection of a Python library that names no limit of its own has the same 60 s
+  (`compat.limit_waits`).
 - **WAIT-2.** In TRANSCRIBE the shown fraction never falls: transcribing is in [0, 0.7], aligning in [0.7, 0.99], and
   only the finished step shows 1. A download shows its megabytes and no fraction (−1).
+- **KEEP-1.** Let the transcription of a session be finished at time t. For every later end of the run (an error, a
+  cancel, a kill), the next run of the session starts no speech engine: it aligns the words of `transcript.json`.
+  (Not when `PUBLIKCLIP_ASR_MODEL` then names another model.)
 
 The job's row in `db.sqlite3` is bookkeeping and stays after a delete; the app reads only the folders.
