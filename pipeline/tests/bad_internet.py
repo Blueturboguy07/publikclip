@@ -62,6 +62,8 @@ class Internet:
         self.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         self.tls.load_cert_chain(self.cert, key)
         self.server = socket.create_server(("127.0.0.1", 0), backlog=50)
+        # A test that ran the product in this process left its limit on every new socket (compat.limit_waits).
+        self.server.settimeout(None)  # the pretend server waits as long as its client does
         self.port = self.server.getsockname()[1]
         self.open = True
         threading.Thread(target=self._accept, daemon=True).start()
@@ -87,6 +89,7 @@ class Internet:
                 line, _ = self.server.accept()
             except OSError:
                 return
+            line.settimeout(None)  # an accepted socket takes the default too, not the listening one's limit
             threading.Thread(target=self._talk, args=(line,), daemon=True).start()
 
     def _fate(self):
