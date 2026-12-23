@@ -51,6 +51,11 @@ def limit_waits() -> None:
     # and starts over after a stop. The plain download gives up after about a
     # minute and continues a partial file. Read when huggingface_hub loads.
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+    _limit_requests()
+    _limit_httpx()
+
+
+def _limit_requests() -> None:
     try:
         from requests import ConnectionError as NoConnection, ReadTimeout
         from requests.adapters import HTTPAdapter
@@ -58,8 +63,16 @@ def limit_waits() -> None:
         return
     send = HTTPAdapter.send
 
+    def endless(timeout) -> bool:
+        if isinstance(timeout, tuple):
+            return None in timeout
+        # A urllib3 Timeout: each half can be left open, and `total` limits both.
+        if hasattr(timeout, "connect_timeout"):
+            return timeout.total is None and None in (timeout._connect, timeout._read)
+        return not timeout
+
     def send_with_limit(self, request, stream=False, timeout=None, *args, **kwargs):
-        if timeout:
+        if not endless(timeout):
             return send(self, request, stream, timeout, *args, **kwargs)
         try:
             return send(self, request, stream, config.HTTP_TIMEOUT, *args, **kwargs)
@@ -69,6 +82,23 @@ def limit_waits() -> None:
             raise NoConnection(*err.args, request=request) from err
 
     HTTPAdapter.send = send_with_limit
+
+
+def _limit_httpx() -> None:
+    try:
+        from httpx import HTTPTransport
+    except ImportError:
+        return
+    handle = HTTPTransport.handle_request
+
+    def handle_with_limit(self, request):
+        named = request.extensions.get("timeout") or {}
+        if named.get("connect") is None or named.get("read") is None:
+            limits = dict.fromkeys(("connect", "read", "write", "pool"), config.HTTP_TIMEOUT)
+            request.extensions = {**request.extensions, "timeout": limits}
+        return handle(self, request)
+
+    HTTPTransport.handle_request = handle_with_limit
 
 
 def _is_inspect_frame(filename: str) -> bool:

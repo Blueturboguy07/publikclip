@@ -50,6 +50,11 @@ Rules for what stops a run and what deletes files. Each rule has an id; its prop
   settings of the run. (The two clip folders take turns: a restyle fills the one that the checkpoint does not name. The
   one it leaves stays until the next restyle or the delete. `camera.json` may already hold the next camera; the page
   and the clip edit read the style and the camera of the clips from `render.json`.)
+- **FILE-5 (older sessions).** Let j be a session whose `render.json` names no camera (made before 0.2.15) and is not
+  older than its `camera.json`. A camera change of j that is stopped at any time t: a clip edit of j after t that does
+  not ask for a camera or new bounds uses the camera path that `camera.json` named at t0, and the clip editor shows that one.
+- **FILE-6 (no silent loss).** A clip edit whose ffmpeg says all is well but whose file has no picture or no sound
+  returns an error, and the clip on disk keeps its bytes.
 
 ## Delete
 
@@ -66,7 +71,8 @@ Rules for what stops a run and what deletes files. Each rule has an id; its prop
 
 - **WAIT-1.** For every download in TRANSCRIBE, also one that a library starts by itself: a connection that delivers no
   byte ends in an error or a retry within 60 s, and the number of retries is finite. So no download waits for ever.
-  In every other step of a run, a connection of a Python library that names no limit of its own has the same 60 s
+  In every other step of a run, a connection of a Python library that names no limit of its own (or names one for
+  connecting and none for reading, or the other way round) has the same 60 s
   (`compat.limit_waits`).
 - **WAIT-2.** In TRANSCRIBE the shown fraction never falls: transcribing is in [0, 0.7], aligning in [0.7, 0.99], and
   only the finished step shows 1. A download shows its megabytes and no fraction (−1).

@@ -178,6 +178,7 @@ def verify_output(out_path: Path, expected_duration: float) -> dict:
     duration = float(info.get("format", {}).get("duration", 0.0))
     video = next((s for s in streams if s.get("codec_type") == "video"), {})
     return {
+        "streams": has_v and has_a,
         "ok": has_v and has_a and abs(duration - expected_duration) < 1.5,
         "duration": duration,
         "width": video.get("width"),

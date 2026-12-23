@@ -474,6 +474,8 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
         if proc.returncode != 0:
             raise RuntimeError(f"Clip render failed: {(proc.stderr or '')[-800:]}")
         check = renderer.verify_output(tmp, remap.output_duration)
+        if not check["streams"]:
+            raise RuntimeError("Clip render failed: it has no picture or no sound.")
         # Only too short is a fault: a picture placed near the end can make the clip a little longer.
         if check["duration"] < remap.output_duration - 1.5:
             raise RuntimeError(f"Clip render failed: it is {check['duration']:.1f} s long, not {remap.output_duration:.1f} s.")

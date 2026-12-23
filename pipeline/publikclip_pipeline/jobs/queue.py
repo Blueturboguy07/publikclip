@@ -233,6 +233,22 @@ def read_checkpoint(job: Job, stage: str, schema_version: int) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
+def note_camera_of_clips(job_dir: Path) -> None:
+    """Before 0.2.15 the render checkpoint did not say which camera its clips have: only camera.json
+    knew. Write it down before a camera change replaces that file, because the change can be stopped.
+    A camera made after the clips is from a change that was stopped then: nobody knows theirs."""
+    clips_path = job_dir / "render.json"
+    try:
+        clips, camera = read_json_compat(clips_path), read_json_compat(job_dir / "camera.json")
+    except (json.JSONDecodeError, OSError):
+        return
+    if "trajectories" in clips["data"] or camera["created_at"] > clips["created_at"]:
+        return
+    known = {key: camera["data"][key] for key in ("trajectories", "camera_settings") if key in camera["data"]}
+    clips["data"].update(known)
+    _atomic_write_json(clips_path, clips)
+
+
 def mark_stage(job_id: str, stage: str, status: str, schema_version: int, error: str | None = None) -> None:
     with _connect() as conn:
         conn.execute(

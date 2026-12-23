@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..jobs.queue import Stage, StageContext, StageError, whole_file
+from ..jobs.queue import Stage, StageContext, StageError, note_camera_of_clips, whole_file
 from ..models import registry, specs
 
 
@@ -34,6 +34,7 @@ class CameraStage(Stage):
         score = prior.get("score")
         if not (ingest and diarize and events and score):
             raise StageError("Camera needs ingest + diarize + events + score outputs.")
+        note_camera_of_clips(ctx.job_dir)
 
         media = ingest["media_path"]
         probe = ingest["probe"]
