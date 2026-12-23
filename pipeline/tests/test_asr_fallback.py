@@ -56,7 +56,7 @@ class _FakeModel:
         self.name = name
         self.transcribe_error = transcribe_error
 
-    def transcribe(self, audio, batch_size):
+    def transcribe(self, audio, batch_size, progress_callback=None):
         if self.transcribe_error:
             raise RuntimeError(self.transcribe_error)
         return {
@@ -83,9 +83,9 @@ def _fake_whisperx(load_errors: dict[str, str], transcribe_errors: dict[str, str
         model = _FakeModel(name, transcribe_errors.get(name))
         original = model.transcribe
 
-        def transcribe(audio, batch_size):
+        def transcribe(audio, batch_size, progress_callback=None):
             mod.batches.append(batch_size)
-            return original(audio, batch_size)
+            return original(audio, batch_size, progress_callback)
 
         model.transcribe = transcribe
         return model
@@ -93,7 +93,7 @@ def _fake_whisperx(load_errors: dict[str, str], transcribe_errors: dict[str, str
     def load_align_model(language_code, device):
         return object(), {"language": language_code}
 
-    def align(segments, model, meta, audio, device, return_char_alignments):
+    def align(segments, model, meta, audio, device, return_char_alignments, progress_callback=None):
         return {
             "segments": [
                 {
@@ -123,6 +123,9 @@ def _run(tmp_path, monkeypatch, whisperx_mod, available):
     # test_speechbrain_lazy_windows.py and test_asr_vad.py.
     monkeypatch.setattr(asr_stage.compat, "harden_speechbrain_lazy_modules", lambda **_: True)
     monkeypatch.setattr(asr_stage, "bundled_vad", lambda: BUNDLED_VAD)
+    # The models are "here already"; test_transcribe_waits.py downloads them for real.
+    monkeypatch.setattr(asr_stage, "_fetch_speech_model", lambda spec, ctx: spec.name)
+    monkeypatch.setattr(asr_stage, "_fetch_align_model", lambda language, ctx: None)
     media = tmp_path / "media.mp4"
     media.write_bytes(b"never opened")
     audio = tmp_path / "audio16k.wav"
