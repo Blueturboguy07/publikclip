@@ -70,6 +70,9 @@ Rules for what stops a run and what deletes files. Each rule has an id; its prop
   (`compat.limit_waits`).
 - **WAIT-2.** In TRANSCRIBE the shown fraction never falls: transcribing is in [0, 0.7], aligning in [0.7, 0.99], and
   only the finished step shows 1. A download shows its megabytes and no fraction (−1).
+- **WAIT-3.** For each question q that a step of the run asks the internet, let b(q) be the time of the last byte that came.
+  If no byte comes in (b(q), b(q) + 5 min], a line on the page ends in an error or in a next try before b(q) + 5 min, and
+  the number of tries of q is finite.
 - **KEEP-1.** Let the transcription of a session be finished at time t. For every later end of the run (an error, a
   cancel, a kill), the next run of the session starts no speech engine: it aligns the words of `transcript.json`.
   (Not when `PUBLIKCLIP_ASR_MODEL` then names another model.)
