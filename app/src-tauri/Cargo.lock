@@ -2981,6 +2981,7 @@ dependencies = [
 name = "publikclip-app"
 version = "0.2.14"
 dependencies = [
+ "objc2",
  "serde",
  "serde_json",
  "tauri",

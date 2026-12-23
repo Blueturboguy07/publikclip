@@ -168,7 +168,8 @@ def _point_caches_at_home() -> None:
     hf_home = config.models_dir() / "hf"
     hf_home.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("HF_HOME", str(hf_home))
-    os.environ.setdefault("TORCH_HOME", str(config.models_dir() / "torch"))
+    # Not setdefault: _fetch_align_model puts its file here, and torch.hub must look here too.
+    os.environ["TORCH_HOME"] = str(config.models_dir() / "torch")
     # Hugging Face's xet transfer waits for many minutes on a dead connection
     # and starts over after a stop. The plain download gives up after about a
     # minute and continues a partial file. Read when huggingface_hub loads.
@@ -263,6 +264,14 @@ class AsrStage(Stage):
         failures: list[str] = []
         result = None
         used: SpeechModel | None = None
+        shown = 0.0
+
+        def transcribed(pct: float) -> None:
+            # A smaller model starts at 0 again; the bar waits until it gets past the last one.
+            nonlocal shown
+            shown = max(shown, pct * 0.007)
+            ctx.emit(shown, "Transcribing…")
+
         for idx, spec in enumerate(plan):
             ctx.emit(
                 -1,
@@ -282,11 +291,8 @@ class AsrStage(Stage):
                         folder, device, compute_type=COMPUTE_TYPE,
                         vad_model=vad, vad_options=dict(VAD_OPTIONS),
                     )
-                ctx.emit(0.0, "Transcribing…")
-                result = model.transcribe(
-                    audio, batch_size=spec.batch_size,
-                    progress_callback=lambda pct: ctx.emit(pct * 0.007, "Transcribing…"),
-                )
+                transcribed(0.0)
+                result = model.transcribe(audio, batch_size=spec.batch_size, progress_callback=transcribed)
                 used = spec
                 break
             except StageError:

@@ -112,6 +112,10 @@ def _download(spec: ModelSpec, dest: Path, progress: ProgressFn) -> None:
         if res.status_code == 200 and offset:
             offset = 0  # server ignored Range; start over
             tmp.unlink(missing_ok=True)
+        elif res.status_code == 416 and offset:
+            # No byte after these: a stop hit after the last one, before the rename. Start over.
+            tmp.unlink(missing_ok=True)
+            return _download(spec, dest, progress)
         elif res.status_code not in (200, 206):
             raise DownloadError(
                 f"Model download failed for {spec.name}: HTTP {res.status_code}", res.status_code

@@ -1,5 +1,7 @@
 export interface PipelineEvent {
   event: string
+  /** from a run or a resume, not from a clip edit or a download beside it */
+  run: boolean
   stage?: string
   fraction?: number
   message?: string

@@ -61,7 +61,10 @@ def resolve() -> tuple[str, bool]:
     env = os.environ.get("PUBLIKCLIP_FFMPEG")
     if env:
         candidates.append(env)
-    candidates.append(str(config.bin_dir() / f"ffmpeg{_EXE}"))  # our downloaded static
+    # Our downloaded static. A stop between the two downloads leaves ffmpeg
+    # alone; it counts only with its ffprobe, so ensure_capable fetches that.
+    if (config.bin_dir() / f"ffprobe{_EXE}").exists():
+        candidates.append(str(config.bin_dir() / f"ffmpeg{_EXE}"))
     bundled = os.environ.get("PUBLIKCLIP_BUNDLED_FFMPEG")  # set by the app shell
     if bundled:
         candidates.append(bundled)

@@ -332,16 +332,60 @@ fn should_ask_before_quit(running: bool, confirmed: bool) -> bool {
     running && !confirmed
 }
 
+/// The same for this moment.
+fn must_ask_before_quit() -> bool {
+    should_ask_before_quit(pipeline_running(), QUIT_CONFIRMED.load(Ordering::SeqCst))
+}
+
+/// macOS puts every quit (the menu, Cmd-Q, the Dock, a log out) to the app's delegate. tao's
+/// delegate has no answer to it, so the app ended at once and Tauri sent no ExitRequested.
+#[cfg(target_os = "macos")]
+fn ask_when_macos_quits(app: &AppHandle) {
+    use objc2::runtime::{AnyObject, Imp, Sel};
+    use objc2::{class, ffi, msg_send, sel};
+
+    static APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+    const TERMINATE_CANCEL: usize = 0;
+    const TERMINATE_NOW: usize = 1;
+
+    extern "C-unwind" fn should_terminate(_: &AnyObject, _: Sel, _: *mut AnyObject) -> usize {
+        match APP.get() {
+            Some(app) if must_ask_before_quit() => {
+                ask_before_quit(app);
+                TERMINATE_CANCEL
+            }
+            _ => TERMINATE_NOW,
+        }
+    }
+
+    let _ = APP.set(app.clone());
+    // SAFETY: setup runs on the main thread, after tao gave the app its delegate. The function
+    // has the shape AppKit calls: NSApplicationTerminateReply (NSUInteger), self, selector, sender.
+    unsafe {
+        let ns_app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        let delegate: Option<&AnyObject> = msg_send![ns_app, delegate];
+        if let Some(delegate) = delegate {
+            let answer: extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject) -> usize = should_terminate;
+            ffi::class_addMethod(
+                std::ptr::from_ref(delegate.class()).cast_mut(),
+                sel!(applicationShouldTerminate:),
+                std::mem::transmute::<_, Imp>(answer),
+                c"Q@:@".as_ptr(),
+            );
+        }
+    }
+}
+
 /// The person said "Quit" in the question the main window showed.
 #[tauri::command]
 fn quit_now(app: AppHandle) {
     QUIT_CONFIRMED.store(true, Ordering::SeqCst);
-    let _ = stop_pipelines(|_| true);
     app.exit(0);
 }
 
-/// Start `publikclip --jsonl <args>` and stream its events to the page. The process is in
-/// RUNNING when this returns, so a Cancel right after the start finds it.
+/// Start `publikclip --jsonl <args>` and stream its events to the page, each with `run`: true for
+/// a run or a resume, false for a clip edit or a download beside it. The process is in RUNNING
+/// when this returns, so a Cancel right after the start finds it.
 fn start_pipeline(app: AppHandle, args: Vec<String>, is_run: bool, job: Option<String>) {
     let (program, base_args) = pipeline_invocation();
     let mut command = quiet_command(&program);
@@ -353,7 +397,7 @@ fn start_pipeline(app: AppHandle, args: Vec<String>, is_run: bool, job: Option<S
         Err(err) => {
             let _ = app.emit(
                 "pipeline-event",
-                json!({"event": "result", "ok": false, "error": format!("could not start pipeline: {err}")}),
+                json!({"event": "result", "run": is_run, "ok": false, "error": format!("could not start pipeline: {err}")}),
             );
             return;
         }
@@ -361,15 +405,18 @@ fn start_pipeline(app: AppHandle, args: Vec<String>, is_run: bool, job: Option<S
     if let Ok(mut running) = RUNNING.lock() {
         running.push(Running { pid: child.id(), is_run, job, stopped: false });
     }
-    std::thread::spawn(move || stream_pipeline(&app, child));
+    std::thread::spawn(move || stream_pipeline(&app, child, is_run));
 }
 
-fn stream_pipeline(app: &AppHandle, mut child: Child) {
+fn stream_pipeline(app: &AppHandle, mut child: Child, is_run: bool) {
     let pid = child.id();
     let mut saw_result = false;
     if let Some(stdout) = child.stdout.take() {
         for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-            if let Ok(value) = serde_json::from_str::<Value>(&line) {
+            if let Ok(mut value) = serde_json::from_str::<Value>(&line) {
+                if let Some(event) = value.as_object_mut() {
+                    event.insert("run".into(), is_run.into());
+                }
                 match value["event"].as_str() {
                     Some("result") => saw_result = true,
                     Some("job") => {
@@ -399,7 +446,7 @@ fn stream_pipeline(app: &AppHandle, mut child: Child) {
         // sidecar that died before it could report a result (panic, signal,
         // launch/runtime failure).
         if !stopped && should_emit_exited(status.success(), saw_result) {
-            let _ = app.emit("pipeline-event", json!({"event": "exited", "code": status.code()}));
+            let _ = app.emit("pipeline-event", json!({"event": "exited", "run": is_run, "code": status.code()}));
         }
     }
 }
@@ -908,6 +955,8 @@ fn main() {
                 return Ok(());
             }
             updates::install_menu(app.handle());
+            #[cfg(target_os = "macos")]
+            ask_when_macos_quits(app.handle());
             // macOS: a copy outside Applications asks "Move to Applications" first (move_app.rs);
             // after a move this process ends and the copy in Applications starts.
             let handle = app.handle().clone();
@@ -925,19 +974,21 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("error while building publikclip")
         .run(|app, event| match event {
-            // Quit from the menu (or the Dock) while a job runs: ask in the main window first.
-            // An exit with a code (the updater's restart) is never stopped.
-            tauri::RunEvent::ExitRequested { api, code: None, .. }
-                if should_ask_before_quit(pipeline_running(), QUIT_CONFIRMED.load(Ordering::SeqCst)) =>
-            {
+            // An exit while a job runs: ask in the main window first. An exit with a code (the
+            // updater's restart) is never stopped.
+            tauri::RunEvent::ExitRequested { api, code: None, .. } if must_ask_before_quit() => {
                 api.prevent_exit();
                 ask_before_quit(app);
             }
             tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::CloseRequested { api, .. }, .. }
-                if label == "main" && should_ask_before_quit(pipeline_running(), QUIT_CONFIRMED.load(Ordering::SeqCst)) =>
+                if label == "main" && must_ask_before_quit() =>
             {
                 api.prevent_close();
                 ask_before_quit(app);
+            }
+            // However the app ends, the work it started ends with it.
+            tauri::RunEvent::Exit => {
+                let _ = stop_pipelines(|_| true);
             }
             _ => {}
         });
@@ -958,12 +1009,11 @@ fn show_open_window(app: &AppHandle) {
 /// Show the main window and let its page ask "A cut is running. Quit anyway?" (App.tsx).
 fn ask_before_quit(app: &AppHandle) {
     if let Some(main) = app.get_webview_window("main") {
+        let _ = main.unminimize();
         let _ = main.show();
         let _ = main.set_focus();
         let _ = app.emit_to(tauri::EventTarget::labeled("main"), CONFIRM_QUIT_EVENT, ());
     } else {
-        QUIT_CONFIRMED.store(true, Ordering::SeqCst);
-        let _ = stop_pipelines(|_| true);
-        app.exit(0);
+        quit_now(app.clone());
     }
 }

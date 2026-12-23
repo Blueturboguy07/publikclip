@@ -36,6 +36,8 @@ export default function App() {
   const unlistenRef = useRef<(() => void) | null>(null)
   const activeJobRef = useRef<string | null>(null)
   activeJobRef.current = activeJob
+  const runningRef = useRef(running)
+  runningRef.current = running
   const stagesRef = useRef(stages)
   stagesRef.current = stages
   const videoSecRef = useRef(videoSec)
@@ -76,6 +78,8 @@ export default function App() {
       else unQuit = un
     })
     listen<PipelineEvent>('pipeline-event', ({ payload }) => {
+      // A clip edit or a starter pack download beside the run: this screen shows the run.
+      if (runningRef.current && !payload.run) return
       if (payload.event === 'job' && payload.job_id) {
         setActiveJob(payload.job_id)
         setResults(null)
@@ -267,7 +271,12 @@ export default function App() {
   }
 
   if (view === 'loop') {
-    return <Loop onBack={() => setView('studio')} />
+    return (
+      <>
+        <Loop onBack={() => setView('studio')} />
+        {quitDialog}
+      </>
+    )
   }
 
   if (view === 'review' && results) {

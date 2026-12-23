@@ -92,7 +92,6 @@ def _ensure_group_deps(
     uninstalls a bigger one that is already in (uv sync makes the env match
     exactly by default)."""
     import csv
-    import importlib.metadata
     import subprocess
     from pathlib import Path
 
@@ -113,11 +112,13 @@ def _ensure_group_deps(
         args.append("--inexact")
     args += ["--group", group]
     # A stop in the middle of an earlier install leaves packages with missing files, and uv
-    # takes them for installed: every later run then failed on an import.
-    for dist in importlib.metadata.distributions():
-        rows = list(csv.reader((dist.read_text("RECORD") or "").splitlines()))
-        if dist.name and not (rows and all(dist.locate_file(row[0]).exists() for row in rows)):
-            args += ["--reinstall-package", dist.name]
+    # takes them for installed: every later run then failed on an import. The name comes from
+    # the folder, because METADATA can be one of the missing files.
+    for info in (found for entry in sys.path for found in Path(entry).glob("*.dist-info")):
+        record = info / "RECORD"
+        rows = list(csv.reader(record.read_text(encoding="utf-8").splitlines())) if record.exists() else []
+        if not (rows and all((info.parent / row[0]).exists() for row in rows)):
+            args += ["--reinstall-package", info.stem.rpartition("-")[0]]
     try:
         proc = subprocess.run(args, capture_output=True, text=True, timeout=3600)
     except Exception as err:  # noqa: BLE001 — surface, don't crash silently

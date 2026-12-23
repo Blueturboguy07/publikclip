@@ -8,7 +8,8 @@ Rules for what stops a run and what deletes files. Each rule has an id; its prop
 - `sub(d)`: every path at or below folder `d`, without following links.
 - `R(t)`: the pipelines the app started that still run at time `t`. For `r` in `R(t)`:
   `job(r)` is a job id or none, `run(r)` is true for a run or a resume (not for a clip edit or a
-  download), `P(r)` is `r` with every process it started.
+  download), `P(r)` is `r` with every process it started. The short commands that answer one question of the page
+  (`run_cli_json`) are not in `R`.
 - `F(t)`: the files on disk at time `t`.
 - For a call `c`: `t0(c)` its start, `t1(c)` its return.
 - `S`: the pipeline steps in order. `ck(j, s)`: step `s` of job `j` has a current checkpoint.
@@ -25,6 +26,11 @@ Rules for what stops a run and what deletes files. Each rule has an id; its prop
 - **STOP-6 (bounded).** t1 − t0 ≤ 12 s plus the time the system's own kill command takes; past that the call returns an error and the page keeps showing the run.
 - **STOP-7 (setup too).** A stop during the first-run install ⇒ after the next run's install step every installed
   package has every file its RECORD lists.
+- **STOP-8 (quit).** Let `e` be the end of the app, by any way but a kill or a crash. ∀ r ∈ R(e): P(r) has no live
+  process after e. If R ≠ ∅, the close button, the menu, Cmd-Q and the Dock first ask, and they
+  end the app only after the answer Quit. (The updater's restart has its own question.)
+- **STOP-9 (whose event).** While a run works, the page changes what it shows of the run only on an event of that run,
+  not on one of any r with ¬run(r).
 
 ## Whole files
 
@@ -33,6 +39,8 @@ Rules for what stops a run and what deletes files. Each rule has an id; its prop
   time t: w ∉ F(t), or w holds the complete output of one finished write.
 - **FILE-2.** A restyle or clip edit stopped at any time t: every clip file in F(t0) is in F(t) and is whole (the old or
   the new version).
+- **FILE-3.** A download stopped at any time t does not break a later run: the next run takes `bin/ffmpeg` for ours only
+  with `bin/ffprobe` beside it and downloads what is missing, and the next try of a model download ends whole.
 
 ## Delete
 
