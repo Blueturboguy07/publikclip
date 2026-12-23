@@ -453,12 +453,12 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
         "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
         "-movflags", "+faststart", "-map_metadata", "-1",
-        str(out_path),
     ]
-    proc = subprocess.run(args, capture_output=True, text=True, timeout=1800)
-    cmd_path.unlink(missing_ok=True)
-    if proc.returncode != 0:
-        raise RuntimeError(f"Clip render failed: {(proc.stderr or '')[-800:]}")
+    with queue.whole_file(out_path) as tmp:
+        proc = subprocess.run([*args, str(tmp)], capture_output=True, text=True, timeout=1800)
+        cmd_path.unlink(missing_ok=True)
+        if proc.returncode != 0:
+            raise RuntimeError(f"Clip render failed: {(proc.stderr or '')[-800:]}")
     _write_credits(out_dir, clip_idx, edit.audio, lib_index)
 
     check = renderer.verify_output(out_path, remap.output_duration)

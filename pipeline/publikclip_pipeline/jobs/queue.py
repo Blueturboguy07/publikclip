@@ -15,6 +15,7 @@ half-checkpoint that resume would trust.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import locale
 import sqlite3
@@ -22,7 +23,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Iterator
 
 from .. import compat, config
 
@@ -166,6 +167,16 @@ def _atomic_write_json(path: Path, payload: Any) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(path)
+
+
+@contextlib.contextmanager
+def whole_file(dest: Path) -> Iterator[Path]:
+    """A place to write `dest` that becomes `dest` only when the block ends well. Cancel can
+    stop the process at any moment, and later runs trust a file that exists: half a video or
+    half a sound file must never carry the final name."""
+    tmp = dest.with_name(f"{dest.stem}.part{dest.suffix}")
+    yield tmp
+    tmp.replace(dest)
 
 
 def read_text_compat(path: Path) -> str:

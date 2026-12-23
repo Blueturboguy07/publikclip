@@ -1,0 +1,55 @@
+# Invariants: stop and delete
+
+Rules for what stops a run and what deletes files. Each rule has an id; its property test carries the id.
+
+## Words
+
+- `H`: the publikclip home (`PUBLIKCLIP_HOME`, else `~/.publikclip`). `J = H/jobs`.
+- `sub(d)`: every path at or below folder `d`, without following links.
+- `R(t)`: the pipelines the app started that still run at time `t`. For `r` in `R(t)`:
+  `job(r)` is a job id or none, `run(r)` is true for a run or a resume (not for a clip edit or a
+  download), `P(r)` is `r` with every process it started.
+- `F(t)`: the files on disk at time `t`.
+- For a call `c`: `t0(c)` its start, `t1(c)` its return.
+- `S`: the pipeline steps in order. `ck(j, s)`: step `s` of job `j` has a current checkpoint.
+
+## Stop
+
+- **STOP-1 (all of it).** `cancel_run` returns Ok ⇒ ∀ r ∈ R(t0), run(r): ∀ t ≥ t1: P(r) has no live process.
+- **STOP-2 (nothing else).** ∀ r ∈ R(t0), ¬run(r): `cancel_run` sends no signal to P(r).
+- **STOP-3 (at once).** Let `a` be the return of `run_job` or `resume_job` that started `r`. ∀ t0 ≥ a: r ∈ R(t0) or
+  `r` has ended. There is no moment after the start at which a cancel misses the run.
+- **STOP-4 (no false alarm).** r was stopped by the person ⇒ no `exited` event for r.
+- **STOP-5 (keeps the work).** Let `K(t) = {(j, s) : ck(j, s) at t}`. For a cancel: K(t0) ⊆ K(t1), and a resume of `j`
+  with the same settings runs no step `s` with ck(j, s) whose files are in place.
+- **STOP-6 (bounded).** t1 − t0 ≤ 12 s plus the time the system's own kill command takes; past that the call returns an error and the page keeps showing the run.
+- **STOP-7 (setup too).** A stop during the first-run install ⇒ after the next run's install step every installed
+  package has every file its RECORD lists.
+
+## Whole files
+
+- **FILE-1.** Let `W` be the files a later step or run trusts because they exist: `media_cfr.mp4`, `audio16k.wav`,
+  `audio32k.wav`, `diar_embeddings.npy`, `clips/clip_NN.mp4`, `bin/ffmpeg`, `bin/ffprobe`. ∀ w ∈ W, for a stop at any
+  time t: w ∉ F(t), or w holds the complete output of one finished write.
+- **FILE-2.** A restyle or clip edit stopped at any time t: every clip file in F(t0) is in F(t) and is whole (the old or
+  the new version).
+
+## Delete
+
+- **DEL-1 (which folder).** `delete_job(x)` may delete only if `x` is one plain name (no separator, not empty, not `.`
+  or `..`) and `J/x` is a real folder, not a link. Otherwise it returns an error and F(t1) = F(t0).
+- **DEL-2 (only that folder).** F(t0) \ F(t1) ⊆ sub(J/x). So a source video v ∉ sub(J/x), an export in Downloads, the
+  models and every other job stay, also when a link inside J/x points at them.
+- **DEL-3 (all of it).** `delete_job(x)` returns Ok ⇒ F(t1) ∩ sub(J/x) = ∅, and ∀ r ∈ R(t0), job(r) = x: P(r) has no live process.
+- **DEL-4 (order).** Every process of a pipeline with job(r) = x has ended before the first file of J/x is deleted.
+- **DEL-5 (ask first).** The page calls `delete_job(x)` only after the person answered Delete to a question that names
+  the session and says that finished clips in it go too. Keep, or closing the question, changes nothing.
+
+## Waits
+
+- **WAIT-1.** For every model download in TRANSCRIBE: a connection that delivers no byte ends in an error or a retry
+  within 60 s, and the number of retries is finite. So no download waits for ever.
+- **WAIT-2.** In TRANSCRIBE the shown fraction never falls: transcribing is in [0, 0.7], aligning in [0.7, 0.99], and
+  only the finished step shows 1. A download shows its megabytes and no fraction (−1).
+
+The job's row in `db.sqlite3` is bookkeeping and stays after a delete; the app reads only the folders.

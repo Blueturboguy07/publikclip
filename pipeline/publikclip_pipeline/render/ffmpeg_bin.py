@@ -20,6 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .. import config
+from ..jobs.queue import whole_file
 
 _KEG_CANDIDATES = [
     "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",
@@ -153,7 +154,8 @@ def _ensure_capable_macos(progress) -> bool:
             with zipfile.ZipFile(zpath) as zf:
                 for name in zf.namelist():
                     if name.rstrip("/").endswith(tool):
-                        dest.write_bytes(zf.read(name))
+                        with whole_file(dest) as tmp:
+                            tmp.write_bytes(zf.read(name))
                         break
             dest.chmod(0o755)
         except (OSError, zipfile.BadZipFile):
@@ -183,7 +185,8 @@ def _ensure_capable_windows(progress) -> bool:
             for name in zf.namelist():
                 base = name.rsplit("/", 1)[-1]
                 if base in wanted and "/bin/" in name:
-                    wanted[base].write_bytes(zf.read(name))
+                    with whole_file(wanted[base]) as tmp:
+                        tmp.write_bytes(zf.read(name))
     except (OSError, zipfile.BadZipFile):
         return False
     finally:

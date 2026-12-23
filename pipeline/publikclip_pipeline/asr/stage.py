@@ -23,6 +23,7 @@ import gc
 import os
 import subprocess
 import sys
+import threading
 import time
 import wave
 from dataclasses import dataclass
@@ -30,6 +31,7 @@ from pathlib import Path
 
 from .. import compat, config, sysinfo
 from ..jobs.queue import Stage, StageContext, StageError
+from ..models import registry
 from .vad import VAD_OPTIONS, bundled_vad
 
 ASR_MODEL = "large-v3-turbo"
@@ -167,6 +169,54 @@ def _point_caches_at_home() -> None:
     hf_home.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("HF_HOME", str(hf_home))
     os.environ.setdefault("TORCH_HOME", str(config.models_dir() / "torch"))
+    # Hugging Face's xet transfer waits for many minutes on a dead connection
+    # and starts over after a stop. The plain download gives up after about a
+    # minute and continues a partial file. Read when huggingface_hub loads.
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+
+
+def _fetch_speech_model(spec: SpeechModel, ctx: StageContext) -> str:
+    """The model's folder, downloaded first when it is not here yet, with the
+    megabytes on screen: whisperX itself downloads 1.6 GB without a word, and
+    people took that for a stuck run."""
+    from faster_whisper import download_model
+    from huggingface_hub.constants import HF_HUB_CACHE
+
+    done = threading.Event()
+
+    def watch() -> None:
+        while not done.wait(1.0):
+            mb = sum(p.stat().st_size for p in Path(HF_HUB_CACHE).glob(f"*-{spec.name}/blobs/*.incomplete")) / 1e6
+            if mb:
+                ctx.emit(-1, f"Downloading the speech model ({mb:.0f} of about {spec.download_mb} MB, one time)")
+
+    threading.Thread(target=watch, daemon=True).start()
+    try:
+        folder = download_model(spec.name)
+    finally:
+        done.set()
+    # With no connection Hugging Face hands back the folder as it is.
+    if not (Path(folder) / "model.bin").exists():
+        raise StageError("The speech model download did not finish. Check the internet connection.")
+    return folder
+
+
+def _fetch_align_model(language: str, ctx: StageContext) -> None:
+    """Put torchaudio's word timing model where torch.hub looks for it.
+    torch.hub's own download has no timeout (a lost connection hangs it for
+    ever), says nothing, and leaves a new 360 MB partial file at every stop."""
+    import torchaudio
+    from whisperx.alignment import DEFAULT_ALIGN_MODELS_TORCH
+
+    if language in DEFAULT_ALIGN_MODELS_TORCH:
+        filename = getattr(torchaudio.pipelines, DEFAULT_ALIGN_MODELS_TORCH[language])._path  # noqa: SLF001
+        registry.ensure(
+            registry.ModelSpec(
+                name="torch/hub/checkpoints", filename=filename, label="word timing model",
+                url=f"https://download.pytorch.org/torchaudio/models/{filename}",
+            ),
+            lambda _f, message: ctx.emit(-1, message),
+        )
 
 
 class AsrStage(Stage):
@@ -218,24 +268,29 @@ class AsrStage(Stage):
                 -1,
                 ("Loading the speech model" if idx == 0 else f"Loading a smaller speech model ({spec.name})")
                 + (
-                    f" (a one-time download of about {spec.download_mb / 1000:.1f} GB the first time; "
-                    "this step shows no percentage)…"
+                    f" (a one-time download of about {spec.download_mb / 1000:.1f} GB the first time)…"
                     if spec.download_mb else "…"
                 ),
             )
             model = None
             try:
+                folder = _fetch_speech_model(spec, ctx)
                 # whisperX prints "Use manually assigned vad_model" to stdout,
                 # which is the JSONL channel to the app.
                 with contextlib.redirect_stdout(sys.stderr):
                     model = whisperx.load_model(
-                        spec.name, device, compute_type=COMPUTE_TYPE,
+                        folder, device, compute_type=COMPUTE_TYPE,
                         vad_model=vad, vad_options=dict(VAD_OPTIONS),
                     )
-                ctx.emit(-1, "Transcribing…")
-                result = model.transcribe(audio, batch_size=spec.batch_size)
+                ctx.emit(0.0, "Transcribing…")
+                result = model.transcribe(
+                    audio, batch_size=spec.batch_size,
+                    progress_callback=lambda pct: ctx.emit(pct * 0.007, "Transcribing…"),
+                )
                 used = spec
                 break
+            except StageError:
+                raise
             except Exception as err:  # noqa: BLE001 — sort memory from everything else
                 del model
                 gc.collect()
@@ -264,13 +319,15 @@ class AsrStage(Stage):
         del model
         gc.collect()
 
-        ctx.emit(-1, "Aligning words…")
         t1 = time.monotonic()
         try:
+            _fetch_align_model(language, ctx)
+            ctx.emit(0.7, "Aligning words…")
             align_model, align_meta = whisperx.load_align_model(language_code=language, device=device)
             aligned = whisperx.align(
                 result["segments"], align_model, align_meta, audio, device,
                 return_char_alignments=False,
+                progress_callback=lambda pct: ctx.emit(0.7 + pct * 0.0029, "Aligning words…"),
             )
         except Exception as err:  # noqa: BLE001
             if is_memory_error(err):

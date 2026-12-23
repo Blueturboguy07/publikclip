@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 from .. import config
-from ..jobs.queue import Stage, StageContext, StageError
+from ..jobs.queue import Stage, StageContext, StageError, whole_file
 from ..models import registry, specs
 from ..render import ffmpeg_bin
 
@@ -114,7 +114,8 @@ class EventsStage(Stage):
             raise StageError(f"Couldn't prepare the audio-event model: {err}") from err
         wav32 = ctx.job_dir / "audio32k.wav"
         if not wav32.exists():
-            _extract_wav(media, wav32, panns_models.SAMPLE_RATE)
+            with whole_file(wav32) as tmp:
+                _extract_wav(media, tmp, panns_models.SAMPLE_RATE)
         y32k, _ = librosa.load(str(wav32), sr=panns_models.SAMPLE_RATE, mono=True)
         try:
             pmodel = panns_models.load_model(str(ckpt), device)

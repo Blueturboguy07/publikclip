@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..jobs.queue import Stage, StageContext, StageError
+from ..jobs.queue import Stage, StageContext, StageError, whole_file
 from ..models import registry, specs
 
 
@@ -85,7 +85,8 @@ class DiarizeStage(Stage):
                 model, y16k, windows, device,
                 progress=lambda f: ctx.emit(0.25 + f * 0.55, "Embedding speech…"),
             )
-            np.save(cache_path, embeddings)
+            with whole_file(cache_path) as tmp:
+                np.save(tmp, embeddings)
 
         ctx.emit(0.85, "Clustering speakers…")
         labels = cluster.cluster_windows(embeddings)
