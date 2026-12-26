@@ -1,6 +1,6 @@
 [package]
 name = "publikclip-app"
-version = "0.2.14"
+version = "0.2.15"
 description = "publikclip — long video in, scored vertical clips out"
 license = "AGPL-3.0-or-later"
 edition = "2021"
@@ -20,6 +20,10 @@ uuid = { version = "1", features = ["v4"] }
 tauri-plugin-updater = "2.14"
 tokio = { version = "1", features = ["time"] }
 tauri-plugin-single-instance = "2"
+
+# macOS: the answer to a quit from the menu or the Dock (main.rs). Tauri uses this version already.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
 
 [dev-dependencies]
 # The daily-check test in src/updates.rs runs the schedule on tokio's paused clock (fake timers).

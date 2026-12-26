@@ -29,11 +29,76 @@ class, so the lazy modules that already exist are covered too."""
 
 from __future__ import annotations
 
+import functools
 import importlib.abc
+import os
+import socket
 import sys
+
+from . import config
 
 _PATCHED_FLAG = "_publikclip_inspect_guard"
 _IMPORTUTILS = "speechbrain.utils.importutils"
+
+
+@functools.cache
+def limit_waits() -> None:
+    """No library may wait for ever on a connection that went silent (rule WAIT-1). nltk, torch.hub
+    and speechbrain open addresses with no timeout, Hugging Face asks for a model's file list with
+    ``timeout=None``, and a call that names its own limit keeps it. Called before the steps of a run."""
+    socket.setdefaulttimeout(config.HTTP_TIMEOUT)
+    # Hugging Face's xet transfer waits for many minutes on a dead connection
+    # and starts over after a stop. The plain download gives up after about a
+    # minute and continues a partial file. Read when huggingface_hub loads.
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+    _limit_requests()
+    _limit_httpx()
+
+
+def _limit_requests() -> None:
+    try:
+        from requests import ConnectionError as NoConnection, ReadTimeout
+        from requests.adapters import HTTPAdapter
+    except ImportError:  # only some of the dependencies are installed: nothing here uses it
+        return
+    send = HTTPAdapter.send
+
+    def endless(timeout) -> bool:
+        if isinstance(timeout, tuple):
+            return None in timeout
+        # A urllib3 Timeout: each half can be left open, and `total` limits both.
+        if hasattr(timeout, "connect_timeout"):
+            return timeout.total is None and None in (timeout._connect, timeout._read)
+        return not timeout
+
+    def send_with_limit(self, request, stream=False, timeout=None, *args, **kwargs):
+        if not endless(timeout):
+            return send(self, request, stream, timeout, *args, **kwargs)
+        try:
+            return send(self, request, stream, config.HTTP_TIMEOUT, *args, **kwargs)
+        except ReadTimeout as err:
+            # A caller with no limit does not expect this error. As a lost connection it is
+            # handled: transformers and huggingface_hub then use the files that are here.
+            raise NoConnection(*err.args, request=request) from err
+
+    HTTPAdapter.send = send_with_limit
+
+
+def _limit_httpx() -> None:
+    try:
+        from httpx import HTTPTransport
+    except ImportError:
+        return
+    handle = HTTPTransport.handle_request
+
+    def handle_with_limit(self, request):
+        named = request.extensions.get("timeout") or {}
+        if named.get("connect") is None or named.get("read") is None:
+            limits = dict.fromkeys(("connect", "read", "write", "pool"), config.HTTP_TIMEOUT)
+            request.extensions = {**request.extensions, "timeout": limits}
+        return handle(self, request)
+
+    HTTPTransport.handle_request = handle_with_limit
 
 
 def _is_inspect_frame(filename: str) -> bool:

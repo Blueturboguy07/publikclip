@@ -25,7 +25,8 @@ updater (Blueturboguy07/gspot, `docs/updates.md`), changed for publikclip as thi
   not replace it in the background. It asks "Install and Restart" or "Later", and macOS asks for
   an admin password only after "Install and Restart".
 - Windows: the app downloads the installer, verifies it, and asks "Restart and Install" or
-  "Later". The installer runs with a progress bar only, then opens publikclip again.
+  "Later". The app stops a running cut first. The installer runs with a progress bar only, then
+  opens publikclip again.
 - The signature must also name the version that `latest.json` announces
   (`requireSignedVersion`). The app never installs an older version.
 - A failed automatic check writes one line to stderr only. A failed manual check shows the error.

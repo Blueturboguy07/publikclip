@@ -254,8 +254,11 @@ body {
   padding: 0 10px 10px;
 }
 .rail-empty { font-size: 13px; color: var(--faint); padding: 0 10px; }
+.rail-row { display: flex; align-items: center; }
+.rail-row .btn-ghost { padding: 10px 4px; }
 .rail-job {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;

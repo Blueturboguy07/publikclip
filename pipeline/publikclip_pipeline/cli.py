@@ -91,6 +91,7 @@ def _ensure_group_deps(
     step. `exact=False` passes `--inexact`, so syncing a small group never
     uninstalls a bigger one that is already in (uv sync makes the env match
     exactly by default)."""
+    import csv
     import subprocess
     from pathlib import Path
 
@@ -110,6 +111,14 @@ def _ensure_group_deps(
     if not exact:
         args.append("--inexact")
     args += ["--group", group]
+    # A stop in the middle of an earlier install leaves packages with missing files, and uv
+    # takes them for installed: every later run then failed on an import. The name comes from
+    # the folder, because METADATA can be one of the missing files.
+    for info in (found for entry in sys.path for found in Path(entry).glob("*.dist-info")):
+        record = info / "RECORD"
+        rows = list(csv.reader(record.read_text(encoding="utf-8").splitlines())) if record.exists() else []
+        if not (rows and all((info.parent / row[0]).exists() for row in rows)):
+            args += ["--reinstall-package", info.stem.rpartition("-")[0]]
     try:
         proc = subprocess.run(args, capture_output=True, text=True, timeout=3600)
     except Exception as err:  # noqa: BLE001 — surface, don't crash silently
@@ -185,7 +194,9 @@ def _net_ready(args: argparse.Namespace) -> bool:
     if ok:
         return True
     message = f"Couldn't install the app's network library (one-time setup): {err}"
-    print(json.dumps({"ok": False, "error": message}), flush=True)
+    # `event` and `stage` are for the starter pack, whose end the app waits for on its event stream.
+    end = {"event": "result", "stage": getattr(args, "audio_cmd", None), "ok": False, "error": message}
+    print(json.dumps(end), flush=True)
     return False
 
 
@@ -568,8 +579,12 @@ def cmd_audio(args: argparse.Namespace) -> int:
         from .audio_library import starter_pack
 
         emit = _progress_printer(args.jsonl)
-        items = starter_pack.bootstrap(lambda f, m: emit("bootstrap", f, m))
-        _emit_result(args.jsonl, {"ok": True, "items": [i.to_json() for i in items]})
+        try:
+            items = starter_pack.bootstrap(lambda f, m: emit("bootstrap", f, m))
+        except Exception as err:  # noqa: BLE001 - the app waits for this end
+            _emit_result(args.jsonl, {"stage": "bootstrap", "ok": False, "error": queue.describe_error(err)})
+            return 1
+        _emit_result(args.jsonl, {"stage": "bootstrap", "ok": True, "items": [i.to_json() for i in items]})
         return 0
     return 2
 

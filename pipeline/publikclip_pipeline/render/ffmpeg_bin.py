@@ -20,6 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .. import config
+from ..jobs.queue import whole_file
 
 _KEG_CANDIDATES = [
     "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",
@@ -60,7 +61,10 @@ def resolve() -> tuple[str, bool]:
     env = os.environ.get("PUBLIKCLIP_FFMPEG")
     if env:
         candidates.append(env)
-    candidates.append(str(config.bin_dir() / f"ffmpeg{_EXE}"))  # our downloaded static
+    # Our downloaded static. A stop between the two downloads leaves ffmpeg
+    # alone; it counts only with its ffprobe, so ensure_capable fetches that.
+    if (config.bin_dir() / f"ffprobe{_EXE}").exists():
+        candidates.append(str(config.bin_dir() / f"ffmpeg{_EXE}"))
     bundled = os.environ.get("PUBLIKCLIP_BUNDLED_FFMPEG")  # set by the app shell
     if bundled:
         candidates.append(bundled)
@@ -153,7 +157,8 @@ def _ensure_capable_macos(progress) -> bool:
             with zipfile.ZipFile(zpath) as zf:
                 for name in zf.namelist():
                     if name.rstrip("/").endswith(tool):
-                        dest.write_bytes(zf.read(name))
+                        with whole_file(dest) as tmp:
+                            tmp.write_bytes(zf.read(name))
                         break
             dest.chmod(0o755)
         except (OSError, zipfile.BadZipFile):
@@ -183,7 +188,8 @@ def _ensure_capable_windows(progress) -> bool:
             for name in zf.namelist():
                 base = name.rsplit("/", 1)[-1]
                 if base in wanted and "/bin/" in name:
-                    wanted[base].write_bytes(zf.read(name))
+                    with whole_file(wanted[base]) as tmp:
+                        tmp.write_bytes(zf.read(name))
     except (OSError, zipfile.BadZipFile):
         return False
     finally:

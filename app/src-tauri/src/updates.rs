@@ -65,6 +65,9 @@ const CHECK_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 const TICK: Duration = Duration::from_secs(30 * 60);
 // ------------------------------------------------------------------------------------------------
 
+/// In each question whose yes ends the app: the person may have a run at work.
+const STOPS_A_CUT: &str = "A cut that is running stops; you can continue it from its last finished step.";
+
 const NO_AUTO_ENV: &str = "PUBLIK_NO_AUTO_UPDATE";
 const SELF_TEST_ENV: &str = "PUBLIK_UPDATE_SELF_TEST";
 const SELF_TEST_OUT_ENV: &str = "PUBLIK_UPDATE_SELF_TEST_OUT";
@@ -306,7 +309,7 @@ fn ask_to_restart(app: &AppHandle, version: &str) {
     };
     let handle = app.clone();
     app.dialog()
-        .message(message)
+        .message(format!("{message} {STOPS_A_CUT}"))
         .title(format!("{APP_NAME} update"))
         .kind(MessageDialogKind::Info)
         .buttons(MessageDialogButtons::OkCancelCustom(yes.into(), "Later".into()))
@@ -326,7 +329,7 @@ fn ask_to_restart(app: &AppHandle, version: &str) {
 fn ask_to_move(app: &AppHandle, version: &str) {
     let handle = app.clone();
     app.dialog()
-        .message(format!("{APP_NAME} {version} is ready. {}", cannot_update_here()))
+        .message(format!("{APP_NAME} {version} is ready. {} {STOPS_A_CUT}", cannot_update_here()))
         .title(format!("{APP_NAME} update"))
         .kind(MessageDialogKind::Info)
         .buttons(MessageDialogButtons::OkCancelCustom("Move to Applications".into(), "Later".into()))
@@ -339,8 +342,10 @@ fn ask_to_move(app: &AppHandle, version: &str) {
 }
 
 /// Installs a package that is not installed yet, then restarts into the new version.
-/// Windows: the installer closes and reopens the app, so this does not return on success.
+/// Windows: the installer closes and reopens the app, so this does not return on success. It ends
+/// the process with no Exit event, and it replaces uv.exe, so the work the app started ends first.
 fn restart_into_update(app: &AppHandle) -> Result<(), String> {
+    crate::stop_pipelines(|_| true)?;
     if pending_install() {
         install_pending(app)?;
     }

@@ -256,16 +256,25 @@ def download(url: str, out_path: Path, progress: ProgressFn) -> None:
         "--no-warnings",
         "--newline",
         "--socket-timeout", "30",
+        # The default of 10 left a dead line at one percentage for over 5 minutes, and twice that
+        # with the retry after the self-update. A later try continues the partial file.
+        "--retries", "3",
     ]
     if ffmpeg:
         args += ["--ffmpeg-location", ffmpeg]
     args += ["-o", str(out_path), url]
 
+    at = 0.15
+
     def _on_line(line: str) -> None:
+        nonlocal at
         m = _PCT_RE.search(line)
         if m:
             # Map download to 0.15..0.95 of ingest (after binary setup).
-            progress(0.15 + (float(m.group(1)) / 100) * 0.8, "Downloading video…")
+            at = 0.15 + (float(m.group(1)) / 100) * 0.8
+            progress(at, "Downloading video…")
+        elif "Retrying" in line:
+            progress(at, "The connection stopped. Trying again…")
         elif "[Merger]" in line:
             progress(0.96, "Merging streams…")
 

@@ -72,10 +72,12 @@ export default function Review({ results, initialSelected = 0, onBack, onRestyle
   const [exported, setExported] = useState<Record<number, string>>({})
   const currentPreset = results.render?.caption_preset ?? 'classic'
   const [restylePreset, setRestylePreset] = useState(currentPreset)
-  const [restyleCamera, setRestyleCamera] = useState('cut')
+  // Not known for clips of 0.2.14 and older: then every style can be asked for, also the same one.
+  const currentCamera = results.render?.camera_settings?.speaker_change
+  const [restyleCamera, setRestyleCamera] = useState(currentCamera ?? 'cut')
   const [editing, setEditing] = useState<number | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
-  const styleChanged = restylePreset !== currentPreset || restyleCamera !== 'cut'
+  const styleChanged = restylePreset !== currentPreset || restyleCamera !== currentCamera
 
   const pair = useMemo(() => {
     const out = outputs[selected]

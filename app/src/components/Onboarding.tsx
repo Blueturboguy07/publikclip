@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { openUrl } from '@tauri-apps/plugin-opener'
 import { api } from '../api'
 import type { PublikStatus } from '../types'
 import { DATA_LEAVES, PayChoice, PublikReady } from './PublikCard'
@@ -71,6 +72,9 @@ export default function Onboarding({ onDone }: Props) {
         <section className="ob-step" key="s1">
           <p className="ob-kicker">01 / the scoring brain</p>
           <h2 className="ob-h2">Pick how moments get judged</h2>
+          <p className="ig-intro">
+            You are signed in to publik, so there is no key or token to find: press Continue.
+          </p>
           <div className="ob-cards">
             <div
               className={`ob-card ${brain === 'publik' ? '' : 'dim'} ${publik?.choice === 'publik' ? 'done' : ''}`}
@@ -92,8 +96,11 @@ export default function Onboarding({ onDone }: Props) {
             >
               <h3>Your own Gemini key</h3>
               <p>
-                Prefer your own Google key? Paste it here (aistudio.google.com);
-                publikclip then talks to Google directly.
+                Prefer your own Google key?{' '}
+                <button className="btn-link" onClick={() => openUrl('https://aistudio.google.com/apikey')}>
+                  Get a free key ↗
+                </button>{' '}
+                and paste it here; publikclip then talks to Google directly.
               </p>
               <div className="ob-key-row">
                 <input

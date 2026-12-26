@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { listen } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
+import { ask, message } from '@tauri-apps/plugin-dialog'
 import { api } from './api'
 import { liveStage, splitStage } from './runhelp'
 import type { JobResults, JobSummary, PipelineEvent, SetupState } from './types'
@@ -29,11 +30,14 @@ export default function App() {
   const [reviewClip, setReviewClip] = useState(0)
   // Quit (or the window's close button) while a run works: the Rust side asks this page.
   const [askQuit, setAskQuit] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   // The last CUT IT, for Try again when the run stopped before it had a job.
   const lastRun = useRef<{ source: string; llm: string; captions: string } | null>(null)
   const unlistenRef = useRef<(() => void) | null>(null)
   const activeJobRef = useRef<string | null>(null)
   activeJobRef.current = activeJob
+  const runningRef = useRef(running)
+  runningRef.current = running
   const stagesRef = useRef(stages)
   stagesRef.current = stages
   const videoSecRef = useRef(videoSec)
@@ -74,6 +78,8 @@ export default function App() {
       else unQuit = un
     })
     listen<PipelineEvent>('pipeline-event', ({ payload }) => {
+      // A clip edit or a starter pack download beside the run: this screen shows the run.
+      if (payload.stage === 'bootstrap' || (runningRef.current && !payload.run)) return
       if (payload.event === 'job' && payload.job_id) {
         setActiveJob(payload.job_id)
         setResults(null)
@@ -182,6 +188,46 @@ export default function App() {
     [resume, startRun]
   )
 
+  const idle = useCallback(() => {
+    setRunning(false)
+    setRunError(null)
+    setStages({})
+    setActiveJob(null)
+    setRestyle(null)
+  }, [])
+
+  /** Cancel: idle again only when the run is really gone. Its session stays in SESSIONS. */
+  const cancelRun = useCallback(async () => {
+    setCancelling(true)
+    await api.cancelRun().then(idle, (err) => message(String(err), { kind: 'error' }))
+    setCancelling(false)
+    refreshJobs()
+  }, [idle, refreshJobs])
+
+  const deleteJob = useCallback(
+    async (job: JobSummary) => {
+      const working = running && job.id === activeJob
+      const yes = await ask(
+        `${working ? 'This stops the run and removes' : 'This removes'} the session, its working files and any ` +
+          'finished clips in it. Your original video and the clips you saved to Downloads stay.',
+        { title: `Delete "${job.title ?? job.id}"?`, kind: 'warning', okLabel: 'Delete', cancelLabel: 'Keep' }
+      )
+      if (!yes) return
+      setCancelling(working)
+      await api.deleteJob(job.id).then(
+        () => {
+          if (job.id !== activeJobRef.current) return
+          idle()
+          setView('studio')
+        },
+        (err) => message(String(err), { kind: 'error' })
+      )
+      setCancelling(false)
+      refreshJobs()
+    },
+    [running, activeJob, idle, refreshJobs]
+  )
+
   const openJob = useCallback(async (jobId: string) => {
     const r = await api.jobResults(jobId)
     setActiveJob(jobId)
@@ -225,7 +271,12 @@ export default function App() {
   }
 
   if (view === 'loop') {
-    return <Loop onBack={() => setView('studio')} />
+    return (
+      <>
+        <Loop onBack={() => setView('studio')} />
+        {quitDialog}
+      </>
+    )
   }
 
   if (view === 'review' && results) {
@@ -255,6 +306,7 @@ export default function App() {
       <Studio
         jobs={jobs}
         running={running}
+        cancelling={cancelling}
         activeJob={activeJob}
         stages={stages}
         error={runError}
@@ -264,6 +316,8 @@ export default function App() {
         captionsInUse={restyle?.captions ?? null}
         onRun={startRun}
         onRetry={retry}
+        onCancel={cancelRun}
+        onDelete={deleteJob}
         onOpenLoop={() => setView('loop')}
         onOpenJob={openJob}
         onResume={(id, llm) => resume(id, llm)}

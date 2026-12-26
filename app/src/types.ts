@@ -1,5 +1,7 @@
 export interface PipelineEvent {
   event: string
+  /** from a run or a resume, not from a clip edit or a download beside it */
+  run: boolean
   stage?: string
   fraction?: number
   message?: string
@@ -73,7 +75,9 @@ export interface JobResults {
     cost_micros?: number | null
     calls?: number | null
   } | null
-  render: { outputs: RenderOutput[]; emoji_ok: boolean; caption_preset: string } | null
+  render: { outputs: RenderOutput[]; emoji_ok: boolean; caption_preset: string
+    /** 0.2.15+: the camera these clips were made with */
+    camera_settings?: { speaker_change: string } } | null
   events: { counts: Record<string, number>; timeline: unknown[]; arousal_source: string } | null
   candidates: { count: number; effective_weights: Record<string, number>; heatmap_present: boolean } | null
 }

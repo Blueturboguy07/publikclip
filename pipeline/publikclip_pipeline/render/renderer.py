@@ -23,6 +23,7 @@ import os
 import subprocess
 from pathlib import Path
 
+from ..jobs.queue import whole_file
 from . import ffmpeg_bin
 
 OUT_W = 1080
@@ -150,12 +151,13 @@ def render_clip(
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
         "-movflags", "+faststart",
         "-map_metadata", "-1",  # metadata scrub (openshorts ffmpeg_utils)
-        str(out_path),
     ]
-    proc = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
-    cmd_path.unlink(missing_ok=True)
-    if proc.returncode != 0:
-        raise RuntimeError(f"Render failed: {(proc.stderr or '')[-800:]}")
+    # A stopped restyle must leave the finished clip of the last run whole.
+    with whole_file(out_path) as tmp:
+        proc = subprocess.run([*args, str(tmp)], capture_output=True, text=True, timeout=timeout)
+        cmd_path.unlink(missing_ok=True)
+        if proc.returncode != 0:
+            raise RuntimeError(f"Render failed: {(proc.stderr or '')[-800:]}")
 
 
 def verify_output(out_path: Path, expected_duration: float) -> dict:
@@ -176,6 +178,7 @@ def verify_output(out_path: Path, expected_duration: float) -> dict:
     duration = float(info.get("format", {}).get("duration", 0.0))
     video = next((s for s in streams if s.get("codec_type") == "video"), {})
     return {
+        "streams": has_v and has_a,
         "ok": has_v and has_a and abs(duration - expected_duration) < 1.5,
         "duration": duration,
         "width": video.get("width"),
