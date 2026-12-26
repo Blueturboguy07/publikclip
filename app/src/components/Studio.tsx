@@ -40,6 +40,8 @@ interface Props {
   onOpenLoop: () => void
   onOpenJob: (id: string) => void
   onResume: (id: string, llm?: string) => void
+  onCancel: () => void
+  onDelete: (id: string) => void
 }
 
 /** "Dec 11, 3:15 PM" from "2026-12-11T15:15:02" (local time). */
@@ -58,13 +60,14 @@ function jobState(job: JobSummary, running: boolean, activeJob: string | null): 
     const stage = explainStop(job.error).stage
     return `stopped${stage ? ` at ${STAGE_LABELS[stage] ?? stage}` : ''} · resume`
   }
-  if (running && (job.status === 'running' || job.status === 'pending')) return 'working'
+  // A cancelled run keeps 'running' on disk: only the active job (above) is working.
+  if (running && !activeJob && job.status === 'pending') return 'working'
   return 'not finished · resume'
 }
 
 export default function Studio({
   jobs, running, activeJob, stages, error, failedStage, startedAt, videoSec, captionsInUse,
-  onRun, onRetry, onOpenLoop, onOpenJob, onResume
+  onRun, onRetry, onOpenLoop, onOpenJob, onResume, onCancel, onDelete
 }: Props) {
   const [source, setSource] = useState('')
   const [llm, setLlm] = useState('publik')
@@ -93,6 +96,7 @@ export default function Studio({
       .catch(() => {})
   }, [])
   const pickedBrain = useRef(false)
+  const [toDelete, setToDelete] = useState<JobSummary | null>(null)
   // The drag-drop listener is registered once; it reads this instead of
   // re-subscribing (and missing a drop) every time a run starts or ends.
   const runningRef = useRef(running)
@@ -279,6 +283,31 @@ export default function Studio({
           }}
         />
       )}
+      {toDelete && (
+        <div className="modal-scrim quit-scrim" role="dialog" aria-modal="true">
+          <div className="modal quit-modal">
+            <h3>Delete this session?</h3>
+            <p>
+              “{toDelete.title ?? toDelete.id}” and its clips are removed from publikclip. Your own
+              video and the clips you saved to Downloads stay.
+            </p>
+            <div className="publik-actions">
+              <button className="btn-primary" onClick={() => setToDelete(null)}>
+                Keep it
+              </button>
+              <button
+                className="btn-ghost"
+                onClick={() => {
+                  onDelete(toDelete.id)
+                  setToDelete(null)
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <aside className="rail">
         <header className="rail-brand">
           <span className="rail-logo">publikclip</span>
@@ -288,25 +317,35 @@ export default function Studio({
           <p className="rail-label">SESSIONS</p>
           {jobs.length === 0 && <p className="rail-empty">nothing yet</p>}
           {jobs.map((job) => (
-            <button
-              key={job.id}
-              className={`rail-job ${job.rendered ? '' : 'partial'}`}
-              onClick={() => (job.rendered ? onOpenJob(job.id) : onResume(job.id, llm))}
-              disabled={running}
-              title={
-                (job.rendered ? 'Open the clips' : 'Continue from the last finished step') +
-                (job.source ? `\n${job.source}` : '')
-              }
-            >
-              <span className={`led ${running && job.id === activeJob ? 'led-half' : job.rendered ? 'led-on' : job.status === 'failed' ? 'led-err' : 'led-half'}`} />
-              <span className="rail-job-text">
-                <span className="rail-job-title">{job.title ?? job.id}</span>
-                <span className="rail-job-hint">
-                  {jobState(job, running, activeJob ?? null)}
-                  {job.started_at ? ` · ${shortWhen(job.started_at)}` : ''}
+            <div className="rail-row" key={job.id}>
+              <button
+                className={`rail-job ${job.rendered ? '' : 'partial'}`}
+                onClick={() => (job.rendered ? onOpenJob(job.id) : onResume(job.id, llm))}
+                disabled={running}
+                title={
+                  (job.rendered ? 'Open the clips' : 'Continue from the last finished step') +
+                  (job.source ? `\n${job.source}` : '')
+                }
+              >
+                <span className={`led ${running && job.id === activeJob ? 'led-half' : job.rendered ? 'led-on' : job.status === 'failed' ? 'led-err' : 'led-half'}`} />
+                <span className="rail-job-text">
+                  <span className="rail-job-title">{job.title ?? job.id}</span>
+                  <span className="rail-job-hint">
+                    {jobState(job, running, activeJob ?? null)}
+                    {job.started_at ? ` · ${shortWhen(job.started_at)}` : ''}
+                  </span>
                 </span>
-              </span>
-            </button>
+              </button>
+              <button
+                className="rail-delete"
+                aria-label={`Delete ${job.title ?? job.id}`}
+                title="Delete this session"
+                disabled={running && job.id === activeJob}
+                onClick={() => setToDelete(job)}
+              >
+                ✕
+              </button>
+            </div>
           ))}
         </div>
         <footer className="rail-foot">
@@ -481,7 +520,10 @@ export default function Studio({
           <p className="run-estimate mono">
             Running for {fmtElapsed(now - startedAt)}.{' '}
             {videoSec ? runTimeLine(videoSec) : jobs.some((j) => j.rendered) ? PER_MINUTE_NOTE : FIRST_RUN_NOTE} You
-            can use other apps meanwhile.
+            can use other apps meanwhile.{' '}
+            <button className="btn-ghost" onClick={onCancel}>
+              Cancel
+            </button>
           </p>
         )}
 

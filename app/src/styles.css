@@ -1144,3 +1144,9 @@ body {
   padding: 14px 0 6px;
   background: linear-gradient(to top, var(--ink) 70%, transparent);
 }
+
+.rail-row { display: flex; align-items: center; }
+.rail-row .rail-job { flex: 1; min-width: 0; }
+.rail-delete { background: none; border: 0; color: var(--text); opacity: 0.5; cursor: pointer; padding: 10px 8px; }
+.rail-delete:hover { opacity: 1; }
+.rail-delete:disabled { visibility: hidden; }

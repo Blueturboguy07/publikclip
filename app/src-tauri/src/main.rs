@@ -7,7 +7,7 @@ use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 
 use serde_json::{json, Value};
@@ -212,7 +212,7 @@ fn run_job(app: AppHandle, source: String, llm: Option<String>, captions: Option
             args.push("--captions".to_string());
             args.push(preset);
         }
-        stream_pipeline(&app, &program, &args);
+        stream_pipeline(&app, &program, &args, true);
     });
     Ok(())
 }
@@ -244,7 +244,7 @@ fn resume_job(
             args.push("--camera".to_string());
             args.push(cam);
         }
-        stream_pipeline(&app, &program, &args);
+        stream_pipeline(&app, &program, &args, true);
     });
     Ok(())
 }
@@ -264,16 +264,57 @@ fn pipeline_running() -> bool {
 fn stop_pipelines() {
     let pids: Vec<u32> = RUNNING.lock().map(|v| v.clone()).unwrap_or_default();
     for pid in pids {
-        // uv passes the stop on to the Python process it runs (a signal on macOS, the job
-        // object on Windows), so stopping uv stops the job. A stopped job resumes from its
-        // last finished step.
-        let pid = pid.to_string();
-        let _ = if cfg!(windows) {
-            quiet_command("taskkill").args(["/PID", &pid, "/T", "/F"]).output()
-        } else {
-            quiet_command("kill").args(["-TERM", &pid]).output()
-        };
+        stop_tree(pid);
     }
+}
+
+/// Stop a pipeline and every program it started (Python, ffmpeg, yt-dlp): the process tree on
+/// Windows, the process group elsewhere (`own_group`). A stopped job resumes from its last
+/// finished step.
+fn stop_tree(pid: u32) {
+    let _ = if cfg!(windows) {
+        quiet_command("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).output()
+    } else {
+        quiet_command("/bin/kill").args(["-TERM", "--", &format!("-{pid}")]).output()
+    };
+}
+
+fn own_group(cmd: &mut Command) {
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(cmd, 0);
+    #[cfg(not(unix))]
+    let _ = cmd;
+}
+
+/// The run or resume that works now (0: none), and the one the person cancelled.
+static RUN_PID: AtomicU32 = AtomicU32::new(0);
+static CANCELLED_PID: AtomicU32 = AtomicU32::new(0);
+
+/// Cancel: stop the run that works now, at any step.
+#[tauri::command]
+async fn cancel_run() {
+    let pid = RUN_PID.load(Ordering::SeqCst);
+    if pid != 0 {
+        CANCELLED_PID.store(pid, Ordering::SeqCst);
+        stop_tree(pid);
+    }
+}
+
+/// Delete one session: its folder in jobs/. The page asks first. The person's own video and the
+/// clips saved to Downloads are outside it.
+#[tauri::command]
+async fn delete_job(job_id: String) -> Result<(), String> {
+    remove_job_dir(&home_dir().join("jobs"), &job_id)
+}
+
+/// Only a real folder directly in `jobs`: never a path or a link that leads anywhere else.
+fn remove_job_dir(jobs: &std::path::Path, job_id: &str) -> Result<(), String> {
+    let dir = jobs.join(job_id);
+    let is_name = std::path::Path::new(job_id).file_name().is_some_and(|name| name == job_id);
+    if !is_name || !fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir()) {
+        return Err(format!("no session {job_id}"));
+    }
+    fs::remove_dir_all(&dir).map_err(|err| format!("Could not delete the session: {err}"))
 }
 
 /// Whether to stop an exit or a window close and ask first.
@@ -289,12 +330,11 @@ fn quit_now(app: AppHandle) {
     app.exit(0);
 }
 
-fn stream_pipeline(app: &AppHandle, program: &str, args: &[String]) {
-    let child = quiet_command(program)
-        .args(args)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn();
+fn stream_pipeline(app: &AppHandle, program: &str, args: &[String], is_run: bool) {
+    let mut command = quiet_command(program);
+    command.args(args).stdout(Stdio::piped()).stderr(Stdio::null());
+    own_group(&mut command);
+    let child = command.spawn();
     let mut child = match child {
         Ok(c) => c,
         Err(err) => {
@@ -308,6 +348,9 @@ fn stream_pipeline(app: &AppHandle, program: &str, args: &[String]) {
     let pid = child.id();
     if let Ok(mut running) = RUNNING.lock() {
         running.push(pid);
+    }
+    if is_run {
+        RUN_PID.store(pid, Ordering::SeqCst);
     }
     let mut saw_result = false;
     if let Some(stdout) = child.stdout.take() {
@@ -323,6 +366,12 @@ fn stream_pipeline(app: &AppHandle, program: &str, args: &[String]) {
     let waited = child.wait();
     if let Ok(mut running) = RUNNING.lock() {
         running.retain(|p| *p != pid);
+    }
+    let _ = RUN_PID.compare_exchange(pid, 0, Ordering::SeqCst, Ordering::SeqCst);
+    // A cancelled run is no error: say so instead of "exited unexpectedly".
+    if CANCELLED_PID.compare_exchange(pid, 0, Ordering::SeqCst, Ordering::SeqCst).is_ok() && !saw_result {
+        let _ = app.emit("pipeline-event", json!({"event": "cancelled"}));
+        return;
     }
     if let Ok(status) = waited {
         // The CLI emits a structured `result` event before returning nonzero
@@ -343,6 +392,55 @@ fn should_emit_exited(success: bool, saw_result: bool) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn cancel_stops_the_whole_tree_and_the_next_run_works() {
+        use std::io::Read;
+        // A parent with a child of its own that holds the output pipe, as ffmpeg does under
+        // Python under uv: the pipe ends only when every one of them is gone.
+        // PUBLIKCLIP_TEST_UV=1 uses that real uv -> python -> child chain.
+        let tree = |seconds: u32| {
+            let (program, args) = if std::env::var_os("PUBLIKCLIP_TEST_UV").is_some() {
+                let py = format!("import subprocess,sys; print('up',flush=True); subprocess.run([sys.executable,'-c','import time; time.sleep({seconds})'])");
+                ("uv", vec!["run".into(), "--no-project".into(), "python".into(), "-c".into(), py])
+            } else if cfg!(windows) {
+                ("cmd", vec!["/c".into(), format!("echo up& ping -n {} 127.0.0.1", seconds + 1)])
+            } else {
+                ("sh", vec!["-c".into(), format!("echo up; sleep {seconds}; true")])
+            };
+            let mut cmd = super::quiet_command(program);
+            cmd.args(args).stdout(std::process::Stdio::piped());
+            super::own_group(&mut cmd);
+            let mut child = cmd.spawn().unwrap();
+            let mut out = child.stdout.take().unwrap();
+            out.read_exact(&mut [0u8; 2]).unwrap();
+            (child, out)
+        };
+        let (mut child, mut out) = tree(60);
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        let start = std::time::Instant::now();
+        super::stop_tree(child.id());
+        out.read_to_end(&mut Vec::new()).unwrap();
+        child.wait().unwrap();
+        assert!(start.elapsed().as_secs() < 15, "a child lived on for {:?}", start.elapsed());
+
+        let (mut next, mut out) = tree(1);
+        out.read_to_end(&mut Vec::new()).unwrap();
+        assert!(next.wait().unwrap().success(), "the next run failed");
+    }
+
+    #[test]
+    fn delete_removes_one_session_and_nothing_else() {
+        let jobs = std::env::temp_dir().join(format!("pc-del-{}", std::process::id())).join("jobs");
+        std::fs::create_dir_all(jobs.join("one")).unwrap();
+        std::fs::create_dir_all(jobs.join("two")).unwrap();
+        for bad in ["", ".", "..", "../jobs", "one/..", "three"] {
+            assert!(super::remove_job_dir(&jobs, bad).is_err(), "{bad:?}");
+        }
+        super::remove_job_dir(&jobs, "one").unwrap();
+        assert!(!jobs.join("one").exists() && jobs.join("two").exists());
+        std::fs::remove_dir_all(jobs.parent().unwrap()).unwrap();
+    }
+
     use super::{read_text_lossy, should_emit_exited};
 
     #[test]
@@ -562,7 +660,7 @@ fn run_audio_bootstrap(app: AppHandle) -> Result<(), String> {
         args.push("--jsonl".to_string());
         args.push("audio".to_string());
         args.push("bootstrap".to_string());
-        stream_pipeline(&app, &program, &args);
+        stream_pipeline(&app, &program, &args, false);
     });
     Ok(())
 }
@@ -577,7 +675,7 @@ fn run_edit_render(app: AppHandle, job_id: String, clip: u32) -> Result<(), Stri
         args.push("render-clip".to_string());
         args.push(job_id);
         args.push(clip.to_string());
-        stream_pipeline(&app, &program, &args);
+        stream_pipeline(&app, &program, &args, false);
     });
     Ok(())
 }
@@ -814,6 +912,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             run_job,
             resume_job,
+            cancel_run,
+            delete_job,
             job_results,
             list_job_dirs,
             save_gemini_key,

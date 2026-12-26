@@ -107,6 +107,10 @@ export default function App() {
           setFailedStage(splitStage(error)[0] ?? liveStage(stagesRef.current))
           setRunError(error)
         }
+      } else if (payload.event === 'cancelled') {
+        setRunning(false)
+        setStages({})
+        refreshJobs()
       } else if (payload.event === 'exited') {
         setRunning(false)
         refreshJobs()
@@ -180,6 +184,20 @@ export default function App() {
       else if (lastRun.current) startRun(lastRun.current.source, llm, lastRun.current.captions)
     },
     [resume, startRun]
+  )
+
+  const deleteJob = useCallback(
+    async (id: string) => {
+      await api.deleteJob(id).catch((err) => setRunError(String(err)))
+      if (id === activeJobRef.current) {
+        setActiveJob(null)
+        setStages({})
+        setRunError(null)
+        lastRun.current = null
+      }
+      refreshJobs()
+    },
+    [refreshJobs]
   )
 
   const openJob = useCallback(async (jobId: string) => {
@@ -267,6 +285,8 @@ export default function App() {
         onOpenLoop={() => setView('loop')}
         onOpenJob={openJob}
         onResume={(id, llm) => resume(id, llm)}
+        onCancel={() => api.cancelRun()}
+        onDelete={deleteJob}
       />
       {quitDialog}
     </>
