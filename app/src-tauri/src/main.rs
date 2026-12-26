@@ -480,6 +480,46 @@ mod tests {
     }
 
     #[test]
+    fn delete_takes_only_a_real_folder_directly_in_jobs() {
+        let jobs = std::env::temp_dir().join(format!("publikclip-del-{}", std::process::id())).join("jobs");
+        std::fs::create_dir_all(jobs.join("one")).unwrap();
+        for bad in ["", ".", "..", "../jobs", "one/..", "two"] {
+            assert!(super::job_dir(&jobs, bad).is_err(), "{bad:?}");
+        }
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(jobs.join("one"), jobs.join("link")).unwrap();
+            assert!(super::job_dir(&jobs, "link").is_err());
+        }
+        assert_eq!(super::job_dir(&jobs, "one").unwrap(), jobs.join("one"));
+        std::fs::remove_dir_all(jobs.parent().unwrap()).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cancel_ends_the_run_and_its_children() {
+        use std::io::Read;
+        // The child holds the output pipe, as ffmpeg does under Python: it ends only with both.
+        let mut cmd = super::quiet_command("sh");
+        cmd.args(["-c", "echo up; sleep 60; true"]).stdout(std::process::Stdio::piped());
+        std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
+        let mut child = cmd.spawn().unwrap();
+        let mut out = child.stdout.take().unwrap();
+        out.read_exact(&mut [0u8; 2]).unwrap();
+        let pid = child.id();
+        super::RUNNING.lock().unwrap().push(super::Running { pid, is_run: true, job: None, stopped: false });
+        let reader = std::thread::spawn(move || {
+            out.read_to_end(&mut Vec::new()).unwrap();
+            child.wait().unwrap();
+            super::RUNNING.lock().unwrap().retain(|r| r.pid != pid);
+        });
+        let start = std::time::Instant::now();
+        super::stop_pipelines(|r| r.pid == pid).unwrap();
+        reader.join().unwrap();
+        assert!(start.elapsed().as_secs() < 15, "a child lived on for {:?}", start.elapsed());
+    }
+
+    #[test]
     fn structured_failure_does_not_become_generic_exit() {
         assert!(!should_emit_exited(false, true));
     }
