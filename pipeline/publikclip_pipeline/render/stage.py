@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..jobs.queue import Stage, StageContext, StageError
+from ..jobs.queue import Stage, StageContext, StageError, read_checkpoint
 
 
 class RenderStage(Stage):
@@ -16,6 +16,8 @@ class RenderStage(Stage):
     def artifacts_ok(self, ctx: StageContext, data: dict) -> bool:
         if data.get("caption_preset") != ctx.settings.caption_preset:
             return False  # restyle requested → re-render
+        if data.get("camera_settings") != ctx.settings.camera.__dict__:
+            return False  # made with another camera (or before 0.2.15, which did not write it down)
         return all(Path(c["path"]).exists() for c in data.get("outputs", []))
 
     def run(self, ctx: StageContext) -> dict:
@@ -51,7 +53,11 @@ class RenderStage(Stage):
         emoji_ok = ass_mod.emoji_probe() if captions_ok else False
         ctx.emit(-1, f"Emoji support: {'yes' if emoji_ok else 'no (dropping emoji)'}")
 
-        out_dir = ctx.job_dir / "clips"
+        # A restyle fills the folder that the checkpoint does not name. The new checkpoint, one
+        # atomic write after the last clip, moves the session over: a stop before it changes nothing.
+        now = read_checkpoint(ctx.job, self.name, self.schema_version) or {}
+        in_use = {Path(o["path"]).parent.name for o in now.get("outputs", [])}
+        out_dir = ctx.job_dir / ("clips-2" if "clips" in in_use else "clips")
         out_dir.mkdir(exist_ok=True)
         preset = ctx.settings.caption_preset
         outputs = []
@@ -129,4 +135,6 @@ class RenderStage(Stage):
             "emoji_ok": emoji_ok,
             "captions_burned": captions_ok,
             "caption_preset": preset,
+            "camera_settings": ctx.settings.camera.__dict__.copy(),
+            "trajectories": camera["trajectories"],
         }

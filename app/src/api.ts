@@ -17,6 +17,9 @@ export const api = {
     invoke<void>('run_job', { source, llm, captions }),
   resumeJob: (jobId: string, llm?: string, captions?: string, camera?: string) =>
     invoke<void>('resume_job', { jobId, llm, captions, camera }),
+  /** stop the run that works now; resolves when nothing of it is left running */
+  cancelRun: () => invoke<void>('cancel_run'),
+  deleteJob: (jobId: string) => invoke<void>('delete_job', { jobId }),
   jobResults: (jobId: string) => invoke<JobResults>('job_results', { jobId }),
   listJobs: () => invoke<JobSummary[]>('list_job_dirs'),
   saveGeminiKey: (key: string) => invoke<boolean>('save_gemini_key', { key }),
@@ -51,7 +54,8 @@ export const api = {
   audioImport: (paths: string[], kind: 'auto' | 'music' | 'sfx') =>
     invoke<{ ok: boolean; items: LibraryItem[]; error?: string }>('audio_import', { paths, kind }),
   audioList: (kind?: 'music' | 'sfx', query?: string) =>
-    invoke<{ ok: boolean; items: LibraryItem[] }>('audio_list', { kind, query }),
+    invoke<{ ok: boolean; items?: LibraryItem[] }>('audio_list', { kind, query })
+      .then((r) => ({ ...r, items: r.items ?? [] })), // none when the network library could not be installed
   audioRemove: (id: string) => invoke<{ ok: boolean }>('audio_remove', { id }),
   audioSearch: (
     query: string,

@@ -45,13 +45,22 @@ interface Props {
   onClose: () => void
 }
 
+/** A key's heading with the page that gives the key. */
+function KeyHead({ title, url }: { title: string; url: string }) {
+  return (
+    <p className="audit-label" style={{ marginTop: 22 }}>
+      {title} · <button className="btn-link" onClick={() => openUrl(url)}>GET A FREE KEY ↗</button>
+    </p>
+  )
+}
+
 function PexelsField() {
   const [key, setKey] = useState('')
   const [saved, setSaved] = useState(false)
   return (
     <div className="ig-form">
       <input
-        placeholder="Pexels API key (free — pexels.com/api)"
+        placeholder="Pexels API key"
         type="password"
         value={key}
         onChange={(e) => setKey(e.target.value)}
@@ -77,7 +86,7 @@ function FreesoundField() {
   return (
     <div className="ig-form">
       <input
-        placeholder="Freesound API key (free — freesound.org/apiv2/apply)"
+        placeholder="Freesound API key"
         type="password"
         value={key}
         onChange={(e) => setKey(e.target.value)}
@@ -103,7 +112,7 @@ function JamendoField() {
   return (
     <div className="ig-form">
       <input
-        placeholder="Jamendo client id (free — devportal.jamendo.com)"
+        placeholder="Jamendo client id"
         type="password"
         value={key}
         onChange={(e) => setKey(e.target.value)}
@@ -149,7 +158,10 @@ export default function KeyModal({ onClose }: Props) {
           <button className="btn-ghost" onClick={onClose}>close ✕</button>
         </header>
         <PublikRow />
-        <p className="audit-label" style={{ marginTop: 22 }}>YOUR OWN GEMINI KEY</p>
+        <p className="ig-message mono">
+          You are signed in, so there is no key or token to find. Everything below is optional.
+        </p>
+        <KeyHead title="YOUR OWN GEMINI KEY" url="https://aistudio.google.com/apikey" />
         <p className="ig-intro">
           Prefer your own Google key? Gemini scores at the same quality; your key lives
           in <span className="mono">~/.publikclip/secrets.json</span>, chmod 600, and
@@ -158,7 +170,7 @@ export default function KeyModal({ onClose }: Props) {
         </p>
         <div className="ig-form">
           <input
-            placeholder="AIza… (aistudio.google.com → Get API key)"
+            placeholder="AIza…"
             type="password"
             value={key}
             onChange={(e) => setKey(e.target.value)}
@@ -169,11 +181,11 @@ export default function KeyModal({ onClose }: Props) {
             {saved ? 'SAVED ✓' : 'SAVE KEY'}
           </button>
         </div>
-        <p className="audit-label" style={{ marginTop: 22 }}>PEXELS (STOCK VISUALS)</p>
+        <KeyHead title="PEXELS (STOCK VISUALS)" url="https://www.pexels.com/api/" />
         <PexelsField />
-        <p className="audit-label" style={{ marginTop: 22 }}>FREESOUND (SOUND EFFECTS)</p>
+        <KeyHead title="FREESOUND (SOUND EFFECTS)" url="https://freesound.org/apiv2/apply/" />
         <FreesoundField />
-        <p className="audit-label" style={{ marginTop: 22 }}>JAMENDO (MUSIC)</p>
+        <KeyHead title="JAMENDO (MUSIC)" url="https://devportal.jamendo.com/" />
         <JamendoField />
         <p className="ig-message mono">
           Applies to new runs; a job mid-flight keeps the brain it started with.

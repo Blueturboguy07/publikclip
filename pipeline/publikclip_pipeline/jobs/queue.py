@@ -15,6 +15,7 @@ half-checkpoint that resume would trust.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import locale
 import sqlite3
@@ -22,7 +23,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Iterator
 
 from .. import compat, config
 
@@ -168,6 +169,16 @@ def _atomic_write_json(path: Path, payload: Any) -> None:
     tmp.replace(path)
 
 
+@contextlib.contextmanager
+def whole_file(dest: Path) -> Iterator[Path]:
+    """A place to write `dest` that becomes `dest` only when the block ends well. Cancel can
+    stop the process at any moment, and later runs trust a file that exists: half a video or
+    half a sound file must never carry the final name."""
+    tmp = dest.with_name(f"{dest.stem}.part{dest.suffix}")
+    yield tmp
+    tmp.replace(dest)
+
+
 def read_text_compat(path: Path) -> str:
     """UTF-8, with a way back for files written before 0.2.6 on Windows in
     the ANSI code page: those decode with the local code page, replacing
@@ -220,6 +231,22 @@ def read_checkpoint(job: Job, stage: str, schema_version: int) -> dict | None:
         return None
     data = envelope.get("data")
     return data if isinstance(data, dict) else None
+
+
+def note_camera_of_clips(job_dir: Path) -> None:
+    """Before 0.2.15 the render checkpoint did not say which camera its clips have: only camera.json
+    knew. Write it down before a camera change replaces that file, because the change can be stopped.
+    A camera made after the clips is from a change that was stopped then: nobody knows theirs."""
+    clips_path = job_dir / "render.json"
+    try:
+        clips, camera = read_json_compat(clips_path), read_json_compat(job_dir / "camera.json")
+    except (json.JSONDecodeError, OSError):
+        return
+    if "trajectories" in clips["data"] or camera["created_at"] > clips["created_at"]:
+        return
+    known = {key: camera["data"][key] for key in ("trajectories", "camera_settings") if key in camera["data"]}
+    clips["data"].update(known)
+    _atomic_write_json(clips_path, clips)
 
 
 def mark_stage(job_id: str, stage: str, status: str, schema_version: int, error: str | None = None) -> None:
@@ -302,6 +329,7 @@ def run_stages(job: Job, stages: Iterable[Stage], progress: ProgressFn) -> dict[
     ctx = StageContext(job=job, settings=settings, progress=progress)
     results: dict[str, dict] = {}
     set_job_status(job.id, "running")
+    compat.limit_waits()
     for stage in stages:
         cached = read_checkpoint(job, stage.name, stage.schema_version)
         if cached is not None and stage.artifacts_ok(ctx, cached):

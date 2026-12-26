@@ -5,10 +5,11 @@
 
 use std::fs;
 use std::io::{BufRead, BufReader};
-use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
@@ -198,22 +199,14 @@ fn pipeline_invocation() -> (String, Vec<String>) {
 #[tauri::command]
 fn run_job(app: AppHandle, source: String, llm: Option<String>, captions: Option<String>) -> Result<(), String> {
     publik_gate::require_provider(llm.as_deref())?;
-    let (program, base_args) = pipeline_invocation();
-    std::thread::spawn(move || {
-        let mut args = base_args.clone();
-        args.push("--jsonl".to_string());
-        args.push("run".to_string());
-        args.push(source);
-        if let Some(mode) = llm {
-            args.push("--llm".to_string());
-            args.push(mode);
-        }
-        if let Some(preset) = captions {
-            args.push("--captions".to_string());
-            args.push(preset);
-        }
-        stream_pipeline(&app, &program, &args);
-    });
+    let mut args = vec!["run".to_string(), source];
+    if let Some(mode) = llm {
+        args.extend(["--llm".to_string(), mode]);
+    }
+    if let Some(preset) = captions {
+        args.extend(["--captions".to_string(), preset]);
+    }
+    start_pipeline(app, args, true, None);
     Ok(())
 }
 
@@ -226,33 +219,34 @@ fn resume_job(
     camera: Option<String>,
 ) -> Result<(), String> {
     publik_gate::require_provider(llm.as_deref())?;
-    let (program, base_args) = pipeline_invocation();
-    std::thread::spawn(move || {
-        let mut args = base_args.clone();
-        args.push("--jsonl".to_string());
-        args.push("resume".to_string());
-        args.push(job_id);
-        if let Some(mode) = llm {
-            args.push("--llm".to_string());
-            args.push(mode);
-        }
-        if let Some(preset) = captions {
-            args.push("--captions".to_string());
-            args.push(preset);
-        }
-        if let Some(cam) = camera {
-            args.push("--camera".to_string());
-            args.push(cam);
-        }
-        stream_pipeline(&app, &program, &args);
-    });
+    let mut args = vec!["resume".to_string(), job_id.clone()];
+    if let Some(mode) = llm {
+        args.extend(["--llm".to_string(), mode]);
+    }
+    if let Some(preset) = captions {
+        args.extend(["--captions".to_string(), preset]);
+    }
+    if let Some(cam) = camera {
+        args.extend(["--camera".to_string(), cam]);
+    }
+    start_pipeline(app, args, true, Some(job_id));
     Ok(())
 }
 
-/// Pipeline processes this app started that are still running (jobs, edits, downloads), by
-/// process id. Quit asks first while one runs (blind test: Quit during a run, and during a
-/// restyle, closed the app with no word), and a confirmed quit stops them.
-static RUNNING: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+/// A pipeline process this app started that is still running.
+struct Running {
+    pid: u32,
+    /// A run or a resume, which Cancel stops (not a clip edit or a download).
+    is_run: bool,
+    /// The job it works on; a new run learns it from the pipeline's `job` event.
+    job: Option<String>,
+    /// The person asked for the stop, so its end is no error.
+    stopped: bool,
+}
+
+/// Quit asks first while one runs (blind test: Quit during a run, and during a restyle,
+/// closed the app with no word), and a confirmed quit stops them.
+static RUNNING: Mutex<Vec<Running>> = Mutex::new(Vec::new());
 /// Set by `quit_now` after the person said yes, so the next exit request goes through.
 static QUIT_CONFIRMED: AtomicBool = AtomicBool::new(false);
 const CONFIRM_QUIT_EVENT: &str = "confirm-quit";
@@ -261,18 +255,82 @@ fn pipeline_running() -> bool {
     !RUNNING.lock().map(|v| v.is_empty()).unwrap_or(true)
 }
 
-fn stop_pipelines() {
-    let pids: Vec<u32> = RUNNING.lock().map(|v| v.clone()).unwrap_or_default();
-    for pid in pids {
-        // uv passes the stop on to the Python process it runs (a signal on macOS, the job
-        // object on Windows), so stopping uv stops the job. A stopped job resumes from its
-        // last finished step.
-        let pid = pid.to_string();
-        let _ = if cfg!(windows) {
-            quiet_command("taskkill").args(["/PID", &pid, "/T", "/F"]).output()
-        } else {
-            quiet_command("kill").args(["-TERM", &pid]).output()
-        };
+/// Stop the pipelines `which` picks together with every program they started (ffmpeg, yt-dlp),
+/// and return when they are gone. A stopped job resumes from its last finished step.
+pub(crate) fn stop_pipelines(which: impl Fn(&Running) -> bool) -> Result<(), String> {
+    let mut pids = vec![];
+    if let Ok(mut running) = RUNNING.lock() {
+        for r in running.iter_mut().filter(|r| which(r)) {
+            r.stopped = true;
+            pids.push(r.pid);
+        }
+    }
+    if pids.is_empty() {
+        return Ok(());
+    }
+    if cfg!(windows) {
+        for pid in &pids {
+            let _ = quiet_command("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).output();
+        }
+    }
+    // Each pipeline leads its own process group on a Mac. True when the signal found somebody.
+    let signal = |name: &str| {
+        pids.iter().fold(false, |found, pid| {
+            let kill = quiet_command("/bin/kill").args([name, "--", &format!("-{pid}")]).output();
+            found | kill.is_ok_and(|k| k.status.success())
+        })
+    };
+    if !cfg!(windows) {
+        // Ask first: yt-dlp then removes its temporary files.
+        signal("-TERM");
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(10) {
+        // One kill misses a process that is born in the same moment. That one works on and keeps
+        // the pipeline's output open, so kill again until the group has nobody.
+        let left = !cfg!(windows) && signal("-KILL");
+        if !left && !RUNNING.lock().map(|v| v.iter().any(|r| pids.contains(&r.pid))).unwrap_or(false) {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    Err("The run did not stop. Try again, or restart this computer.".into())
+}
+
+/// Cancel: stop the run that works now, at any step.
+#[tauri::command]
+async fn cancel_run() -> Result<(), String> {
+    stop_pipelines(|r| r.is_run)
+}
+
+/// Delete one session: its folder in jobs/, after everything that works on it is stopped. The
+/// page asks first. The person's own video and the clips saved to Downloads are outside it.
+#[tauri::command]
+async fn delete_job(job_id: String) -> Result<(), String> {
+    let dir = job_dir(&home_dir().join("jobs"), &job_id)?;
+    stop_pipelines(|r| r.job.as_deref() == Some(&job_id))?;
+    // Windows lets go of the files of a stopped process a moment after its end.
+    let mut tries = 0;
+    while let Err(err) = fs::remove_dir_all(&dir) {
+        tries += 1;
+        if tries == 20 {
+            return Err(format!("Could not delete the session: {err}"));
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    Ok(())
+}
+
+/// The folder of a job: a real folder directly in `jobs`, never a link or a path that leads
+/// anywhere else.
+fn job_dir(jobs: &Path, job_id: &str) -> Result<PathBuf, String> {
+    let dir = jobs.join(job_id);
+    let is_name = Path::new(job_id).file_name().is_some_and(|name| name == job_id);
+    if is_name && fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir()) {
+        Ok(dir)
+    } else {
+        Err(format!("no session {job_id}"))
     }
 }
 
@@ -281,48 +339,111 @@ fn should_ask_before_quit(running: bool, confirmed: bool) -> bool {
     running && !confirmed
 }
 
+/// The same for this moment.
+fn must_ask_before_quit() -> bool {
+    should_ask_before_quit(pipeline_running(), QUIT_CONFIRMED.load(Ordering::SeqCst))
+}
+
+/// macOS puts every quit (the menu, Cmd-Q, the Dock, a log out) to the app's delegate. tao's
+/// delegate has no answer to it, so the app ended at once and Tauri sent no ExitRequested.
+#[cfg(target_os = "macos")]
+fn ask_when_macos_quits(app: &AppHandle) {
+    use objc2::runtime::{AnyObject, Imp, Sel};
+    use objc2::{class, ffi, msg_send, sel};
+
+    static APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+    const TERMINATE_CANCEL: usize = 0;
+    const TERMINATE_NOW: usize = 1;
+
+    extern "C-unwind" fn should_terminate(_: &AnyObject, _: Sel, _: *mut AnyObject) -> usize {
+        match APP.get() {
+            Some(app) if must_ask_before_quit() => {
+                ask_before_quit(app);
+                TERMINATE_CANCEL
+            }
+            _ => TERMINATE_NOW,
+        }
+    }
+
+    let _ = APP.set(app.clone());
+    // SAFETY: setup runs on the main thread, after tao gave the app its delegate. The function
+    // has the shape AppKit calls: NSApplicationTerminateReply (NSUInteger), self, selector, sender.
+    unsafe {
+        let ns_app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        let delegate: Option<&AnyObject> = msg_send![ns_app, delegate];
+        if let Some(delegate) = delegate {
+            let answer: extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject) -> usize = should_terminate;
+            ffi::class_addMethod(
+                std::ptr::from_ref(delegate.class()).cast_mut(),
+                sel!(applicationShouldTerminate:),
+                std::mem::transmute::<_, Imp>(answer),
+                c"Q@:@".as_ptr(),
+            );
+        }
+    }
+}
+
 /// The person said "Quit" in the question the main window showed.
 #[tauri::command]
 fn quit_now(app: AppHandle) {
     QUIT_CONFIRMED.store(true, Ordering::SeqCst);
-    stop_pipelines();
     app.exit(0);
 }
 
-fn stream_pipeline(app: &AppHandle, program: &str, args: &[String]) {
-    let child = quiet_command(program)
-        .args(args)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn();
-    let mut child = match child {
+/// Start `publikclip --jsonl <args>` and stream its events to the page, each with `run`: true for
+/// a run or a resume, false for a clip edit or a download beside it. The process is in RUNNING
+/// when this returns, so a Cancel right after the start finds it.
+fn start_pipeline(app: AppHandle, args: Vec<String>, is_run: bool, job: Option<String>) {
+    let (program, base_args) = pipeline_invocation();
+    let mut command = quiet_command(&program);
+    command.args(base_args).arg("--jsonl").args(args).stdout(Stdio::piped()).stderr(Stdio::null());
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let child = match command.spawn() {
         Ok(c) => c,
         Err(err) => {
             let _ = app.emit(
                 "pipeline-event",
-                json!({"event": "result", "ok": false, "error": format!("could not start pipeline: {err}")}),
+                json!({"event": "result", "run": is_run, "ok": false, "error": format!("could not start pipeline: {err}")}),
             );
             return;
         }
     };
-    let pid = child.id();
     if let Ok(mut running) = RUNNING.lock() {
-        running.push(pid);
+        running.push(Running { pid: child.id(), is_run, job, stopped: false });
     }
+    std::thread::spawn(move || stream_pipeline(&app, child, is_run));
+}
+
+fn stream_pipeline(app: &AppHandle, mut child: Child, is_run: bool) {
+    let pid = child.id();
     let mut saw_result = false;
     if let Some(stdout) = child.stdout.take() {
         for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-            if let Ok(value) = serde_json::from_str::<Value>(&line) {
-                if value.get("event").and_then(Value::as_str) == Some("result") {
-                    saw_result = true;
+            if let Ok(mut value) = serde_json::from_str::<Value>(&line) {
+                if let Some(event) = value.as_object_mut() {
+                    event.insert("run".into(), is_run.into());
+                }
+                match value["event"].as_str() {
+                    Some("result") => saw_result = true,
+                    Some("job") => {
+                        if let Ok(mut running) = RUNNING.lock() {
+                            if let Some(r) = running.iter_mut().find(|r| r.pid == pid) {
+                                r.job = value["job_id"].as_str().map(String::from);
+                            }
+                        }
+                    }
+                    _ => {}
                 }
                 let _ = app.emit("pipeline-event", value);
             }
         }
     }
     let waited = child.wait();
+    let mut stopped = false;
     if let Ok(mut running) = RUNNING.lock() {
-        running.retain(|p| *p != pid);
+        stopped = running.iter().any(|r| r.pid == pid && r.stopped);
+        running.retain(|r| r.pid != pid);
     }
     if let Ok(status) = waited {
         // The CLI emits a structured `result` event before returning nonzero
@@ -331,8 +452,8 @@ fn stream_pipeline(app: &AppHandle, program: &str, args: &[String]) {
         // generic "exited unexpectedly" banner. Reserve `exited` for a
         // sidecar that died before it could report a result (panic, signal,
         // launch/runtime failure).
-        if should_emit_exited(status.success(), saw_result) {
-            let _ = app.emit("pipeline-event", json!({"event": "exited", "code": status.code()}));
+        if !stopped && should_emit_exited(status.success(), saw_result) {
+            let _ = app.emit("pipeline-event", json!({"event": "exited", "run": is_run, "code": status.code()}));
         }
     }
 }
@@ -556,29 +677,14 @@ fn allow_media(app: &AppHandle, media: &str) {
 /// run_job/run_edit_render rather than blocking behind a sync call.
 #[tauri::command]
 fn run_audio_bootstrap(app: AppHandle) -> Result<(), String> {
-    let (program, base_args) = pipeline_invocation();
-    std::thread::spawn(move || {
-        let mut args = base_args.clone();
-        args.push("--jsonl".to_string());
-        args.push("audio".to_string());
-        args.push("bootstrap".to_string());
-        stream_pipeline(&app, &program, &args);
-    });
+    start_pipeline(app, vec!["audio".to_string(), "bootstrap".to_string()], false, None);
     Ok(())
 }
 
 #[tauri::command]
 fn run_edit_render(app: AppHandle, job_id: String, clip: u32) -> Result<(), String> {
-    let (program, base_args) = pipeline_invocation();
-    std::thread::spawn(move || {
-        let mut args = base_args.clone();
-        args.push("--jsonl".to_string());
-        args.push("edit".to_string());
-        args.push("render-clip".to_string());
-        args.push(job_id);
-        args.push(clip.to_string());
-        stream_pipeline(&app, &program, &args);
-    });
+    let args = vec!["edit".to_string(), "render-clip".to_string(), job_id.clone(), clip.to_string()];
+    start_pipeline(app, args, false, Some(job_id));
     Ok(())
 }
 
@@ -814,6 +920,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             run_job,
             resume_job,
+            cancel_run,
+            delete_job,
             job_results,
             list_job_dirs,
             save_gemini_key,
@@ -854,6 +962,8 @@ fn main() {
                 return Ok(());
             }
             updates::install_menu(app.handle());
+            #[cfg(target_os = "macos")]
+            ask_when_macos_quits(app.handle());
             // macOS: a copy outside Applications asks "Move to Applications" first (move_app.rs);
             // after a move this process ends and the copy in Applications starts.
             let handle = app.handle().clone();
@@ -871,19 +981,22 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("error while building publikclip")
         .run(|app, event| match event {
-            // Quit from the menu (or the Dock) while a job runs: ask in the main window first.
-            // An exit with a code (the updater's restart) is never stopped.
-            tauri::RunEvent::ExitRequested { api, code: None, .. }
-                if should_ask_before_quit(pipeline_running(), QUIT_CONFIRMED.load(Ordering::SeqCst)) =>
-            {
+            // An exit while a job runs: ask in the main window first. An exit with a code (the
+            // updater's restart) is never stopped.
+            tauri::RunEvent::ExitRequested { api, code: None, .. } if must_ask_before_quit() => {
                 api.prevent_exit();
                 ask_before_quit(app);
             }
             tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::CloseRequested { api, .. }, .. }
-                if label == "main" && should_ask_before_quit(pipeline_running(), QUIT_CONFIRMED.load(Ordering::SeqCst)) =>
+                if label == "main" && must_ask_before_quit() =>
             {
                 api.prevent_close();
                 ask_before_quit(app);
+            }
+            // However the app ends, the work it started ends with it. (The Windows installer of an
+            // update ends the app with no Exit event: updates.rs stops the work before it.)
+            tauri::RunEvent::Exit => {
+                let _ = stop_pipelines(|_| true);
             }
             _ => {}
         });
@@ -904,12 +1017,11 @@ fn show_open_window(app: &AppHandle) {
 /// Show the main window and let its page ask "A cut is running. Quit anyway?" (App.tsx).
 fn ask_before_quit(app: &AppHandle) {
     if let Some(main) = app.get_webview_window("main") {
+        let _ = main.unminimize();
         let _ = main.show();
         let _ = main.set_focus();
         let _ = app.emit_to(tauri::EventTarget::labeled("main"), CONFIRM_QUIT_EVENT, ());
     } else {
-        QUIT_CONFIRMED.store(true, Ordering::SeqCst);
-        stop_pipelines();
-        app.exit(0);
+        quit_now(app.clone());
     }
 }

@@ -23,6 +23,7 @@ const CAPTION_PRESETS = ['classic', 'beast', 'hormozi', 'minimal', 'karaoke-pop'
 interface Props {
   jobs: JobSummary[]
   running: boolean
+  cancelling: boolean
   /** The job the working run belongs to (a resumed job keeps its old status in the list until it ends). */
   activeJob?: string | null
   stages: Record<string, { fraction: number; message: string }>
@@ -37,6 +38,8 @@ interface Props {
   captionsInUse: string | null
   onRun: (source: string, llm: string, captions: string) => void
   onRetry: (llm: string) => void
+  onCancel: () => void
+  onDelete: (job: JobSummary) => void
   onOpenLoop: () => void
   onOpenJob: (id: string) => void
   onResume: (id: string, llm?: string) => void
@@ -58,13 +61,12 @@ function jobState(job: JobSummary, running: boolean, activeJob: string | null): 
     const stage = explainStop(job.error).stage
     return `stopped${stage ? ` at ${STAGE_LABELS[stage] ?? stage}` : ''} · resume`
   }
-  if (running && (job.status === 'running' || job.status === 'pending')) return 'working'
   return 'not finished · resume'
 }
 
 export default function Studio({
-  jobs, running, activeJob, stages, error, failedStage, startedAt, videoSec, captionsInUse,
-  onRun, onRetry, onOpenLoop, onOpenJob, onResume
+  jobs, running, cancelling, activeJob, stages, error, failedStage, startedAt, videoSec, captionsInUse,
+  onRun, onRetry, onCancel, onDelete, onOpenLoop, onOpenJob, onResume
 }: Props) {
   const [source, setSource] = useState('')
   const [llm, setLlm] = useState('publik')
@@ -288,25 +290,35 @@ export default function Studio({
           <p className="rail-label">SESSIONS</p>
           {jobs.length === 0 && <p className="rail-empty">nothing yet</p>}
           {jobs.map((job) => (
-            <button
-              key={job.id}
-              className={`rail-job ${job.rendered ? '' : 'partial'}`}
-              onClick={() => (job.rendered ? onOpenJob(job.id) : onResume(job.id, llm))}
-              disabled={running}
-              title={
-                (job.rendered ? 'Open the clips' : 'Continue from the last finished step') +
-                (job.source ? `\n${job.source}` : '')
-              }
-            >
-              <span className={`led ${running && job.id === activeJob ? 'led-half' : job.rendered ? 'led-on' : job.status === 'failed' ? 'led-err' : 'led-half'}`} />
-              <span className="rail-job-text">
-                <span className="rail-job-title">{job.title ?? job.id}</span>
-                <span className="rail-job-hint">
-                  {jobState(job, running, activeJob ?? null)}
-                  {job.started_at ? ` · ${shortWhen(job.started_at)}` : ''}
+            <div className="rail-row" key={job.id}>
+              <button
+                className={`rail-job ${job.rendered ? '' : 'partial'}`}
+                onClick={() => (job.rendered ? onOpenJob(job.id) : onResume(job.id, llm))}
+                disabled={running}
+                title={
+                  (job.rendered ? 'Open the clips' : 'Continue from the last finished step') +
+                  (job.source ? `\n${job.source}` : '')
+                }
+              >
+                <span className={`led ${running && job.id === activeJob ? 'led-half' : job.rendered ? 'led-on' : job.status === 'failed' ? 'led-err' : 'led-half'}`} />
+                <span className="rail-job-text">
+                  <span className="rail-job-title">{job.title ?? job.id}</span>
+                  <span className="rail-job-hint">
+                    {jobState(job, running, activeJob ?? null)}
+                    {job.started_at ? ` · ${shortWhen(job.started_at)}` : ''}
+                  </span>
                 </span>
-              </span>
-            </button>
+              </button>
+              <button
+                className="btn-ghost"
+                onClick={() => onDelete(job)}
+                disabled={cancelling}
+                title="Delete this session"
+                aria-label={`Delete ${job.title ?? job.id}`}
+              >
+                ✕
+              </button>
+            </div>
           ))}
         </div>
         <footer className="rail-foot">
@@ -346,9 +358,15 @@ export default function Studio({
               placeholder="Paste a YouTube URL, or drop a video here"
               disabled={running}
             />
-            <button className="btn-secondary" onClick={chooseFile} disabled={running}>
-              CHOOSE FILE
-            </button>
+            {running ? (
+              <button className="btn-secondary" onClick={onCancel} disabled={cancelling}>
+                {cancelling ? 'CANCELLING…' : 'CANCEL'}
+              </button>
+            ) : (
+              <button className="btn-secondary" onClick={chooseFile}>
+                CHOOSE FILE
+              </button>
+            )}
             <button
               className="btn-primary"
               onClick={cutIt}

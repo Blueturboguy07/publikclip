@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Callable
 
 from .. import config
+from ..jobs.queue import whole_file
 from ..render import ffmpeg_bin
 
 ProgressFn = Callable[[float, str], None]
@@ -102,27 +103,29 @@ def normalize_to_cfr(src: Path, dst: Path, fps: float, progress: ProgressFn) -> 
     when the VFR signature triggers (podcasts from YouTube are CFR)."""
     progress(-1, "Normalizing variable frame rate…")
     target = round(fps) if fps >= 1 else 30
-    _run(
-        [
-            ffmpeg_bin.ffmpeg(), "-y", "-i", str(src),
-            "-vf", f"fps={target}",
-            "-c:v", "libx264", "-preset", "fast", "-crf", "18",
-            "-c:a", "copy",
-            "-movflags", "+faststart",
-            str(dst),
-        ],
-        timeout=6 * 3600,  # bounded, but an hour-long re-encode is legitimate
-    )
+    with whole_file(dst) as tmp:
+        _run(
+            [
+                ffmpeg_bin.ffmpeg(), "-y", "-i", str(src),
+                "-vf", f"fps={target}",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+                "-c:a", "copy",
+                "-movflags", "+faststart",
+                str(tmp),
+            ],
+            timeout=6 * 3600,  # bounded, but an hour-long re-encode is legitimate
+        )
 
 
 def extract_analysis_audio(src: Path, dst: Path) -> None:
     """16 kHz mono s16 wav — the shared input for every audio model."""
-    _run(
-        [
-            ffmpeg_bin.ffmpeg(), "-y", "-i", str(src),
-            "-vn", "-ac", "1", "-ar", str(config.AUDIO_SR),
-            "-c:a", "pcm_s16le",
-            str(dst),
-        ],
-        timeout=3600,
-    )
+    with whole_file(dst) as tmp:
+        _run(
+            [
+                ffmpeg_bin.ffmpeg(), "-y", "-i", str(src),
+                "-vn", "-ac", "1", "-ar", str(config.AUDIO_SR),
+                "-c:a", "pcm_s16le",
+                str(tmp),
+            ],
+            timeout=3600,
+        )
