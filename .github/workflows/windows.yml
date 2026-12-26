@@ -68,11 +68,38 @@ jobs:
         working-directory: pipeline
         run: uv run pytest -q
 
+      # A chosen set of the bot's tests, listed in autoclip/ci-tests.txt. The rest runs outside CI.
+      - name: Bot tests (chosen set)
+        working-directory: autoclip
+        shell: bash
+        timeout-minutes: 40
+        env:
+          AUTOCLIP_HOME: ${{ runner.temp }}/autoclip-home
+        run: |
+          if [ -n "${PUBLIKCLIP_FFMPEG:-}" ]; then
+            ffmpeg_dir="$(dirname "$PUBLIKCLIP_FFMPEG")"
+            if command -v cygpath >/dev/null 2>&1; then
+              ffmpeg_dir="$(cygpath -u "$ffmpeg_dir")"
+            fi
+            export PATH="$ffmpeg_dir:$PATH"
+          fi
+          uv run --frozen python -m pytest -q -p no:cacheprovider $(grep -v '^#' ci-tests.txt | tr -d '\r')
+
       - name: Build the app + NSIS installer
         working-directory: app
         run: |
           npm ci
           npx tauri build --bundles nsis
+
+      # The web screens, desk/accounts rules, onboarding and research steps (Vitest).
+      - name: App web tests
+        working-directory: app
+        run: npm test
+
+      # The run-stop advice, the time range and the cost line (src/runhelp.ts).
+      - name: App text unit tests
+        working-directory: app
+        run: node --test tests/runhelp.test.ts
 
       - name: Install silently and launch the installed app (Sign in with publik, self-test, usage counts)
         shell: pwsh

@@ -15,6 +15,8 @@ NATURAL_PAUSE_MAX after a sentence-ending word (normal cadence).
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, field
 
 MIN_CUT_GAP = 0.5          # silences shorter than this always stay
@@ -81,6 +83,35 @@ class AudioItem:
 
 
 @dataclass
+class Headline:
+    """Opening headline burned into the clip via ASS on the output timeline."""
+
+    text: str = ""
+    enabled: bool = False
+    start: float = 0.0
+    end: float = 3.5
+
+    def to_json(self) -> dict:
+        return {
+            "text": self.text,
+            "enabled": bool(self.enabled),
+            "start": round(float(self.start), 3),
+            "end": round(float(self.end), 3),
+        }
+
+    @classmethod
+    def from_json(cls, data: dict) -> "Headline":
+        start = max(0.0, float(data.get("start", 0.0)))
+        end = max(start, float(data.get("end", max(start, 3.5))))
+        return cls(
+            text=str(data.get("text", "")),
+            enabled=bool(data.get("enabled", False)),
+            start=start,
+            end=end,
+        )
+
+
+@dataclass
 class ClipEdit:
     """Per-clip overrides. Absent fields fall back to the run's globals."""
 
@@ -92,17 +123,24 @@ class ClipEdit:
     disabled_cuts: list[int] = field(default_factory=list)  # indices into auto cuts
     overlays: list[Overlay] = field(default_factory=list)
     audio: list[AudioItem] = field(default_factory=list)
+    headline: Headline | None = None
 
     def to_json(self) -> dict:
         d = self.__dict__.copy()
         d["overlays"] = [o.to_json() for o in self.overlays]
         d["audio"] = [a.to_json() for a in self.audio]
+        if self.headline is not None:
+            d["headline"] = self.headline.to_json()
+        else:
+            d.pop("headline", None)
         return d
 
     @classmethod
     def from_json(cls, data: dict) -> "ClipEdit":
         overlays = [Overlay(**o) for o in data.get("overlays", [])]
         audio = [AudioItem(**a) for a in data.get("audio", [])]  # missing key -> []
+        raw_hl = data.get("headline")
+        headline = Headline.from_json(raw_hl) if isinstance(raw_hl, dict) else None
         return cls(
             start=float(data["start"]),
             end=float(data["end"]),
@@ -112,7 +150,19 @@ class ClipEdit:
             disabled_cuts=list(data.get("disabled_cuts", [])),
             overlays=overlays,
             audio=audio,
+            headline=headline,
         )
+
+
+def edit_hash(edit: ClipEdit) -> str:
+    """Deterministic SHA-256 hex digest of a ClipEdit's canonical JSON payload.
+
+    Stored alongside a rendered clip entry in render.json so context_for_clip
+    and the editor can decide from disk whether the saved clip_edits.json
+    matches the file that was actually rendered.
+    """
+    payload = json.dumps(edit.to_json(), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def detect_dead_space(

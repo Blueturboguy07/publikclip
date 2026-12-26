@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { api } from '../api'
+import { ai, api } from '../api'
 import type { PublikStatus } from '../types'
+import { isTauriRuntime } from '../editor/bridge'
 import { PUBLIK_DATA_PATH, PayChoice, PublikReady } from './PublikCard'
+import { PublikNotice } from './PublikNotice'
 
 /** Post-onboarding brain + key management: publik first (signed in by the
  * gate; the pay choice lives here), then your own Gemini key, then Pexels. */
 
 function PublikRow() {
   const [publik, setPublik] = useState<PublikStatus | null>(null)
+  const [switching, setSwitching] = useState(false)
 
   useEffect(() => {
     api
@@ -19,15 +22,28 @@ function PublikRow() {
       .catch(() => setPublik(null))
   }, [])
 
+  function switchToPublik() {
+    setSwitching(true)
+    void Promise.all([
+      api.publikSetChoice('publik').then(setPublik).catch(() => {}),
+      isTauriRuntime() ? ai.setEngine('publik').catch(() => {}) : Promise.resolve()
+    ]).finally(() => setSwitching(false))
+  }
+
   return (
     <div className="publik-row">
       <p className="audit-label">
-        PUBLIK · {publik === null ? 'CHECKING…' : publik.handle ? `@${publik.handle.toUpperCase()}` : 'SIGNED IN'}
+        PUBLIK API · {publik === null ? 'CHECKING...' : publik.handle ? `@${publik.handle.toUpperCase()}` : 'SIGNED IN'}
       </p>
       {publik ? (
         <>
           <PublikReady publik={publik} />
           <PayChoice publik={publik} onChange={setPublik} />
+          {publik.choice === 'own_key' && (
+            <div style={{ marginTop: 10 }}>
+              <PublikNotice where="engine" busy={switching} onUse={switchToPublik} />
+            </div>
+          )}
         </>
       ) : (
         <p className="ig-intro">{PUBLIK_DATA_PATH}</p>

@@ -75,7 +75,8 @@ if [ -n "$4" ]; then /usr/bin/hdiutil detach "$4" -quiet 2>/dev/null || { /bin/s
 pub fn volume_of(path: &Path) -> Option<PathBuf> {
     let mut parts = path.components();
     let (root, volumes, name) = (parts.next()?, parts.next()?, parts.next()?);
-    (root.as_os_str() == "/" && volumes.as_os_str() == "Volumes").then(|| Path::new("/Volumes").join(name.as_os_str()))
+    (matches!(root, std::path::Component::RootDir) && volumes.as_os_str() == "Volumes")
+        .then(|| Path::new("/Volumes").join(name.as_os_str()))
 }
 
 #[cfg(target_os = "macos")]

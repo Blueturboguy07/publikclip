@@ -28,8 +28,9 @@ import wave
 from dataclasses import dataclass
 from pathlib import Path
 
-from .. import compat, config, sysinfo
+from .. import _compat, compat, config, sysinfo
 from ..jobs.queue import Stage, StageContext, StageError
+from ..music import mode as music_mode
 from .vad import VAD_OPTIONS, bundled_vad
 
 ASR_MODEL = "large-v3-turbo"
@@ -169,6 +170,64 @@ def _point_caches_at_home() -> None:
     os.environ.setdefault("TORCH_HOME", str(config.models_dir() / "torch"))
 
 
+
+def _has_dense_speech_window(
+    segments: list[dict],
+    *,
+    window_s: float = 20.0,
+    min_words: int = 18,
+) -> bool:
+    """Return True if any sliding `window_s`-second window contains at least `min_words` words.
+
+    Prevents long videos with concentrated speech segments (e.g. gameplay or vlogs with
+    extended quiet stretches plus a rich spoken breakdown) from being misclassified as
+    `sparse_speech` and dropped into `music`/`action` mode.
+    """
+    starts: list[float] = []
+    for seg in segments:
+        for w in seg.get("words") or ():
+            if "start" in w:
+                try:
+                    starts.append(float(w["start"]))
+                except (TypeError, ValueError):
+                    continue
+    if len(starts) < min_words:
+        return False
+    starts.sort()
+    left = 0
+    for right, t_r in enumerate(starts):
+        while t_r - starts[left] > window_s + 1e-9:
+            left += 1
+        if right - left + 1 >= min_words:
+            return True
+    return False
+
+
+GPU_COMPUTE_TYPE = "int8_float16"
+
+
+def gpu_ready() -> bool:
+    """True when an NVIDIA GPU can run the speech model: ctranslate2 sees a CUDA device and the cuBLAS 12 DLLs lie in
+    PUBLIKCLIP_HOME/cuda (Windows; free, from the nvidia-cublas-cu12 wheel). PUBLIKCLIP_ASR_DEVICE=cpu switches it off."""
+    if os.environ.get("PUBLIKCLIP_ASR_DEVICE", "").strip().lower() == "cpu":
+        return False
+    libs = config.home_dir() / "cuda"
+    if not hasattr(os, "add_dll_directory") or not (libs / "cublas64_12.dll").is_file():
+        return False
+    try:
+        import ctranslate2
+
+        if ctranslate2.get_cuda_device_count() < 1:
+            return False
+        os.add_dll_directory(str(libs))
+    except Exception:  # noqa: BLE001 - no usable GPU is never an error, the CPU path is always there
+        return False
+    path = os.environ.get("PATH", "")
+    if str(libs) not in path.split(os.pathsep):
+        os.environ["PATH"] = str(libs) + os.pathsep + path  # ctranslate2 loads cuBLAS by name
+    return True
+
+
 class AsrStage(Stage):
     name = "asr"
     schema_version = 1
@@ -187,8 +246,13 @@ class AsrStage(Stage):
         # later in this process imported speechbrain.integrations.k2_fsa and
         # stopped every fresh run at SPEAKERS (compat.py).
         compat.harden_speechbrain_lazy_modules(import_if_missing=True)
+        _compat.neutralize_broken_lazy_modules()
         import torch  # deferred: heavy import
         import whisperx
+
+        # whisperx/pyannote import speechbrain themselves, which registers the
+        # lazy modules; neutralize again now that they exist.
+        _compat.neutralize_broken_lazy_modules()
 
         device = "cpu"  # ctranslate2 has no MPS backend; int8 CPU is the local path
         audio = load_audio(audio_path)
@@ -213,7 +277,25 @@ class AsrStage(Stage):
         failures: list[str] = []
         result = None
         used: SpeechModel | None = None
-        for idx, spec in enumerate(plan):
+        used_device, gpu_error = "cpu", None
+        model = None
+        if not os.environ.get("PUBLIKCLIP_ASR_MODEL") and gpu_ready():
+            ctx.emit(-1, f"Transcribing on the GPU ({SPEECH_MODELS[0].name})…")
+            try:
+                _compat.neutralize_broken_lazy_modules()
+                with contextlib.redirect_stdout(sys.stderr):
+                    model = whisperx.load_model(
+                        SPEECH_MODELS[0].name, "cuda", compute_type=GPU_COMPUTE_TYPE,
+                        vad_model=vad, vad_options=dict(VAD_OPTIONS),
+                    )
+                result = model.transcribe(audio, batch_size=SPEECH_MODELS[0].batch_size)
+                used, used_device, reason = SPEECH_MODELS[0], "cuda", None
+            except Exception as err:  # noqa: BLE001 - GPU memory taken, driver, DLL: the CPU does the same job
+                gpu_error = str(err)[:300]
+                result = model = None
+                gc.collect()
+                ctx.emit(-1, "The GPU could not transcribe, using the CPU…")
+        for idx, spec in enumerate(plan if result is None else []):
             ctx.emit(
                 -1,
                 ("Loading the speech model" if idx == 0 else f"Loading a smaller speech model ({spec.name})")
@@ -225,6 +307,7 @@ class AsrStage(Stage):
             )
             model = None
             try:
+                _compat.neutralize_broken_lazy_modules()
                 # whisperX prints "Use manually assigned vad_model" to stdout,
                 # which is the JSONL channel to the app.
                 with contextlib.redirect_stdout(sys.stderr):
@@ -264,24 +347,30 @@ class AsrStage(Stage):
         del model
         gc.collect()
 
-        ctx.emit(-1, "Aligning words…")
+        fallback = music_mode.fallback_for(ctx.settings)
         t1 = time.monotonic()
-        try:
-            align_model, align_meta = whisperx.load_align_model(language_code=language, device=device)
-            aligned = whisperx.align(
-                result["segments"], align_model, align_meta, audio, device,
-                return_char_alignments=False,
-            )
-        except Exception as err:  # noqa: BLE001
-            if is_memory_error(err):
-                raise StageError(
-                    "Not enough free memory to align the words. "
-                    "Close other apps and browser tabs, then resume the job."
-                ) from err
-            raise
+        if not result["segments"] and fallback in music_mode.FALLBACK_MODES:
+            # No speech at all: nothing to align, and the alignment model is a download.
+            aligned = {"segments": []}
+        else:
+            ctx.emit(-1, "Aligning words…")
+            try:
+                _compat.neutralize_broken_lazy_modules()
+                align_model, align_meta = whisperx.load_align_model(language_code=language, device=device)
+                aligned = whisperx.align(
+                    result["segments"], align_model, align_meta, audio, device,
+                    return_char_alignments=False,
+                )
+            except Exception as err:  # noqa: BLE001
+                if is_memory_error(err):
+                    raise StageError(
+                        "Not enough free memory to align the words. "
+                        "Close other apps and browser tabs, then resume the job."
+                    ) from err
+                raise
+            del align_model
+            gc.collect()
         align_secs = time.monotonic() - t1
-        del align_model
-        gc.collect()
         if hasattr(torch, "mps") and torch.backends.mps.is_available():
             torch.mps.empty_cache()
 
@@ -307,20 +396,44 @@ class AsrStage(Stage):
             )
 
         word_count = sum(len(s["words"]) for s in segments)
-        if word_count == 0:
+        moments: list[tuple[float, float, float]] = []
+        no_dialogue = (
+            music_mode.no_dialogue_reason(word_count, duration) if fallback in music_mode.FALLBACK_MODES else None
+        )
+        if no_dialogue == "sparse_speech" and _has_dense_speech_window(segments, window_s=20.0, min_words=18):
+            no_dialogue = None
+        if no_dialogue is not None:
+            from ..music.moments import music_moments
+
+            moments = music_moments(audio, SAMPLE_RATE)
+            if moments:
+                noun = "action" if fallback == music_mode.ACTION_MODE else "music"
+                if no_dialogue == "sparse_speech":
+                    message = (
+                        f"Too little dialogue ({word_count} words in {duration / 60.0:.1f} min): "
+                        f"choosing the {len(moments)} most intense {noun} moments of the audio instead."
+                    )
+                else:
+                    message = (
+                        f"No dialogue found: choosing the {len(moments)} most intense moments of the {noun} instead."
+                    )
+                ctx.emit(-1, message, mode=fallback)
+        if not moments and word_count == 0:
             raise StageError(
                 "No speech was found in this video. publikclip needs dialogue to find moments."
             )
 
         total = transcribe_secs + align_secs
-        return {
+        out = {
             "language": language,
             "model": used.name,
             "model_fallback": used.name != SPEECH_MODELS[0].name,
             "model_reason": reason,
             "memory_available_gb": round(available / sysinfo.GIB, 2) if available else None,
             "memory_failures": failures,
-            "compute_type": COMPUTE_TYPE,
+            "compute_type": COMPUTE_TYPE if used_device == "cpu" else GPU_COMPUTE_TYPE,
+            "device": used_device,
+            "gpu_error": gpu_error,
             "segments": segments,
             "word_count": word_count,
             "benchmark": {
@@ -330,3 +443,11 @@ class AsrStage(Stage):
                 "realtime_factor": round(duration / total, 2) if total > 0 else None,
             },
         }
+        if moments:
+            out["mode"] = fallback or music_mode.MODE
+            out["mode_reason"] = no_dialogue
+            out["words_per_minute"] = round(music_mode.speech_rate(word_count, duration), 2)
+            out["music_moments"] = [
+                {"start": s_, "end": e_, "score": sc} for s_, e_, sc in moments
+            ]
+        return out

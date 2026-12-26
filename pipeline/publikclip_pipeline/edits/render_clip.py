@@ -12,6 +12,7 @@ mode differ from what the run produced.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from ..captions import ass as ass_mod
 from ..jobs import queue
 from ..render import ffmpeg_bin, renderer
 from . import audio_suggest, store
-from .timeline import AudioItem, ClipEdit, TimeRemap, detect_dead_space, keep_ranges
+from .timeline import AudioItem, ClipEdit, TimeRemap, detect_dead_space, edit_hash, keep_ranges
 
 # sidechaincompress presets keyed by the clip's music-brief duck_intensity
 # (threshold is LINEAR 0..1 — lower fires on quieter speech; ratio is the
@@ -80,6 +81,29 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
             t = json.loads(Path(traj_file).read_text())
             trajectory = {"fps": t.get("fps", 25), "frames": t.get("frames", [])}
 
+    render_data = _load_stage(job_dir, "render") if (job_dir / "render.json").exists() else {}
+    render_entry = next(
+        (o for o in render_data.get("outputs", []) if o.get("clip") == clip_idx),
+        None,
+    )
+    raw_rendered_path = render_entry.get("path") if isinstance(render_entry, dict) else None
+    rendered_path = (
+        str(raw_rendered_path)
+        if raw_rendered_path and Path(str(raw_rendered_path)).is_file()
+        else None
+    )
+    saved_edit = store.has_saved_edit(job_dir, clip_idx)
+    current_hash = edit_hash(edit)
+    raw_rendered_hash = render_entry.get("edit_hash") if isinstance(render_entry, dict) else None
+    rendered_edit_hash = str(raw_rendered_hash) if isinstance(raw_rendered_hash, str) and raw_rendered_hash else None
+    if not rendered_path:
+        render_current = False
+    elif saved_edit:
+        # Older render entry without an edit_hash plus an existing saved edit counts as not rendered.
+        render_current = bool(rendered_edit_hash) and rendered_edit_hash == current_hash
+    else:
+        render_current = True
+
     return {
         "clip_index": clip_idx,
         "window": {"start": win_a, "end": win_b},
@@ -88,14 +112,17 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
         "trajectory": trajectory,
         "source_duration": duration,
         "edit": edit.to_json(),
+        "has_saved_edit": saved_edit,
+        "edit_hash": current_hash,
+        "rendered_path": rendered_path,
+        "rendered_edit_hash": rendered_edit_hash,
+        "render_current": render_current,
         "words": words,
         "rms": rms,
         "rms_grid": grid,
         "events": clip_events,
         "auto_cuts": cuts,
-        "run_caption_preset": _load_stage(job_dir, "render").get("caption_preset", "classic")
-        if (job_dir / "render.json").exists()
-        else "classic",
+        "run_caption_preset": render_data.get("caption_preset", "classic"),
     }
 
 
@@ -337,6 +364,7 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
     settings = config.Settings.from_json(queue.read_json_compat(job_dir / "settings.json"))
     clip = score["clips"][clip_idx]
     edit = store.edit_for_clip(job_dir, clip_idx, clip)
+    rendered_hash = edit_hash(edit)
 
     # --- keep ranges + remap ------------------------------------------------
     if edit.remove_dead_space:
@@ -393,7 +421,14 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
     out_dir.mkdir(exist_ok=True)
     ass_path = out_dir / f"clip_{clip_idx:02d}.ass"
     ass_path.write_text(
-        ass_mod.build_ass(cap_words, clip_events_out, preset_name=preset, emoji_ok=emoji_ok),
+        ass_mod.build_ass(
+            cap_words,
+            clip_events_out,
+            preset_name=preset,
+            emoji_ok=emoji_ok,
+            headline=edit.headline,
+            clip_duration=remap.output_duration,
+        ),
         encoding="utf-8",
     )
 
@@ -412,10 +447,14 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
 
     cmd_path = out_dir / f"clip_{clip_idx:02d}.cmd"
     cmd_path.write_text("\n".join(renderer.sendcmd_lines(boxes, fps)) + "\n")
+    source_fps = (ingest.get("probe") or {}).get("fps")
+    if source_fps is None:
+        source_fps = renderer.probe_source_fps(ingest["media_path"])
+    out_fps = renderer.resolve_output_fps(source_fps, fps)
     vchain = (
         f"[vc]sendcmd=f={renderer._q(cmd_path)},"  # noqa: SLF001
         f"crop@c=w={boxes[0][0]}:h={boxes[0][1]}:x={boxes[0][2]}:y={boxes[0][3]},"
-        f"scale={renderer.OUT_W}:{renderer.OUT_H}:flags=lanczos,setsar=1[vb]"
+        f"scale={renderer.OUT_W}:{renderer.OUT_H}:flags=lanczos,setsar=1,fps={out_fps:g}[vb]"
     )
     graph.append(vchain)
 
@@ -439,9 +478,16 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
     if renderer.videotoolbox_available():
         vcodec = ["-c:v", "h264_videotoolbox", "-b:v", renderer.VT_BITRATE, "-allow_sw", "1"]
     else:
-        vcodec = ["-c:v", "libx264", "-preset", "medium", "-crf", str(renderer.X264_CRF)]
+        vcodec = [
+            "-c:v", "libx264", "-preset", "medium", "-crf", str(renderer.X264_CRF),
+            "-profile:v", "high", "-level", "4.2",
+        ]
 
     out_path = out_dir / f"clip_{clip_idx:02d}.mp4"
+    # Render to a sibling temporary file so a failed ffmpeg run or failed
+    # verify_output never corrupts or overwrites the last good clip file.
+    tmp_path = out_dir / f".clip_{clip_idx:02d}.{os.getpid()}.tmp.mp4"
+    tmp_path.unlink(missing_ok=True)
     args = [
         ffmpeg_bin.ffmpeg(), "-y", "-v", "error",
         "-ss", f"{span_a:.3f}", "-t", f"{span_b - span_a:.3f}", "-i", ingest["media_path"],
@@ -453,15 +499,42 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
         "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
         "-movflags", "+faststart", "-map_metadata", "-1",
-        str(out_path),
+        str(tmp_path),
     ]
-    proc = subprocess.run(args, capture_output=True, text=True, timeout=1800)
+    try:
+        proc = subprocess.run(args, capture_output=True, text=True, timeout=1800)
+    except Exception:
+        cmd_path.unlink(missing_ok=True)
+        tmp_path.unlink(missing_ok=True)
+        raise
     cmd_path.unlink(missing_ok=True)
     if proc.returncode != 0:
+        tmp_path.unlink(missing_ok=True)
         raise RuntimeError(f"Clip render failed: {(proc.stderr or '')[-800:]}")
+
+    try:
+        check = renderer.verify_output(tmp_path, remap.output_duration)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
+
+    try:
+        os.replace(tmp_path, out_path)
+    except PermissionError as exc:
+        tmp_path.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"Could not replace {out_path.name} because another player has it open; "
+            f"the previous clip was kept. Close the video player or switch to Edit view and render again. ({exc})"
+        ) from exc
+    except OSError as exc:
+        tmp_path.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"Could not replace {out_path.name} (it may be open in another player); "
+            f"the previous clip was kept. ({exc})"
+        ) from exc
+
     _write_credits(out_dir, clip_idx, edit.audio, lib_index)
 
-    check = renderer.verify_output(out_path, remap.output_duration)
     entry = {
         "clip": clip_idx,
         "path": str(out_path),
@@ -472,6 +545,7 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
         "words": len(cap_words),
         "event_tags": len(clip_events_out),
         "edited": True,
+        "edit_hash": rendered_hash,
     }
 
     # keep render.json in sync so the review UI reflects the new file

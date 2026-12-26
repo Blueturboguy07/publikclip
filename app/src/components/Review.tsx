@@ -1,314 +1,374 @@
-import { useMemo, useState } from 'react'
-import { revealItemInDir } from '@tauri-apps/plugin-opener'
+import { useEffect, useState } from 'react'
+import { openUrl } from '@tauri-apps/plugin-opener'
 import { api, dollars } from '../api'
-import type { Clip, JobResults, RenderOutput } from '../types'
+import type { JobResults } from '../types'
+import { isTauriRuntime } from '../editor/bridge'
+import { ENGINE_CAMERA_MODES, ENGINE_CAPTION_PRESETS } from '../editor/styles'
 import ClipEditor from './ClipEditor'
-
-/**
- * The review bay: filmstrip of rendered clips, a 9:16 monitor, and THE
- * AUDIT — the score's full provenance. This panel is the product thesis:
- * never a bare number.
- */
-
-const RESTYLE_PRESETS = ['classic', 'beast', 'hormozi', 'minimal', 'karaoke-pop']
-const CAMERA_MODES: [string, string][] = [
-  ['cut', 'hard cut on speaker change'],
-  ['pan', 'eased pan between speakers'],
-  ['locked', 'static crop, no switching']
-]
+import IgModal from './IgModal'
+import { safeReferences } from './researchSteps'
+import './research.css'
+import '../editor/editor.css'
 
 interface Props {
   results: JobResults
+  /** opens on this clip instead of the first one */
+  clip?: number | null
   /** the clip to show first (after a restyle: the clip that was open) */
   initialSelected?: number
+  /** real bot clip id when opened from a bot clip row; absent for local Studio jobs */
+  clipId?: string | null
+  /** the screen the back button leads to */
+  backTo: string
   onBack: () => void
   onRestyle: (captions: string, camera: string, selected: number) => void
 }
 
-const RULE_LABELS: Record<string, string> = {
-  funny_no_laugh: 'FUNNY, NO LAUGHTER',
-  funny_corroborated: 'LAUGHTER CONFIRMED ×2',
-  shock_no_arousal: 'SHOCK, FLAT DELIVERY',
-  bait_penalty: 'ENGAGEMENT BAIT',
-  heatmap_boost: 'HUMANS REPLAYED THIS'
-}
-
-const SIGNAL_LABELS: Record<string, string> = {
-  laughter: 'laughter',
-  audio_events: 'audio events',
-  arousal: 'vocal arousal',
-  replay_heatmap: 'replay heatmap',
-  visual: 'visual pass'
-}
-
-/** Always name the brain that scored the job: a job scored on the user's own
- *  key must never read like a publik API job. */
-function scoredBy(score: JobResults['score']): string {
-  const model = score?.model ?? '—'
-  switch (score?.llm_mode) {
-    case 'publik':
-      return `scored by ${model} via publik API`
-    case 'gemini':
-      return `scored by ${model} via my Gemini key`
-    case 'ollama':
-      return `scored by ${model} locally (Ollama) · LOCAL ESTIMATE`
-    default:
-      return `scored by ${model}`
-  }
-}
-
-function fmtTime(t: number): string {
-  const m = Math.floor(t / 60)
-  const s = Math.floor(t % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
-}
-
-export default function Review({ results, initialSelected = 0, onBack, onRestyle }: Props) {
-  const outputs = results.render?.outputs ?? []
+export default function Review({
+  results,
+  clip: first,
+  initialSelected = 0,
+  clipId,
+  backTo,
+  onBack,
+  onRestyle
+}: Props) {
   const clips = results.score?.clips ?? []
-  const [selected, setSelected] = useState(
-    initialSelected < (results.render?.outputs?.length ?? 0) ? initialSelected : 0
-  )
-  const [exported, setExported] = useState<Record<number, string>>({})
-  const currentPreset = results.render?.caption_preset ?? 'classic'
-  const [restylePreset, setRestylePreset] = useState(currentPreset)
-  const [restyleCamera, setRestyleCamera] = useState('cut')
-  const [editing, setEditing] = useState<number | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-  const styleChanged = restylePreset !== currentPreset || restyleCamera !== 'cut'
+  const outputs = results.render?.outputs ?? []
+  const [selected, setSelected] = useState(() => {
+    if (first != null) {
+      const byOut = outputs.findIndex((o) => o.clip === first)
+      if (byOut >= 0) return byOut
+      if (clips[first]) return first
+    }
+    return initialSelected < clips.length ? initialSelected : 0
+  })
+  const [showScore, setShowScore] = useState(false)
+  const [showIg, setShowIg] = useState(false)
+  const [ig, setIg] = useState<{ connected: boolean; username?: string } | null>(null)
+  const [linkUrl, setLinkUrl] = useState('')
+  const [linking, setLinking] = useState(false)
+  const [linkMsg, setLinkMsg] = useState<string | null>(null)
+  const [restyleCap, setRestyleCap] = useState(results.render?.caption_preset || 'classic')
+  const [restyleCam, setRestyleCam] = useState('cut')
 
-  const pair = useMemo(() => {
-    const out = outputs[selected]
-    const clip = out ? clips[out.clip] : undefined
-    return { out, clip }
-  }, [outputs, clips, selected])
+  useEffect(() => {
+    if (first != null) {
+      const byOut = outputs.findIndex((o) => o.clip === first)
+      if (byOut >= 0) {
+        setSelected(byOut)
+        return
+      }
+      if (clips[first]) {
+        setSelected(first)
+        return
+      }
+    }
+    setSelected(initialSelected < clips.length ? initialSelected : 0)
+  }, [first, initialSelected, results.job_id, clips.length, outputs])
 
-  async function doExport(out: RenderOutput, clip: Clip) {
-    const dest = await api.exportClip(
-      out.path,
-      `${results.ingest?.title ?? 'clip'} ${fmtTime(clip.start)}`
-    )
-    setExported((prev) => ({ ...prev, [out.clip]: dest }))
+  useEffect(() => {
+    if (!isTauriRuntime()) return
+    void api.igStatus().then(setIg).catch(() => {})
+  }, [])
+
+  const clip = clips[selected]
+  const output = outputs.find((o) => o.clip === selected) ?? outputs[selected]
+
+  async function linkPost() {
+    if (!linkUrl.trim() || !isTauriRuntime()) return
+    setLinking(true)
+    setLinkMsg(null)
+    try {
+      const res = await api.igLink(results.job_id, selected, linkUrl.trim(), 'manual')
+      setLinkMsg(res.ok ? 'Linked to Instagram post.' : 'Could not link.')
+      if (res.ok) setLinkUrl('')
+    } catch (e) {
+      setLinkMsg(String(e))
+    } finally {
+      setLinking(false)
+    }
   }
 
-  if (editing !== null) {
+  if (!clip) {
     return (
-      <div className="review">
-        <div className="grain" />
-        <ClipEditor
-          key={`${editing}-${reloadKey}`}
-          jobId={results.job_id}
-          clipIndex={editing}
-          clipNumber={Math.max(0, outputs.findIndex((o) => o.clip === editing)) + 1}
-          clipCount={outputs.length}
-          onClose={() => setEditing(null)}
-          onRendered={() => setReloadKey((k) => k + 1)}
-        />
+      <div className="ed-view">
+        <header className="ed-topbar">
+          <button type="button" className="ed-btn ed-btn-sm" onClick={onBack}>
+            &larr; {backTo === 'clips' ? 'Clips' : 'Studio'}
+          </button>
+          <span style={{ fontSize: 13, color: 'var(--dim)' }}>
+            {results.ingest?.title || results.job_id}
+          </span>
+        </header>
+        <div className="editor-loading">No clips found in this job.</div>
       </div>
     )
   }
+
+  const clipDur = Math.max(0, clip.end - clip.start)
+  const researchBasis = clip.research_basis ?? output?.research_basis ?? null
+  const basisRefs = safeReferences(researchBasis?.references)
+
+  function fmtViews(v?: number | null): string | null {
+    if (v == null || !Number.isFinite(v)) return null
+    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M views`
+    if (v >= 1_000) return `${Math.round(v / 1_000)}K views`
+    return `${v} views`
+  }
+
+  const researchBasisBox =
+    researchBasis && basisRefs.length > 0 ? (
+      <section className="sr-basis" data-research-basis="true" aria-label="Research references">
+        <div className="sr-basis-head">
+          <span className="sr-basis-title">Based on live research</span>
+          <span className="sr-basis-meta">
+            {basisRefs.length} {basisRefs.length === 1 ? 'video' : 'videos'}
+          </span>
+        </div>
+        {((researchBasis.reasons && researchBasis.reasons.length > 0) || researchBasis.summary) && (
+          <div className="sr-basis-why">
+            {researchBasis.reasons && researchBasis.reasons.length > 0
+              ? researchBasis.reasons.join(' · ')
+              : researchBasis.summary}
+          </div>
+        )}
+        <ul className="sr-refs">
+          {basisRefs.map((ref) => {
+            const label =
+              ref.caption && ref.caption.trim()
+                ? ref.caption.trim().slice(0, 90)
+                : ref.author
+                  ? `${ref.author} on ${ref.platform}`
+                  : `${ref.platform} video`
+            const stats = [ref.platform, ref.author ? `@${ref.author.replace(/^@/, '')}` : null, fmtViews(ref.views)]
+              .filter(Boolean)
+              .join(' · ')
+            return (
+              <li key={ref.id} className="sr-ref">
+                <a
+                  href={ref.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="sr-ref-link"
+                  onClick={(e) => {
+                    if (isTauriRuntime()) {
+                      e.preventDefault()
+                      void openUrl(ref.url)
+                    }
+                  }}
+                >
+                  {label}
+                </a>
+                <span className="sr-ref-stat">{stats}</span>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    ) : null
+
+  const clipStrip = (
+    <div className="ed-clip-strip" aria-label="Clips in job">
+      {clips.map((c, idx) => (
+        <button
+          key={idx}
+          type="button"
+          className={`ed-chip ${idx === selected ? 'ed-chip-on' : ''}`}
+          style={{ height: 28 }}
+          onClick={() => {
+            setSelected(idx)
+            setLinkMsg(null)
+          }}
+        >
+          Clip {idx + 1} ({Math.round(c.score)})
+        </button>
+      ))}
+    </div>
+  )
+
+  const extraButtons = (
+    <>
+      <button
+        type="button"
+        className={`ed-score-toggle ${showScore ? 'ed-score-toggle-open' : ''}`}
+        aria-expanded={showScore}
+        title={showScore ? 'Hide score breakdown' : 'Show score breakdown'}
+        onClick={() => setShowScore((s) => !s)}
+      >
+        <span>Score</span>
+        <strong>{Math.round(clip.score)}</strong>
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+          style={{ transform: showScore ? 'rotate(180deg)' : undefined }}
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      {isTauriRuntime() && (
+        <button type="button" className="ed-btn ed-btn-sm" onClick={() => setShowIg(true)}>
+          {ig?.connected ? `@${ig.username}` : 'IG'}
+        </button>
+      )}
+    </>
+  )
+
+  const scoreDrawer = showScore ? (
+    <section className="ed-score-drawer" aria-label="Clip score details">
+      <div>
+        <h2 className="ed-heading">Score</h2>
+        <div style={{ fontFamily: 'var(--display)', fontSize: 34, color: 'var(--amber)' }}>
+          {Math.round(clip.score)}
+          <span style={{ fontSize: 14, color: 'var(--dim)' }}>/100</span>
+        </div>
+        <div className="ed-num" style={{ fontSize: 12, color: 'var(--dim)' }}>
+          {clip.best_platform} · {Math.round(clipDur)}s
+          {results.score?.cost_micros != null ? ` · ${dollars(results.score.cost_micros)}` : ''}
+        </div>
+        {clip.summary && (
+          <p style={{ marginTop: 8, fontSize: 12, color: 'var(--text)', maxWidth: 260 }}>
+            {clip.summary}
+          </p>
+        )}
+      </div>
+
+      <div className="ed-field">
+        <h2 className="ed-heading">Breakdown</h2>
+        {Object.entries(clip.subscores ?? {}).map(([k, v]) => (
+          <div key={k} className="ed-row" style={{ justifyContent: 'space-between', fontSize: 12 }}>
+            <span style={{ color: 'var(--dim)' }}>{k}</span>
+            <span className="ed-num">{Math.round(v)}</span>
+          </div>
+        ))}
+        {Object.keys(clip.platform_scores ?? {}).length > 0 && (
+          <div className="ed-row" style={{ paddingTop: 6, borderTop: '1px solid var(--line)' }}>
+            {Object.entries(clip.platform_scores).map(([p, v]) => (
+              <span key={p} className="ed-num" style={{ fontSize: 12, color: 'var(--dim)' }}>
+                {p}: {Math.round(v)}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="ed-field">
+        {clip.music && (
+          <>
+            <h2 className="ed-heading">Music brief</h2>
+            <div style={{ fontSize: 12 }}>
+              {clip.music.genre} · {clip.music.mood} · {clip.music.bpm_range} bpm
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--dim)' }}>{clip.music.theme}</div>
+          </>
+        )}
+
+        <div className="ed-field" style={{ paddingTop: 8, borderTop: '1px solid var(--line)' }}>
+          <h2 className="ed-heading">Restyle all {clips.length} clips in job</h2>
+          <div className="ed-row">
+            <select
+              aria-label="Restyle caption preset"
+              className="ed-select"
+              style={{ height: 28, fontSize: 12 }}
+              value={restyleCap}
+              onChange={(e) => setRestyleCap(e.target.value)}
+            >
+              {ENGINE_CAPTION_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Restyle camera mode"
+              className="ed-select"
+              style={{ height: 28, fontSize: 12 }}
+              value={restyleCam}
+              onChange={(e) => setRestyleCam(e.target.value)}
+            >
+              {ENGINE_CAMERA_MODES.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="ed-btn ed-btn-sm"
+              title={`Renders all ${clips.length} clips again with this style; scores and cuts stay.`}
+              onClick={() => onRestyle(restyleCap, restyleCam, selected)}
+            >
+              Restyle all {clips.length} clips
+            </button>
+          </div>
+        </div>
+
+        {ig?.connected && (
+          <div className="ed-row" style={{ marginTop: 6 }}>
+            <input
+              type="text"
+              className="ed-input"
+              style={{ height: 30, flex: 1 }}
+              placeholder="Link posted Instagram media id..."
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+            />
+            <button
+              type="button"
+              className="ed-btn ed-btn-sm"
+              disabled={linking || !linkUrl.trim()}
+              onClick={() => void linkPost()}
+            >
+              Link
+            </button>
+            {linkMsg && <span style={{ fontSize: 11, color: 'var(--dim)' }}>{linkMsg}</span>}
+          </div>
+        )}
+      </div>
+    </section>
+  ) : null
 
   return (
-    <div className="review">
-      <div className="grain" />
-      <header className="review-head">
-        <button className="btn-ghost" onClick={onBack}>
-          ← studio
-        </button>
-        <div className="review-title-block">
-          <h1 className="review-title">{results.ingest?.title ?? results.job_id}</h1>
-          <p className="review-sub mono">
-            {outputs.length} clips · {scoredBy(results.score)} ·{' '}
-            {results.candidates?.heatmap_present ? 'replay heatmap in play' : 'no public heatmap'}
-            {results.score?.cost_micros != null &&
-              ` · scoring cost ${dollars(results.score.cost_micros)} of publik balance`}
-          </p>
-          <p className="review-sub mono">Scores are out of 100. Higher means a better short clip.</p>
-        </div>
-      </header>
+    <>
+      <ClipEditor
+        jobId={results.job_id}
+        clipIndex={selected}
+        clipNumber={selected + 1}
+        clipCount={clips.length}
+        clipId={
+          clipId && (first == null ? selected === initialSelected : (output?.clip ?? selected) === first)
+            ? clipId
+            : undefined
+        }
+        clipTitle={clip.summary || results.ingest?.title || `Clip ${selected + 1}`}
+        renderedPath={output?.path ?? null}
+        topBarLeft={clipStrip}
+        topBarExtra={extraButtons}
+        belowTopBar={
+          researchBasisBox || scoreDrawer ? (
+            <>
+              {researchBasisBox}
+              {scoreDrawer}
+            </>
+          ) : null
+        }
+        onClose={onBack}
+        onRendered={() => {}}
+      />
 
-      <div className="restyle-bar">
-        <span className="opt-label">captions</span>
-        {RESTYLE_PRESETS.map((preset) => (
-          <button
-            key={preset}
-            className={`opt ${restylePreset === preset ? 'opt-on' : ''}`}
-            onClick={() => setRestylePreset(preset)}
-          >
-            {preset}
-          </button>
-        ))}
-        <span className="opt-label" style={{ marginLeft: 18 }}>
-          camera
-        </span>
-        {CAMERA_MODES.map(([mode, hint]) => (
-          <button
-            key={mode}
-            className={`opt ${restyleCamera === mode ? 'opt-on' : ''}`}
-            onClick={() => setRestyleCamera(mode)}
-            title={hint}
-          >
-            {mode}
-          </button>
-        ))}
-        <button
-          className="btn-primary restyle-go"
-          disabled={!styleChanged}
-          onClick={() => onRestyle(restylePreset, restyleCamera, selected)}
-          title={`Renders all ${outputs.length} clips again with this style; scores and cuts stay. To change one clip only, use EDIT CLIP.`}
-        >
-          RESTYLE ALL {outputs.length} CLIPS
-        </button>
-      </div>
-
-      <div className="filmstrip">
-        {outputs.map((out, i) => {
-          const clip = clips[out.clip]
-          return (
-            <button
-              key={out.clip}
-              className={`film-card ${i === selected ? 'film-on' : ''}`}
-              onClick={() => setSelected(i)}
-              style={{ animationDelay: `${i * 50}ms` }}
-            >
-              <span className="film-score mono">
-                {Math.round(clip?.score ?? out.score)}
-                <span className="film-score-of">/100</span>
-              </span>
-              <span className="film-time mono">{clip ? fmtTime(clip.start) : ''}</span>
-              <span className="film-platform">{out.best_platform}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      {pair.out && pair.clip && (
-        <div className="bay">
-          <div className="monitor-wrap">
-            <video
-              key={pair.out.path}
-              className="monitor"
-              src={api.fileUrl(pair.out.path)}
-              controls
-              playsInline
-            />
-            <div className="monitor-actions">
-              <button className="btn-secondary" onClick={() => setEditing(pair.out!.clip)}>
-                ✎ EDIT CLIP (bounds · cuts · visuals)
-              </button>
-              <button className="btn-primary" onClick={() => doExport(pair.out!, pair.clip!)}>
-                {exported[pair.out.clip] ? 'EXPORTED ✓' : 'EXPORT MP4'}
-              </button>
-              {exported[pair.out.clip] && (
-                <span className="export-done">
-                  Saved to Downloads:{' '}
-                  <span className="mono export-path">{exported[pair.out.clip]}</span>{' '}
-                  <button
-                    className="btn-link"
-                    onClick={() => revealItemInDir(exported[pair.out!.clip]).catch(() => {})}
-                  >
-                    Show in folder
-                  </button>
-                </span>
-              )}
-            </div>
-          </div>
-
-          <aside className="audit">
-            <p className="audit-kicker">THE AUDIT</p>
-            <div className="audit-score-row">
-              <span className="audit-big mono">
-                {Math.round(pair.clip.score)}
-                <span className="audit-of">/100</span>
-              </span>
-              <div className="audit-platforms">
-                {Object.entries(pair.clip.platform_scores).map(([platform, value]) => (
-                  <div className="platform-row" key={platform}>
-                    <span className="platform-name">{platform}</span>
-                    <div className="platform-bar">
-                      <div className="platform-fill" style={{ width: `${value}%` }} />
-                    </div>
-                    <span className="mono platform-val">{Math.round(value)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <p className="audit-summary">{pair.clip.summary}</p>
-
-            <p className="audit-label">SUBSCORES</p>
-            <div className="subs">
-              {Object.entries(pair.clip.subscores).map(([name, value]) => (
-                <div className="sub-row" key={name}>
-                  <span className="sub-name">{name.replace('_', ' ')}</span>
-                  <div className="sub-bar">
-                    <div className="sub-fill" style={{ width: `${value * 10}%` }} />
-                  </div>
-                  <span className="mono sub-val">{value.toFixed(1)}</span>
-                </div>
-              ))}
-            </div>
-
-            {pair.clip.adjustments.length > 0 && (
-              <>
-                <p className="audit-label">ADJUSTMENTS</p>
-                <div className="ledger">
-                  {pair.clip.adjustments.map((adj, i) => (
-                    <div className="ledger-row" key={i}>
-                      <span className={`ledger-factor mono ${adj.factor >= 1 ? 'up' : 'down'}`}>
-                        ×{adj.factor}
-                      </span>
-                      <div>
-                        <span className="ledger-rule">{RULE_LABELS[adj.rule] ?? adj.rule}</span>
-                        <span className="ledger-reason">{adj.reason}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-
-            <p className="audit-label">SIGNALS</p>
-            <div className="signals">
-              {pair.clip.signals_fired.map((signal) => (
-                <span className="sig sig-on" key={signal}>
-                  <span className="led led-on" />
-                  {SIGNAL_LABELS[signal] ?? signal}
-                </span>
-              ))}
-              {pair.clip.signals_missing.map((signal) => (
-                <span className="sig sig-off" key={signal}>
-                  <span className="led led-off" />
-                  {SIGNAL_LABELS[signal] ?? signal}
-                </span>
-              ))}
-            </div>
-
-            {pair.clip.music && (
-              <>
-                <p className="audit-label">MUSIC BRIEF</p>
-                <div className="music-card">
-                  <p className="music-main">
-                    <span className="amber">{pair.clip.music.genre}</span> ·{' '}
-                    {pair.clip.music.mood} · <span className="mono">{pair.clip.music.bpm_range} bpm</span>
-                  </p>
-                  <p className="music-theme">{pair.clip.music.theme}</p>
-                  <p className="music-alt">
-                    also try:{' '}
-                    {pair.clip.music.alternatives
-                      .map((alt) => `${alt.genre} (${alt.bpm_range})`)
-                      .join(' / ')}
-                  </p>
-                </div>
-              </>
-            )}
-
-            <p className="audit-fine mono">
-              confidence: {pair.clip.confidence} · captions: {results.render?.caption_preset} ·{' '}
-              {pair.out.words} words · {pair.out.event_tags} event tags
-            </p>
-          </aside>
-        </div>
+      {showIg && (
+        <IgModal
+          onClose={() => {
+            setShowIg(false)
+            if (isTauriRuntime()) void api.igStatus().then(setIg).catch(() => {})
+          }}
+        />
       )}
-    </div>
+    </>
   )
 }

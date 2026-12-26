@@ -329,6 +329,12 @@ pub fn publik_set_choice(choice: Option<String>, state: tauri::State<'_, GateSta
     Ok(status_json(wallet.as_ref(), None))
 }
 
+/// The AI choice made in the app, stored the way the publik module reads it: publik API,
+/// or the person's own (Claude Code, a Gemini key or Ollama).
+pub(crate) fn set_engine_choice(engine: &str) {
+    publik::set_choice(Some(if engine == "publik" { "publik" } else { "own_key" }));
+}
+
 /// The backstop behind the run button: a job starts only on a signed-in computer, and
 /// scores on publik API only after Connect your plan (or with PUBLIK_API_KEY set).
 pub(crate) fn require_provider(llm: Option<&str>) -> Result<(), String> {

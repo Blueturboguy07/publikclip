@@ -101,7 +101,7 @@ class Settings:
     camera: CameraSettings = field(default_factory=CameraSettings)
     lufs_target: float = -14.0  # decision #8: configurable per destination
     true_peak_db: float = -1.0
-    # 'publik' (publik API, default) | 'gemini' (your own key) | 'ollama' (local)
+    # 'publik' (publik API, default) | 'gemini' (your own key) | 'ollama' (local) | 'claude' (subscription CLI) | 'gemini-cli' (Vertex CLI)
     llm_mode: str = "publik"
     caption_preset: str = "classic"
     # jrgillick laughter specialist: 10 ms precision but ~300k CPU forward
@@ -109,9 +109,16 @@ class Settings:
     # laughter classes cover the bus at 320 ms resolution for a fraction of
     # the compute; flip on for the two-detector agreement boost.
     laughter_specialist: bool = False
+    # 'default' = stock behaviour; 'autoclip' = the autonomous clipping profile
+    # (hook rules, length buckets, originality layer, loop ending, pre-publish
+    # score). `autoclip` holds that profile's options (autoclip_profile.options).
+    profile: str = "default"
+    autoclip: dict = field(default_factory=dict)
+    # Research moment hints [{start_s, end_s, weight}] (RESEARCH.md 7.3); empty = none.
+    moment_hints: list = field(default_factory=list)
 
     def to_json(self) -> dict:
-        return {
+        out = {
             "camera": self.camera.__dict__.copy(),
             "lufs_target": self.lufs_target,
             "true_peak_db": self.true_peak_db,
@@ -119,6 +126,15 @@ class Settings:
             "caption_preset": self.caption_preset,
             "laughter_specialist": self.laughter_specialist,
         }
+        if self.profile != "default":
+            # Only written for a non-default profile, so stock job settings
+            # stay byte-for-byte what they always were.
+            out["profile"] = self.profile
+            out["autoclip"] = dict(self.autoclip)
+        if self.moment_hints:
+            # Only written when present, so stock job settings stay byte-for-byte the same.
+            out["moment_hints"] = [dict(h) if isinstance(h, dict) else h for h in self.moment_hints]
+        return out
 
     @classmethod
     def from_json(cls, data: dict) -> "Settings":
@@ -130,4 +146,7 @@ class Settings:
             llm_mode=data.get("llm_mode", "publik"),
             caption_preset=data.get("caption_preset", "classic"),
             laughter_specialist=data.get("laughter_specialist", False),
+            profile=data.get("profile", "default"),
+            autoclip=dict(data.get("autoclip") or {}),
+            moment_hints=list(data.get("moment_hints") or []),
         )

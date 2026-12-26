@@ -16,12 +16,21 @@ import numpy as np
 
 from ..jobs.queue import Stage, StageContext, StageError
 from ..music import brief as music_brief
+from ..music import mode as music_mode
 from . import constants as constants_mod
 from . import frames as frames_mod
 from . import llm as llm_mod
 from . import rubric
 
 SELECT_COUNT = 12
+SELECT_COUNT_MAX = 24
+
+
+def select_count(duration_s: float | None) -> int:
+    """How many moments get the visual pass and go on: 12, and 4 more for every further half hour of a long video (the
+    profile's own rules still refuse the weak ones, so a long podcast is not worth only what 12 tries leave)."""
+    extra = max(0, int(float(duration_s or 0) // 1800)) * 4
+    return min(SELECT_COUNT_MAX, SELECT_COUNT + extra)
 
 
 def _chunks(items: list, size: int) -> list[list]:
@@ -29,7 +38,13 @@ def _chunks(items: list, size: int) -> list[list]:
     return [items[i : i + size] for i in range(0, len(items), size)]
 
 
-def _score_t1(client, items: list[dict], batch_size: int, ctx: StageContext) -> dict[int, dict]:
+def _score_t1(
+    client,
+    items: list[dict],
+    batch_size: int,
+    ctx: StageContext,
+    research_guidance: str = "",
+) -> dict[int, dict]:
     """T1 rubric answers keyed by candidate index. Gemini-class brains rate
     T1_BATCH_SIZE moments per call; a moment the batch answer skipped or
     returned incomplete is rated again on its own, so a sloppy answer costs
@@ -44,7 +59,7 @@ def _score_t1(client, items: list[dict], batch_size: int, ctx: StageContext) -> 
             ctx.emit(done / max(1, total) * 0.6, f"Scoring moment {done + 1}/{total}…")
         leftovers = list(chunk)
         if len(chunk) > 1:
-            prompt = rubric.t1_batch_prompt([(it["i"], it["labeled"], it["context"]) for it in chunk])
+            prompt = rubric.t1_batch_prompt([(it["i"], it["labeled"], it["context"]) for it in chunk], research_guidance=research_guidance)
             try:
                 answer = client.generate_json(prompt, rubric.T1_BATCH_SCHEMA)
             except llm_mod.LlmError as err:
@@ -53,11 +68,7 @@ def _score_t1(client, items: list[dict], batch_size: int, ctx: StageContext) -> 
                 ctx.emit(-1, f"batch scoring failed, scoring one by one: {err}")
                 answer = None
             if isinstance(answer, dict):
-                by_index = {
-                    int(entry["index"]): entry
-                    for entry in (answer.get("moments") or [])
-                    if rubric.t1_entry_ok(entry)
-                }
+                by_index = llm_mod.entries_by_index(answer, rubric.t1_entry_ok, key="moments")
                 leftovers = []
                 for it in chunk:
                     entry = by_index.get(it["i"])
@@ -68,7 +79,7 @@ def _score_t1(client, items: list[dict], batch_size: int, ctx: StageContext) -> 
         for it in leftovers:
             try:
                 out[it["i"]] = client.generate_json(
-                    rubric.t1_prompt(it["labeled"], it["context"]), rubric.T1_SCHEMA
+                    rubric.t1_prompt(it["labeled"], it["context"], research_guidance=research_guidance), rubric.T1_SCHEMA
                 )
             except llm_mod.LlmError as err:
                 # StageError, not a bare re-raise: the CLI turns it into the
@@ -133,6 +144,9 @@ class ScoreStage(Stage):
         if not (ingest and diarize and events and cands):
             raise StageError("Scoring needs ingest + diarize + events + candidates.")
 
+        if music_mode.is_no_dialogue_mode(prior):
+            return self._run_music(ctx, ingest, events, cands, mode=music_mode.mode_of(prior) or music_mode.MODE)
+
         llm_mode = ctx.settings.llm_mode
         try:
             # notify: a model switch shows up under JUDGE instead of the
@@ -180,8 +194,12 @@ class ScoreStage(Stage):
                     "context": {"duration": end - start, "events_desc": _events_desc(window_events)},
                 }
             )
-        batch_size = rubric.T1_BATCH_SIZE if client.backend == "gemini" else 1
-        t1_by_index = _score_t1(client, items, batch_size, ctx)
+        from ..research.brief import brief_prompt_guidance, score_clip_against_brief, validate_brief
+
+        research_brief = validate_brief((prior.get("research") or {}).get("brief") if isinstance(prior.get("research"), dict) else None)
+        research_guidance = brief_prompt_guidance(research_brief)
+        batch_size = rubric.T1_BATCH_SIZE if client.backend in ("gemini", "claude") else 1
+        t1_by_index = _score_t1(client, items, batch_size, ctx, research_guidance=research_guidance)
 
         scored: list[dict] = []
         for item in items:
@@ -231,10 +249,10 @@ class ScoreStage(Stage):
             return max(scores.values())
 
         scored.sort(key=_text_rank, reverse=True)
-        finalists = scored[:SELECT_COUNT]
+        finalists = scored[: select_count((ingest.get("probe") or {}).get("duration_sec"))]
 
         # T2 visual pass + music brief on finalists only.
-        supports_vision = client.backend == "gemini"
+        supports_vision = client.backend in ("gemini", "claude")
         for j, entry in enumerate(finalists):
             ctx.emit(0.6 + j / max(1, len(finalists)) * 0.35, f"Visual pass {j + 1}/{len(finalists)}…")
             visual = None
@@ -264,6 +282,30 @@ class ScoreStage(Stage):
                 constants=cv_constants,
             )
             entry["adjustments"].extend(comp_adjustments)
+            if research_brief is not None:
+                opening_text = " ".join(entry.get("transcript", "").split()[:35])
+                r_delta, r_basis = score_clip_against_brief(
+                    research_brief,
+                    duration_s=float(entry["end"]) - float(entry["start"]),
+                    opening_text=opening_text,
+                    transcript_text=entry.get("transcript", ""),
+                    summary=entry.get("summary", ""),
+                    hook_type=str((entry.get("t1_raw") or {}).get("hook_type") or ""),
+                )
+                if r_basis is not None:
+                    if r_delta != 0.0:
+                        platform_scores = {
+                            k: round(max(0.0, min(100.0, float(v) + r_delta)), 2)
+                            for k, v in platform_scores.items()
+                        }
+                        entry["adjustments"].append(
+                            {
+                                "rule": "research_brief",
+                                "delta": r_delta,
+                                "reason": "; ".join(r_basis.get("reasons") or []) or "Aligned with research brief",
+                            }
+                        )
+                    entry["research_basis"] = r_basis
             entry["platform_scores"] = platform_scores
             entry["score"] = max(platform_scores.values())
             entry["best_platform"] = max(platform_scores, key=platform_scores.get)
@@ -279,7 +321,7 @@ class ScoreStage(Stage):
             )
             entry["signals_fired"] = fired
             entry["signals_missing"] = missing
-            entry["confidence"] = "standard" if client.backend == "gemini" else "local-estimate"
+            entry["confidence"] = "standard" if client.backend in ("gemini", "claude") else "local-estimate"
 
             prior_mood = music_brief.mood_prior(window_events, entry["arousal_pct"])
             try:
@@ -311,4 +353,71 @@ class ScoreStage(Stage):
             "calls": getattr(client, "calls", None),
             "scoring_config_version": scoring_config["version"],
             "scoring_constants": cv_constants,
+        }
+
+    def _run_music(
+        self, ctx: StageContext, ingest: dict, events: dict, cands: dict, *, mode: str = music_mode.MODE
+    ) -> dict:
+        """Non-dialogue footage ("music" or "action"): ranked by DSP peak energy with zero LLM calls."""
+        is_act = mode == music_mode.ACTION_MODE
+        curves = json.loads(Path(events["curves_path"]).read_text())
+        arousal = np.asarray(curves.get("arousal", []), dtype=float)
+        arousal_grid = float(curves.get("arousal_grid_sec", 0.5))
+        scoring_config = constants_mod.active()
+        ctx.emit(0.5, f"Ranking the {'action' if is_act else 'music'} moments…", mode=mode)
+        clips: list[dict] = []
+        for cand in cands["candidates"]:
+            start, end = cand["start"], cand["end"]
+            pct = _window_pct(arousal, arousal_grid, start, end)
+            score = round(float(cand["curve_score"]), 4)
+            platforms = {name: score for name in rubric.PLATFORM_WEIGHTS}
+            clips.append(
+                {
+                    "start": start,
+                    "end": end,
+                    "curve_score": cand["curve_score"],
+                    "channel_scores": cand["channel_scores"],
+                    "t1_raw": None,
+                    "subscores": {},
+                    "adjustments": [],
+                    "arousal_pct": round(pct, 3),
+                    "heatmap_pct": None,
+                    "summary": (
+                        "High-intensity gameplay action moment."
+                        if is_act
+                        else "Music moment: the most intense stretch of the song."
+                    ),
+                    "t2": None,
+                    "platform_scores": platforms,
+                    "score": score,
+                    "best_platform": next(iter(platforms)),
+                    "signals_fired": ["action_energy" if is_act else "music_energy"],
+                    "signals_missing": ["transcript", "llm_judge", "visual_judge"],
+                    "confidence": "action-estimate" if is_act else "music-estimate",
+                    "music": None,
+                    "mode": mode,
+                }
+            )
+        from ..research.brief import build_clip_research_basis, validate_brief
+
+        m_brief = validate_brief(((ctx.prior or {}).get("research") or {}).get("brief") if isinstance((ctx.prior or {}).get("research"), dict) else None)
+        if m_brief is not None:
+            for clip_item in clips:
+                m_basis = build_clip_research_basis(
+                    m_brief,
+                    duration_s=float(clip_item["end"]) - float(clip_item["start"]),
+                    summary=clip_item.get("summary", ""),
+                )
+                if m_basis is not None:
+                    clip_item["research_basis"] = m_basis
+        clips.sort(key=lambda c: c["score"], reverse=True)
+        return {
+            "llm_mode": None,
+            "model": "action-dsp" if is_act else "music-dsp",
+            "clips": clips[:SELECT_COUNT],
+            "scored_count": len(clips),
+            "t2_ran": False,
+            "scoring_config_version": scoring_config["version"],
+            "scoring_constants": scoring_config["constants"],
+            "mode": mode,
         }

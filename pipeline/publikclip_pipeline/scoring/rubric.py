@@ -99,23 +99,24 @@ T1_RULES = (
 )
 
 
-def t1_prompt(transcript_text: str, context: dict) -> str:
+def t1_prompt(transcript_text: str, context: dict, research_guidance: str = "") -> str:
     """The candidate's transcript plus the local evidence the LLM is allowed
-    to see (events summary) — but the LLM never sees the heatmap or arousal
-    numbers it will later be checked against. Judge and evidence stay
-    independent; that's what makes the cross-validation meaningful."""
+    to see (events summary), without exposing the heatmap or arousal numbers
+    it will later be checked against."""
     events_desc = context.get("events_desc", "none detected")
+    guidance = f"{research_guidance}\n\n" if research_guidance else ""
     return (
         "You are rating a candidate short-form clip cut from a longer video. "
-        "Rate ONLY what is in this transcript — do not assume missing context makes it better.\n\n"
+        "Rate ONLY what is in this transcript; do not assume missing context makes it better.\n\n"
         f"Speakers and transcript ({context.get('duration', 0):.0f} seconds):\n"
         f"{transcript_text}\n\n"
         f"Audio events detected in this span: {events_desc}\n\n"
+        + guidance
         + T1_RULES
     )
 
 
-def t1_batch_prompt(moments: list[tuple[int, str, dict]]) -> str:
+def t1_batch_prompt(moments: list[tuple[int, str, dict]], research_guidance: str = "") -> str:
     """Several candidates in one call: (index, transcript, context) each.
     Same rules as t1_prompt; the answer is one entry per moment with its
     index copied back."""
@@ -127,16 +128,29 @@ def t1_batch_prompt(moments: list[tuple[int, str, dict]]) -> str:
             f"Speakers and transcript:\n{transcript_text}\n\n"
             f"Audio events detected in this span: {events_desc}"
         )
+    guidance = f"{research_guidance}\n\n" if research_guidance else ""
     return (
         "You are rating candidate short-form clips cut from one longer video. "
         f"There are {len(moments)} moments below. Rate each moment ONLY on its own "
-        "transcript — do not assume missing context makes it better, and do not let "
+        "transcript; do not assume missing context makes it better, and do not let "
         "one moment's rating depend on another's.\n\n"
         + "\n\n".join(blocks)
         + "\n\n"
+        + guidance
         + T1_RULES
         + " Return one entry per moment, in the same order, with its index copied exactly."
     )
+
+
+SUBSCORES = ("hook", "funniness", "shock", "curiosity_gap", "value")
+
+
+def _score(v: Any) -> float:
+    """0 to 10; a value that is no number is 0 and never stops the run (CARD14)."""
+    try:
+        return min(10.0, max(0.0, float(v)))
+    except (TypeError, ValueError, OverflowError):
+        return 0.0
 
 
 def t1_entry_ok(entry: Any) -> bool:
@@ -148,7 +162,9 @@ def t1_entry_ok(entry: Any) -> bool:
         return False
     try:
         int(entry.get("index"))
-    except (TypeError, ValueError):
+        for k in SUBSCORES:
+            float(entry[k])
+    except (TypeError, ValueError, OverflowError):
         return False
     return True
 
@@ -181,8 +197,8 @@ def cross_validate(
     # Clamp to the rubric range — schema enforcement doesn't bound integers,
     # and a small local model once returned value: -1.
     sub = {
-        k: min(10.0, max(0.0, float(t1[k])))
-        for k in ("hook", "funniness", "shock", "curiosity_gap", "value")
+        k: _score(t1.get(k))
+        for k in SUBSCORES
     }
     adjustments: list[dict] = []
     funny_no_laugh = _c(constants, "funny_no_laugh", FUNNY_NO_LAUGH)
@@ -345,3 +361,63 @@ def signals_summary(
     if arousal_source != "ser":
         missing.append("ser_model (dsp proxy used)")
     return fired, missing
+
+
+# --- Pre-publish score (autoclip profile, SPEC 3e) ---------------------------
+# Used only by `--profile autoclip`; the stock composite above is untouched.
+# Priors from research/virality.md section 8.6 (no public data gives measured
+# weights); the track stage re-fits them from our own outcomes.
+
+PREPUBLISH_WEIGHTS = {
+    "hook": 30.0,         # first 2 s: hook sentence features and the T1 hook rating
+    "payoff": 20.0,       # self-contained setup plus payoff inside the clip
+    "sendability": 20.0,  # would someone DM this
+    "loop": 10.0,         # clean loop or ending on the payoff, short length
+    "pacing": 10.0,       # speech rate and visual change in the first seconds
+    "niche_fit": 10.0,    # fit with the account niche and campaign audience
+}
+
+
+def pacing_score(words_per_sec: float, early_change: bool) -> float:
+    """0 to 1. Speech between about 2.2 and 3.6 words/s is full marks, falling
+    off linearly to 0 at 1.0 and 5.5 words/s; a scene cut or audio event in the
+    first 3 s adds the visual-change half of the signal (0.5 baseline without)."""
+    if words_per_sec <= 0:
+        rate = 0.0
+    elif words_per_sec < 2.2:
+        rate = max(0.0, (words_per_sec - 1.0) / 1.2)
+    elif words_per_sec <= 3.6:
+        rate = 1.0
+    else:
+        rate = max(0.0, (5.5 - words_per_sec) / 1.9)
+    return 0.7 * rate + 0.3 * (1.0 if early_change else 0.5)
+
+
+def prepublish_score(
+    *,
+    hook: float,
+    payoff: float,
+    sendability: float,
+    loop: float,
+    pacing: float,
+    niche_fit: float,
+    weights: dict | None = None,
+) -> tuple[float, dict]:
+    """0 to 100 pre-publish score from six 0..1 features and the SPEC 3e weights.
+
+    Returns (score, parts) where parts maps each feature to its value, weight and
+    points, so the number stays auditable like every other score here."""
+    w = {**PREPUBLISH_WEIGHTS, **(weights or {})}
+    values = {
+        "hook": hook, "payoff": payoff, "sendability": sendability,
+        "loop": loop, "pacing": pacing, "niche_fit": niche_fit,
+    }
+    total_w = sum(float(w[k]) for k in values) or 1.0
+    parts: dict[str, dict] = {}
+    total = 0.0
+    for key, val in values.items():
+        v = min(1.0, max(0.0, float(val)))
+        pts = v * float(w[key]) / total_w * 100.0
+        parts[key] = {"value": round(v, 3), "weight": float(w[key]), "points": round(pts, 2)}
+        total += pts
+    return round(total, 1), parts

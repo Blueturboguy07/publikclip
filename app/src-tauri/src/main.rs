@@ -18,6 +18,7 @@ mod publik;
 mod publik_gate;
 mod update;
 mod updates;
+mod bot;
 
 pub(crate) fn home_dir() -> PathBuf {
     if let Ok(custom) = std::env::var("PUBLIKCLIP_HOME") {
@@ -85,6 +86,12 @@ pub(crate) fn quiet_command(program: &str) -> Command {
     // and pipe. The pipeline names its encodings now (0.2.6), but this keeps
     // every library it drives (yt-dlp titles, whisperX output) on UTF-8 too.
     cmd.env("PYTHONUTF8", "1");
+    // "My own Claude Code": a GUI app's PATH does not have the usual install place.
+    if std::env::var_os("PUBLIKCLIP_CLAUDE_BIN").is_none() {
+        if let Some(claude) = bot::find_program("claude") {
+            cmd.env("PUBLIKCLIP_CLAUDE_BIN", claude);
+        }
+    }
     cmd
 }
 
@@ -197,6 +204,18 @@ fn pipeline_invocation() -> (String, Vec<String>) {
 
 #[tauri::command]
 fn run_job(app: AppHandle, source: String, llm: Option<String>, captions: Option<String>) -> Result<(), String> {
+    start_run_job(app, source, llm, captions, None)
+}
+
+/// The one place a `publikclip run` job is started: the Studio's run_job and
+/// the research queue (which adds `--moment-hints <file>`) both come here.
+fn start_run_job(
+    app: AppHandle,
+    source: String,
+    llm: Option<String>,
+    captions: Option<String>,
+    moment_hints: Option<String>,
+) -> Result<(), String> {
     publik_gate::require_provider(llm.as_deref())?;
     let (program, base_args) = pipeline_invocation();
     std::thread::spawn(move || {
@@ -211,6 +230,10 @@ fn run_job(app: AppHandle, source: String, llm: Option<String>, captions: Option
         if let Some(preset) = captions {
             args.push("--captions".to_string());
             args.push(preset);
+        }
+        if let Some(hints) = moment_hints {
+            args.push("--moment-hints".to_string());
+            args.push(hints);
         }
         stream_pipeline(&app, &program, &args);
     });
@@ -374,6 +397,75 @@ mod tests {
     }
 
     #[test]
+    fn marketplace_id_and_url_validators_reject_flags_and_non_https() {
+        use super::{campaign_id_ok, https_post_url_ok, marketplace_filter_ok};
+        assert!(campaign_id_ok("clipster-0a1b2c3d-1111"));
+        assert!(campaign_id_ok("vyro_mrbeast_ep1"));
+        assert!(!campaign_id_ok(""));
+        assert!(!campaign_id_ok("--help"));
+        assert!(!campaign_id_ok("clipster/../bad"));
+
+        assert!(https_post_url_ok("https://www.instagram.com/reel/ABC123/"));
+        assert!(!https_post_url_ok("http://www.instagram.com/reel/ABC123/"));
+        assert!(!https_post_url_ok("https://bad url with spaces"));
+
+        assert!(marketplace_filter_ok("all"));
+        assert!(marketplace_filter_ok("contentrewards"));
+        assert!(marketplace_filter_ok("clipster"));
+        assert!(marketplace_filter_ok("vyro"));
+        assert!(marketplace_filter_ok("beast_games"));
+        assert!(!marketplace_filter_ok("unknown_mkt"));
+    }
+
+    #[test]
+    fn autoclip_project_dir_fallback_resolves_env_and_sibling_ops_dirs() {
+        use super::resolve_autoclip_project_dir;
+        let root = std::env::temp_dir().join(format!("publikclip-acdir-{}", std::process::id()));
+        let env_dir = root.join("custom-autoclip");
+        let missing_dir = root.join("missing-autoclip");
+        let ops_main_dir = root.join("publikclip-ops-main").join("autoclip");
+        let fallback_dir = root.join("fallback");
+        std::fs::create_dir_all(&env_dir).unwrap();
+        std::fs::create_dir_all(&ops_main_dir).unwrap();
+        std::fs::write(env_dir.join("pyproject.toml"), "[project]
+name='autoclip'
+").unwrap();
+        std::fs::write(ops_main_dir.join("pyproject.toml"), "[project]
+name='autoclip'
+").unwrap();
+
+        let chosen_env = resolve_autoclip_project_dir(
+            Some(env_dir.to_str().unwrap()),
+            &[missing_dir.clone(), ops_main_dir.clone()],
+            fallback_dir.clone(),
+        );
+        assert_eq!(chosen_env, env_dir);
+
+        let chosen_sibling = resolve_autoclip_project_dir(
+            None,
+            &[missing_dir.clone(), ops_main_dir.clone()],
+            fallback_dir.clone(),
+        );
+        assert_eq!(chosen_sibling, ops_main_dir);
+
+        let chosen_fallback = resolve_autoclip_project_dir(None, &[missing_dir], fallback_dir.clone());
+        assert_eq!(chosen_fallback, fallback_dir);
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn research_args_allowlist_stays_strict() {
+        use super::research_args_allowed;
+        let v = |items: &[&str]| -> Vec<String> { items.iter().map(|s| s.to_string()).collect() };
+        assert!(research_args_allowed(&v(&["research", "list"])));
+        assert!(research_args_allowed(&v(&["connections"])));
+        assert!(research_args_allowed(&v(&["disconnect", "vyro"])));
+        assert!(!research_args_allowed(&v(&["loop"])));
+        assert!(!research_args_allowed(&v(&["post"])));
+        assert!(!research_args_allowed(&v(&["research", "unknown"])));
+    }
+
+    #[test]
     fn quit_asks_only_while_a_job_runs_and_only_once() {
         use super::should_ask_before_quit;
         assert!(should_ask_before_quit(true, false));
@@ -407,6 +499,7 @@ fn job_results(job_id: String) -> Result<Value, String> {
         "job_id": job_id,
         "dir": dir.to_string_lossy(),
         "ingest": read_stage("ingest"),
+        "research": read_stage("research"),
         "score": read_stage("score"),
         "camera": read_stage("camera"),
         "render": read_stage("render"),
@@ -796,6 +889,355 @@ fn export_clip(path: String, title: Option<String>) -> Result<String, String> {
     Ok(dest.to_string_lossy().to_string())
 }
 
+// ---------------------------------------------------------------------------
+// Research (autoclip). The panel reads suggestions through one-shot
+// `autoclip research ...` calls; nothing here can post, submit, join or run the
+// loop (see research_args_allowed).
+// ---------------------------------------------------------------------------
+
+/// The marketplaces `autoclip connect` knows (RESEARCH.md 9.1).
+const RESEARCH_MARKETPLACES: [&str; 3] = ["contentrewards", "vyro", "clipster"];
+
+/// Same state dir the autoclip CLI uses, so the app and a local loop share it.
+fn autoclip_home() -> PathBuf {
+    match std::env::var("AUTOCLIP_HOME") {
+        Ok(custom) if !custom.trim().is_empty() => PathBuf::from(custom),
+        _ => dirs_home().join(".autoclip"),
+    }
+}
+
+fn resolve_autoclip_project_dir(
+    env_override: Option<&str>,
+    candidates: &[PathBuf],
+    fallback: PathBuf,
+) -> PathBuf {
+    if let Some(custom) = env_override.map(str::trim).filter(|s| !s.is_empty()) {
+        let p = PathBuf::from(custom);
+        if p.join("pyproject.toml").exists() {
+            return p;
+        }
+    }
+    for cand in candidates {
+        if cand.join("pyproject.toml").exists() {
+            return cand.clone();
+        }
+    }
+    fallback
+}
+
+/// The autoclip project dir: checks `PUBLIKCLIP_AUTOCLIP_DIR` first, then sibling
+/// dev checkouts (`../../autoclip`, `../../../publikclip-ops/autoclip`,
+/// `../../../publikclip-ops-main/autoclip`), or bundled `resources/autoclip` in release.
+fn autoclip_project_dir() -> PathBuf {
+    let env_override = std::env::var("PUBLIKCLIP_AUTOCLIP_DIR").ok();
+    if cfg!(debug_assertions) {
+        let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let default_dev = manifest.join("../../autoclip");
+        let candidates = [
+            default_dev.clone(),
+            manifest.join("../../../publikclip-ops/autoclip"),
+            manifest.join("../../../publikclip-ops-main/autoclip"),
+        ];
+        resolve_autoclip_project_dir(env_override.as_deref(), &candidates, default_dev)
+    } else {
+        let bundled = packaged_resources().join("autoclip");
+        resolve_autoclip_project_dir(env_override.as_deref(), &[], bundled)
+    }
+}
+
+/// None with a plain-words reason when autoclip cannot be run.
+fn autoclip_available() -> Result<PathBuf, String> {
+    let dir = autoclip_project_dir();
+    if !dir.join("pyproject.toml").exists() {
+        return Err("The autoclip add-on is not installed.".to_string());
+    }
+    if !cfg!(debug_assertions) && !dir.join("uv.lock").exists() {
+        return Err("The autoclip add-on is missing its lock file.".to_string());
+    }
+    Ok(dir.canonicalize().unwrap_or(dir))
+}
+
+/// Run `autoclip <args>` and return the last stdout line that starts with `{`.
+fn run_autoclip_json(args: &[String]) -> Result<Value, String> {
+    let out = bot::autoclip_command(args)?.output().map_err(|e| e.to_string())?;
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let line = stdout.lines().rev().find(|l| l.trim_start().starts_with('{'));
+    match line.and_then(|l| serde_json::from_str::<Value>(l).ok()) {
+        Some(v) => Ok(v),
+        None => Err(format!(
+            "autoclip produced no JSON: {}",
+            String::from_utf8_lossy(&out.stderr).chars().take(400).collect::<String>()
+        )),
+    }
+}
+
+/// The allow-list of RESEARCH.md 9.2, on `args[0..2]` only:
+/// `research list|run|show|queue|dismiss|restore|mark-used`, `connections`,
+/// `disconnect`. Everything else (post, submit, pause, resume, loop, join,
+/// scout, clip, fetch, a bare `research`, ...) is refused, so the web view can
+/// never trigger posting or joining. `connect` is not here: it has its own
+/// command that never takes a password.
+fn research_args_allowed(args: &[String]) -> bool {
+    match args.first().map(String::as_str) {
+        Some("research") => matches!(
+            args.get(1).map(String::as_str),
+            Some("list" | "run" | "show" | "queue" | "dismiss" | "restore" | "mark-used")
+        ),
+        Some("connections" | "disconnect") => true,
+        _ => false,
+    }
+}
+
+/// A suggestion id as autoclip prints it: letters and digits only, never a flag.
+fn research_id_ok(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+#[tauri::command]
+fn research_status() -> Value {
+    let home = autoclip_home().to_string_lossy().to_string();
+    match autoclip_available() {
+        Ok(_) => json!({"available": true, "home": home}),
+        Err(reason) => json!({"available": false, "reason": reason, "home": home}),
+    }
+}
+
+#[tauri::command]
+async fn research_tool(args: Vec<String>) -> Result<Value, String> {
+    if !research_args_allowed(&args) {
+        return Err("that autoclip command is not available from the app".to_string());
+    }
+    let mut full = args;
+    if !full.iter().any(|a| a == "--json") {
+        full.push("--json".to_string());
+    }
+    run_autoclip_json(&full)
+}
+
+/// Opens the marketplace's sign-in window through `autoclip connect` and tells
+/// the UI when it ends. The person signs in by hand in that window: this
+/// command takes no password and passes none.
+#[tauri::command]
+fn connect_marketplace(app: AppHandle, marketplace: String) -> Result<(), String> {
+    if !RESEARCH_MARKETPLACES.contains(&marketplace.as_str()) {
+        return Err("unknown marketplace".to_string());
+    }
+    autoclip_available()?;
+    std::thread::spawn(move || {
+        let args = vec!["connect".to_string(), marketplace.clone(), "--json".to_string()];
+        let status = match run_autoclip_json(&args) {
+            Ok(v) => v
+                .get("status")
+                .or_else(|| v.get("connection").and_then(|c| c.get("status")))
+                .and_then(Value::as_str)
+                .unwrap_or("error")
+                .to_string(),
+            Err(_) => "error".to_string(),
+        };
+        let _ = app.emit("connection-event", json!({"marketplace": marketplace, "status": status}));
+    });
+    Ok(())
+}
+
+/// Queue a suggestion. In app mode this starts the usual clip job on the
+/// returned `source_url` (for a reference row that is its related source, never
+/// the reference video) with the suggestion's moment hints.
+#[tauri::command]
+async fn research_queue(
+    app: AppHandle,
+    id: String,
+    llm: Option<String>,
+    captions: Option<String>,
+) -> Result<Value, String> {
+    if !research_id_ok(&id) {
+        return Err("bad suggestion id".to_string());
+    }
+    let id_for_restore = id.clone();
+    let args = vec!["research".to_string(), "queue".to_string(), id, "--json".to_string()];
+    let result = run_autoclip_json(&args)?;
+    if result.get("ok").and_then(Value::as_bool) == Some(true)
+        && result.get("mode").and_then(Value::as_str) == Some("app")
+    {
+        let source = result
+            .get("source_url")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| "queued, but there is no source video to clip".to_string())?
+            .to_string();
+        let hints = result
+            .get("hints_file")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(String::from);
+        if let Err(err) = start_run_job(app, source, llm, captions, hints) {
+            // The job never started: put the suggestion back so it is not
+            // stuck as queued with nothing running.
+            let back = vec!["research".to_string(), "restore".to_string(), id_for_restore, "--json".to_string()];
+            let _ = run_autoclip_json(&back);
+            return Err(err);
+        }
+    }
+    Ok(result)
+}
+
+
+fn campaign_id_ok(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 96
+        && !id.starts_with('-')
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
+fn marketplace_filter_ok(source: &str) -> bool {
+    matches!(
+        source,
+        "all" | "contentrewards" | "clipster" | "vyro" | "beast_games" | "beastgames"
+    )
+}
+
+fn https_post_url_ok(url: &str) -> bool {
+    let trimmed = url.trim();
+    trimmed.starts_with("https://")
+        && trimmed.len() > 10
+        && trimmed.len() <= 512
+        && !trimmed.chars().any(char::is_whitespace)
+}
+
+fn platform_ok(platform: &str) -> bool {
+    matches!(platform, "instagram" | "youtube" | "tiktok" | "x")
+}
+
+#[tauri::command]
+async fn marketplace_campaigns(
+    source: Option<String>,
+    search: Option<String>,
+) -> Result<Value, String> {
+    let mut args = vec!["marketplace".to_string(), "campaigns".to_string()];
+    if let Some(src) = source.map(|s| s.trim().to_lowercase()).filter(|s| !s.is_empty()) {
+        if !marketplace_filter_ok(&src) {
+            return Err("unknown marketplace filter".to_string());
+        }
+        args.push("--source".to_string());
+        args.push(src);
+    }
+    if let Some(q) = search.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+        if q.len() > 120 || q.starts_with('-') {
+            return Err("invalid search query".to_string());
+        }
+        args.push("--search".to_string());
+        args.push(q);
+    }
+    args.push("--json".to_string());
+    run_autoclip_json(&args)
+}
+
+#[tauri::command]
+async fn marketplace_scout(source: Option<String>) -> Result<Value, String> {
+    let mut args = vec!["marketplace".to_string(), "scout".to_string()];
+    if let Some(src) = source.map(|s| s.trim().to_lowercase()).filter(|s| !s.is_empty() && s != "all") {
+        if !RESEARCH_MARKETPLACES.contains(&src.as_str()) {
+            return Err("unknown marketplace".to_string());
+        }
+        args.push("--source".to_string());
+        args.push(src);
+    }
+    args.push("--json".to_string());
+    run_autoclip_json(&args)
+}
+
+#[tauri::command]
+async fn marketplace_clip_campaign(
+    app: AppHandle,
+    campaign_id: String,
+    llm: Option<String>,
+    captions: Option<String>,
+) -> Result<Value, String> {
+    let cid = campaign_id.trim();
+    if !campaign_id_ok(cid) {
+        return Err("invalid campaign id".to_string());
+    }
+    let args = vec![
+        "marketplace".to_string(),
+        "clip-source".to_string(),
+        cid.to_string(),
+        "--json".to_string(),
+    ];
+    let result = run_autoclip_json(&args)?;
+    if result.get("ok").and_then(Value::as_bool) != Some(true) {
+        let msg = result
+            .get("message")
+            .or_else(|| result.get("error"))
+            .and_then(Value::as_str)
+            .unwrap_or("could not resolve campaign footage");
+        return Err(msg.to_string());
+    }
+    let source_url = result
+        .get("source_url")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "campaign has no footage source url".to_string())?
+        .to_string();
+    let rec_preset = result
+        .get("recommended_preset")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(String::from);
+    let chosen_captions = captions.filter(|s| !s.trim().is_empty()).or(rec_preset);
+    start_run_job(app, source_url, llm, chosen_captions, None)?;
+    Ok(result)
+}
+
+#[tauri::command]
+async fn marketplace_submit_url(
+    campaign_id: String,
+    post_url: String,
+    platform: Option<String>,
+) -> Result<Value, String> {
+    let cid = campaign_id.trim();
+    if !campaign_id_ok(cid) {
+        return Err("invalid campaign id".to_string());
+    }
+    let url = post_url.trim();
+    if !https_post_url_ok(url) {
+        return Err("post URL must start with https://".to_string());
+    }
+    let mut args = vec![
+        "marketplace".to_string(),
+        "submit-url".to_string(),
+        cid.to_string(),
+        url.to_string(),
+    ];
+    if let Some(plat) = platform.map(|p| p.trim().to_lowercase()).filter(|p| !p.is_empty()) {
+        if !platform_ok(&plat) {
+            return Err("unsupported platform".to_string());
+        }
+        args.push("--platform".to_string());
+        args.push(plat);
+    }
+    args.push("--json".to_string());
+    run_autoclip_json(&args)
+}
+
+#[tauri::command]
+async fn marketplace_sync(source: Option<String>) -> Result<Value, String> {
+    let mut args = vec!["marketplace".to_string(), "sync".to_string()];
+    if let Some(src) = source.map(|s| s.trim().to_lowercase()).filter(|s| !s.is_empty() && s != "all") {
+        if !RESEARCH_MARKETPLACES.contains(&src.as_str()) {
+            return Err("unknown marketplace".to_string());
+        }
+        args.push("--source".to_string());
+        args.push(src);
+    }
+    args.push("--json".to_string());
+    run_autoclip_json(&args)
+}
+
+#[tauri::command]
+async fn marketplace_earnings() -> Result<Value, String> {
+    let args = vec!["marketplace".to_string(), "earnings".to_string(), "--json".to_string()];
+    run_autoclip_json(&args)
+}
+
 fn main() {
     // Updater test hook (PUBLIK_UPDATE_SELF_TEST): no window, no gate; see updates.rs.
     let update_self_test = updates::self_test_mode();
@@ -844,11 +1286,29 @@ fn main() {
             audio_fetch,
             audio_suggest,
             run_audio_bootstrap,
+            research_status,
+            research_tool,
+            connect_marketplace,
+            research_queue,
+            marketplace_campaigns,
+            marketplace_scout,
+            marketplace_clip_campaign,
+            marketplace_submit_url,
+            marketplace_sync,
+            marketplace_earnings,
+            bot::desk_read,
+            bot::bot_app,
+            bot::ai_engine,
+            bot::ai_engine_set,
             quit_now
         ])
         // Windows: the main window's Help menu holds "Check for Updates…" (updates.rs).
         .on_page_load(updates::on_page_load)
         .setup(move |app| {
+            // Allow custom PUBLIKCLIP_HOME and AUTOCLIP_HOME directories (for example on D:)
+            // in Tauri's asset protocol so clip videos and thumbnails load in the webview.
+            let _ = app.asset_protocol_scope().allow_directory(home_dir(), true);
+            let _ = app.asset_protocol_scope().allow_directory(autoclip_home(), true);
             if let Some(mode) = update_self_test {
                 updates::run_self_test(app.handle(), mode);
                 return Ok(());

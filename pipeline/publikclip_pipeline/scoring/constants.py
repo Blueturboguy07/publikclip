@@ -9,9 +9,11 @@ table forms is user-visible in the app.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sqlite3
 import time
+from collections.abc import Iterator
 
 from .. import config
 
@@ -44,12 +46,17 @@ CREATE TABLE IF NOT EXISTS scoring_config (
 """
 
 
-def _connect() -> sqlite3.Connection:
+@contextlib.contextmanager
+def _connect() -> Iterator[sqlite3.Connection]:
     config.ensure_home()
     conn = sqlite3.connect(config.db_path(), timeout=30.0)
-    conn.row_factory = sqlite3.Row
-    conn.executescript(SCHEMA)
-    return conn
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.executescript(SCHEMA)
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def active() -> dict:

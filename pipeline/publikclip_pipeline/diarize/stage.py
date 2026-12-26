@@ -7,8 +7,10 @@ from pathlib import Path
 
 import numpy as np
 
+from .. import _compat
 from ..jobs.queue import Stage, StageContext, StageError
 from ..models import registry, specs
+from ..music import mode as music_mode
 
 
 class DiarizeStage(Stage):
@@ -24,9 +26,17 @@ class DiarizeStage(Stage):
         if not audio_path.exists():
             raise StageError("Analysis audio missing — re-run ingest.")
 
+        if asr.get("mode") in music_mode.FALLBACK_MODES:
+            # Non-dialogue footage ("music" or "action"): no speakers to tell apart,
+            # and the speaker model is a download this job does not need.
+            return {"speakers": 0, "turns": [], "segments": asr["segments"], "mode": asr["mode"]}
+
+        _compat.neutralize_broken_lazy_modules()
         import torch
 
         from . import campplus, cluster
+
+        _compat.neutralize_broken_lazy_modules()
 
         ctx.emit(-1, "Loading speaker model…")
         try:

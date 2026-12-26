@@ -19,10 +19,10 @@ import type { PublikStatus } from '../types'
  * best moments, and one short text call for each clip's music brief.
  */
 export const DATA_LEAVES =
-  'To score your moments, the JUDGE step sends parts of the transcript and small still ' +
+  'To pick your best moments, the scoring step sends parts of the transcript and small still ' +
   'frames from the video (5 to 12 for each of the 12 best moments) to an AI model: through ' +
-  "publik's servers with publik API, or straight to Google with your own Gemini key. " +
-  'With Ollama nothing leaves this computer. The video file itself, the sound and all other ' +
+  "Publik's servers with Publik API, or straight to Google with your own Gemini key. " +
+  'With Ollama nothing leaves this computer. The video file itself, the sound, and all other ' +
   'steps stay on this computer.'
 
 export const PUBLIK_DATA_PATH = DATA_LEAVES + ' You can switch to your own key at any time.'
@@ -32,21 +32,21 @@ export function hasPlan(p: PublikStatus | null): boolean {
   return p.plan.kind !== 'none' || (p.balance_micros ?? 0) > 0
 }
 
-/** "publik API · Plan: Basic" / "publik API · $3.12" / "publik API · $0.00". */
+/** "Publik API · Plan: Basic" / "Publik API · $3.12" / "Publik API · $0.00". */
 export function balanceLine(p: PublikStatus | null): string {
-  if (!p) return 'publik API'
-  if (p.plan.kind === 'plan') return `publik API · Plan: ${p.plan.label ?? 'publik'}`
+  if (!p) return 'Publik API'
+  if (p.plan.kind === 'plan') return `Publik API · Plan: ${p.plan.label ?? 'Publik'}`
   const b = p.balance_micros
-  return b == null ? 'publik API' : `publik API · ${dollars(b)}`
+  return b == null ? 'Publik API' : `Publik API · ${dollars(b)}`
 }
 
-/** "Paying for AI with your publik plan" / "from your publik balance" / "with your own key" / "not chosen yet". */
+/** "Paying for AI with your publik plan" / "from your Publik balance" / "with your own key" / "not chosen yet". */
 export function choiceLine(p: PublikStatus | null): string {
   if (p?.choice === 'publik') {
     // "your publik plan" was false for an account with no plan (blind test: the wallet said "No plan").
     return p.plan.kind === 'plan'
       ? `Paying for AI with your publik plan (${p.plan.label ?? 'publik'}).`
-      : 'Paying for AI from your publik balance.'
+      : 'Paying for AI from your Publik balance.'
   }
   if (p?.choice === 'own_key') return 'Paying for AI with your own key.'
   return 'How this app pays for AI is not chosen yet.'
@@ -57,12 +57,12 @@ export function PublikReady({ publik }: { publik: PublikStatus }) {
   return (
     <div className="publik-ready">
       <p className="publik-balance mono">
-        {publik.handle ? `Signed in as @${publik.handle}` : 'Signed in to publik'} · {balanceLine(publik)}
+        {publik.handle ? `Signed in as @${publik.handle}` : 'Signed in to Publik'} · {balanceLine(publik)}
       </p>
       <p className="publik-fine">{PUBLIK_DATA_PATH}</p>
       <div className="publik-actions">
         <button className="btn-secondary publik-link" onClick={() => openUrl(publik.wallet_url)}>
-          Open your publik wallet
+          Open your Publik wallet
         </button>
         <button className="btn-ghost publik-link" onClick={() => openUrl(publik.top_up_url)}>
           Add credit
@@ -76,7 +76,7 @@ export function PublikReady({ publik }: { publik: PublikStatus }) {
  * The setting the publik module asks for: set_choice("publik") after Connect
  * your plan, set_choice("own_key") after Use my own key. The gate asks no pay
  * question at start: after sign-in it stores "publik" when nothing is stored,
- * and the app offers a plan only when publik API answers 402.
+ * and the app offers a plan only when Publik API answers 402.
  */
 export function PayChoice({
   publik,
