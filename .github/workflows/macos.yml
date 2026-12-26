@@ -59,6 +59,19 @@ jobs:
         working-directory: pipeline
         run: uv run pytest -q
 
+      # A chosen set of the bot's tests, listed in autoclip/ci-tests.txt. The rest runs outside CI.
+      - name: Bot tests (chosen set)
+        working-directory: autoclip
+        shell: bash
+        timeout-minutes: 40
+        env:
+          AUTOCLIP_HOME: ${{ runner.temp }}/autoclip-home
+        run: |
+          if [ -n "${PUBLIKCLIP_FFMPEG:-}" ]; then
+            export PATH="$(dirname "$PUBLIKCLIP_FFMPEG"):$PATH"
+          fi
+          uv run --frozen python -m pytest -q -p no:cacheprovider $(grep -v '^#' ci-tests.txt | tr -d '\r')
+
       - name: Build the app + dmg
         working-directory: app
         run: |
@@ -70,6 +83,11 @@ jobs:
       - name: Rust unit tests
         working-directory: app/src-tauri
         run: cargo test --locked
+
+      # The web screens, desk/accounts rules, onboarding and research steps (Vitest).
+      - name: App web tests
+        working-directory: app
+        run: npm test
 
       # The run-stop advice, the time range and the cost line (src/runhelp.ts).
       - name: App text unit tests

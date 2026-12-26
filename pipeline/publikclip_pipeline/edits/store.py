@@ -44,6 +44,11 @@ def _migrate_overlays(edit: ClipEdit) -> ClipEdit:
     return edit
 
 
+def has_saved_edit(job_dir: Path, clip_idx: int) -> bool:
+    """True when clip_edits.json has an explicit saved entry for clip_idx."""
+    return str(clip_idx) in load(job_dir)
+
+
 def edit_for_clip(job_dir: Path, clip_idx: int, score_clip: dict) -> ClipEdit:
     """The stored edit, or defaults derived from the run."""
     edits = load(job_dir)

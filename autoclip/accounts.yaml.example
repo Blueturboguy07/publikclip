@@ -1,0 +1,52 @@
+# Copy to $AUTOCLIP_HOME/accounts.yaml (default ~/.autoclip/accounts.yaml on Windows: %USERPROFILE%\.autoclip).
+# One entry per account you created by hand. Keep this file out of git.
+
+settings:
+  llm: claude            # claude (Claude Code on your subscription login, default), gemini or publik
+  timezone: local        # pacing zone for days, caps and active_hours: local (this PC), UTC, or e.g. America/Los_Angeles
+  # scout_every_h: 6
+  # track_every_h: 6
+  # clip_buffer: 8       # stop clipping once this many unposted clips are ready
+  # digest_hour: 20      # local hour the daily digest file is written
+  # publikclip_repo: '%USERPROFILE%\publikclip-addon'   # macOS or Linux: ~/publikclip-addon
+
+accounts:
+  - id: ig_main
+    platform: instagram          # Instagram must be a professional (Business or Creator) account
+    handle: your_instagram_handle
+    niche: podcasts
+    created_at: 2026-11-25       # account creation date, drives the warm-up ramp
+    profile_dir: profiles/ig_main    # relative paths live under AUTOCLIP_HOME
+    active_hours: "09:00-23:00"  # local time
+    daily_cap: 3
+    min_gap_minutes: 180
+    # warmup_until: 2026-11-28
+    # proxy: http://user:pass@host:port   # optional; leave out unless you were told to use one
+    active: true
+
+  - id: yt_main
+    platform: youtube
+    handle: your_youtube_channel
+    # schedule_start: 2026-12-22   # new account: day 1 of the posting schedule (docs/INVARIANTS.md, PS1): warm-ups on
+    #                              # days 1 to 5, paid clips from day 4. Leave out for the normal pacing.
+    #                              # YouTube only: an instagram account gets no warm-ups, so days 1 to 3 stay empty
+    # paid_per_day: 2              # with schedule_start: at most 1 or 2 paid posts a day from day 6 on
+    # only_creator: Pebblo        # warm-ups only of this creator, from the creator's own channel
+    channel_id: UCxxxxxxxxxxxxxxxxxxxxxx   # required for YouTube: uploads are refused without it and abort on another channel
+    niche: podcasts
+    created_at: 2026-11-25
+    profile_dir: profiles/yt_main
+    active_hours: "09:00-23:00"
+    daily_cap: 3
+    min_gap_minutes: 180
+    active: true
+
+  # TikTok stays off until you add an active account entry and sign in by hand.
+  # - id: tt_main
+  #   platform: tiktok
+  #   handle: your_tiktok_handle
+  #   # disclosure: branded_content  # branded_content ("Branded content", default for paid clips) or your_brand ("Your brand")
+  #   niche: podcasts
+  #   created_at: 2026-12-25
+  #   active_hours: "09:00-23:00"
+  #   active: true

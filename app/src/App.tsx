@@ -1,24 +1,37 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { listen } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
 import { api } from './api'
 import { liveStage, splitStage } from './runhelp'
-import type { JobResults, JobSummary, PipelineEvent, SetupState } from './types'
+import type { JobResults, JobSummary, MarketplaceClipResult, PipelineEvent, ResearchQueueResult, SetupState, StageProgress } from './types'
 import Onboarding from './components/Onboarding'
+import Home from './components/Home'
 import Studio from './components/Studio'
 import Review from './components/Review'
-import Loop from './components/Loop'
+import Clips from './components/Clips'
+import Campaigns from './components/Campaigns'
+import Research from './components/Research'
+import type { Post } from './desk/model'
+import type { Go, Screen } from './desk/ui'
+import { useDesk, wasReadable } from './desk/useDesk'
+import { useMarket } from './desk/useMarket'
 import './styles.css'
 
-type View = 'boot' | 'onboarding' | 'studio' | 'review' | 'loop'
+type View = 'boot' | 'onboarding' | 'review' | Screen
 
 export default function App() {
   const [view, setView] = useState<View>('boot')
+  /** what a screen was opened for: a campaign's title */
+  const [find, setFind] = useState<string | null>(null)
+  /** where the review was opened from, and on which clip */
+  const [reviewFrom, setReviewFrom] = useState<{ screen: Screen; clip: number | null; clipId?: string | null }>({ screen: 'studio', clip: null, clipId: null })
+  const feed = useDesk()
+  const market = useMarket()
   const [setup, setSetup] = useState<SetupState | null>(null)
   const [jobs, setJobs] = useState<JobSummary[]>([])
   const [activeJob, setActiveJob] = useState<string | null>(null)
   const [results, setResults] = useState<JobResults | null>(null)
-  const [stages, setStages] = useState<Record<string, { fraction: number; message: string }>>({})
+  const [stages, setStages] = useState<Record<string, StageProgress>>({})
   const [running, setRunning] = useState(false)
   const [runError, setRunError] = useState<string | null>(null)
   const [failedStage, setFailedStage] = useState<string | null>(null)
@@ -33,6 +46,8 @@ export default function App() {
   const lastRun = useRef<{ source: string; llm: string; captions: string } | null>(null)
   const unlistenRef = useRef<(() => void) | null>(null)
   const activeJobRef = useRef<string | null>(null)
+  // The research suggestion whose app job is running; marked used when that job succeeds.
+  const researchJobRef = useRef<string | null>(null)
   activeJobRef.current = activeJob
   const stagesRef = useRef(stages)
   stagesRef.current = stages
@@ -43,17 +58,27 @@ export default function App() {
     api.listJobs().then(setJobs).catch(() => setJobs([]))
   }, [])
 
+  const go = useCallback<Go>((to, what) => {
+    setFind(what ?? null)
+    setView(to)
+  }, [])
+
   useEffect(() => {
-    api.setupState().then((s) => {
-      setSetup(s)
-      setView(s.onboarded ? 'studio' : 'onboarding')
-    })
+    // BR1: Home opens first where the bot was read at least once
+    const first: Screen = wasReadable() ? 'home' : 'studio'
+    api
+      .setupState()
+      .then((s) => {
+        setSetup(s)
+        setView(s.onboarded ? first : 'onboarding')
+      })
+      .catch(() => setView(first))
     refreshJobs()
   }, [refreshJobs])
 
   // Instagram loop: opportunistic sync on launch + hourly while open
   // (decision #12 — no background process, the app's own uptime is the
-  // schedule). Fire-and-forget; the Loop screen re-reads on entry.
+  // schedule). Fire-and-forget; the Clips screen re-reads on entry.
   useEffect(() => {
     const kick = () => {
       api
@@ -79,13 +104,27 @@ export default function App() {
         setResults(null)
         refreshJobs()
       } else if (payload.event === 'progress' && payload.stage) {
-        setStages((prev) => ({
-          ...prev,
-          [payload.stage!]: {
-            fraction: payload.fraction ?? -1,
-            message: payload.message ?? ''
+        setStages((prev) => {
+          const prior = prev[payload.stage!]
+          return {
+            ...prev,
+            [payload.stage!]: {
+              ...prior,
+              fraction: payload.fraction ?? -1,
+              message: payload.message ?? prior?.message ?? '',
+              ...(payload.status !== undefined ? { status: String(payload.status) } : {}),
+              ...(payload.step !== undefined ? { step: String(payload.step) } : {}),
+              ...(payload.reason !== undefined ? { reason: String(payload.reason) } : {}),
+              ...(payload.top_up_url !== undefined
+                ? { top_up_url: typeof payload.top_up_url === 'string' ? payload.top_up_url : null }
+                : {}),
+              ...(typeof payload.has_brief === 'boolean' ? { has_brief: payload.has_brief } : {}),
+              ...(typeof payload.ref_count === 'number' ? { ref_count: payload.ref_count } : {}),
+              ...(typeof payload.summary === 'string' ? { summary: payload.summary } : {}),
+              ...(typeof payload.http_status === 'number' ? { http_status: payload.http_status } : {})
+            }
           }
-        }))
+        })
         // After INGEST the video's length is known: the time estimate uses it.
         if (payload.stage !== 'ingest' && videoSecRef.current == null && activeJobRef.current) {
           videoSecRef.current = 0
@@ -97,9 +136,15 @@ export default function App() {
       } else if (payload.event === 'result') {
         setRunning(false)
         refreshJobs()
+        const researchId = researchJobRef.current
+        researchJobRef.current = null
+        if (payload.ok && researchId) {
+          api.researchMarkUsed(researchId).catch(() => undefined)
+        }
         if (payload.ok && activeJobRef.current) {
           api.jobResults(activeJobRef.current).then((r) => {
             setResults(r)
+            setReviewFrom({ screen: 'studio', clip: null })
             setView('review')
           })
         } else if (!payload.ok) {
@@ -182,13 +227,67 @@ export default function App() {
     [resume, startRun]
   )
 
-  const openJob = useCallback(async (jobId: string) => {
-    const r = await api.jobResults(jobId)
-    setActiveJob(jobId)
-    setResults(r)
-    setReviewClip(0)
-    if (r.render?.outputs?.length) setView('review')
-  }, [])
+  // Queue a research suggestion. In app mode the shell starts the clip job on
+  // its source video; in loop mode nothing starts here.
+  const queueResearch = useCallback(
+    async (id: string): Promise<ResearchQueueResult> => {
+      beginRun(null)
+      try {
+        const r = await api.researchQueue(id)
+        if (r.ok && r.mode === 'app') {
+          researchJobRef.current = id
+        } else {
+          setRunning(false)
+        }
+        return r
+      } catch (err) {
+        setRunning(false)
+        failStart(err)
+        throw err
+      }
+    },
+    [beginRun, failStart]
+  )
+
+  const clipCampaign = useCallback(
+    async (campaignId: string, captions?: string): Promise<MarketplaceClipResult> => {
+      beginRun(null)
+      try {
+        const r = await api.marketplaceClipCampaign(campaignId, undefined, captions)
+        if (r.ok) {
+          setView('studio')
+        } else {
+          setRunning(false)
+        }
+        return r
+      } catch (err) {
+        setRunning(false)
+        failStart(err)
+        throw err
+      }
+    },
+    [beginRun, failStart]
+  )
+
+  const openJob = useCallback(
+    async (jobId: string, screen: Screen = 'studio', clip: number | null = null, clipId: string | null = null) => {
+      const r = await api.jobResults(jobId)
+      setActiveJob(jobId)
+      setResults(r)
+      setReviewClip(0)
+      if (r.render?.outputs?.length) {
+        setReviewFrom({ screen, clip, clipId })
+        setView('review')
+      }
+    },
+    []
+  )
+
+  const canEdit = (p: Pick<Post, 'job'> & { editable?: boolean | null }) =>
+    p.editable !== false && jobs.some((j) => j.id === p.job?.id && j.rendered)
+  const editFrom = (screen: Screen) => (p: Pick<Post, 'job'> & { clipId?: string | null }) => {
+    if (p.job) openJob(p.job.id, screen, p.job.clip, p.clipId ?? null).catch(failStart)
+  }
 
   const quitDialog = askQuit && (
     <div className="modal-scrim quit-scrim" role="dialog" aria-modal="true">
@@ -220,27 +319,48 @@ export default function App() {
           setSetup({ ...setup, onboarded: true })
           setView('studio')
         }}
+        onStartVideo={(source, llm) => {
+          api.markOnboarded()
+          setSetup({ ...setup, onboarded: true })
+          setView('studio')
+          void startRun(source, llm, 'classic')
+        }}
       />
     )
   }
 
-  if (view === 'loop') {
-    return <Loop onBack={() => setView('studio')} />
+  const withQuit = (screen: ReactNode) => (
+    <>
+      {screen}
+      {quitDialog}
+    </>
+  )
+  if (view === 'home') return withQuit(<Home feed={feed} go={go} canEdit={canEdit} onEdit={editFrom('home')} />)
+  if (view === 'clips') {
+    return withQuit(<Clips feed={feed} market={market} go={go} campaign={find} canEdit={canEdit} onEdit={editFrom('clips')} />)
   }
+  if (view === 'campaigns') {
+    return withQuit(<Campaigns feed={feed} market={market} go={go} find={find} onClipCampaign={clipCampaign} />)
+  }
+  if (view === 'research') return withQuit(<Research feed={feed} market={market} go={go} onQueue={queueResearch} />)
 
   if (view === 'review' && results) {
     return (
       <>
         <Review
           results={results}
+          clip={reviewFrom.clip}
+          clipId={reviewFrom.clipId ?? null}
           initialSelected={reviewClip}
+          backTo={reviewFrom.screen}
           onBack={() => {
-            setView('studio')
+            setView(reviewFrom.screen)
             refreshJobs()
           }}
           onRestyle={(captions, camera, selected) => {
             setRestyle({ captions, clip: selected })
             setReviewClip(selected)
+            setReviewFrom({ screen: reviewFrom.screen, clip: null, clipId: null })
             resume(results.job_id, undefined, captions, camera)
             setView('studio')
           }}
@@ -264,8 +384,9 @@ export default function App() {
         captionsInUse={restyle?.captions ?? null}
         onRun={startRun}
         onRetry={retry}
-        onOpenLoop={() => setView('loop')}
-        onOpenJob={openJob}
+        go={go}
+        showHome={feed.readable || feed.errorCode === 'no_accounts'}
+        onOpenJob={(id) => openJob(id)}
         onResume={(id, llm) => resume(id, llm)}
       />
       {quitDialog}

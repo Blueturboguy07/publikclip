@@ -1,20 +1,29 @@
 import { useEffect, useState } from 'react'
 import { open } from '@tauri-apps/plugin-dialog'
-import { listen } from '@tauri-apps/api/event'
-import { api } from '../api'
+import {
+  audioAddOnline,
+  audioBootstrap,
+  audioImport,
+  audioKeys,
+  audioList,
+  audioRemove,
+  audioSaveKey,
+  audioSearchOnline,
+  isTauriRuntime,
+  mediaUrl
+} from '../editor/bridge'
 import type { AudioKeysStatus, LibraryItem, OnlineAudioResult } from '../types'
 
 /**
- * Music & SFX library — a side panel over the clip editor with two tabs:
- * "Library" (local files, search/filter, drag onto the audio track) and
- * "Online" (CC-licensed Freesound/Jamendo search, "add to library").
- * Never places anything on the track itself — that's drag-and-drop (Library)
- * or a separate "suggest audio" pass in ClipEditor.
+ * Music & SFX library panel for the Sound tab of the clip editor.
+ * Two tabs: "Library" (local files, search/filter, click "Add" or drag onto
+ * the audio track) and "Online" (CC-licensed Freesound/Jamendo search).
  */
 
 interface Props {
   onClose: () => void
   onLibraryChanged: () => void
+  onAddToClip?: (item: LibraryItem) => void
 }
 
 type Tab = 'library' | 'online'
@@ -32,336 +41,412 @@ function licenceClass(licence: string | null): string {
   return ''
 }
 
-export default function AudioPanel({ onClose, onLibraryChanged }: Props) {
+export default function AudioPanel({ onClose, onLibraryChanged, onAddToClip }: Props) {
   const [tab, setTab] = useState<Tab>('library')
   const [playingKey, setPlayingKey] = useState<string | null>(null)
 
-  // ---- Library tab --------------------------------------------------------
   const [items, setItems] = useState<LibraryItem[]>([])
   const [kindFilter, setKindFilter] = useState<'' | 'music' | 'sfx'>('')
   const [query, setQuery] = useState('')
   const [importing, setImporting] = useState(false)
-  const [libraryEmpty, setLibraryEmpty] = useState<boolean | null>(null) // unfiltered — for the starter-pack prompt
+  const [libraryEmpty, setLibraryEmpty] = useState<boolean | null>(null)
   const [bootstrapping, setBootstrapping] = useState(false)
   const [bootstrapMsg, setBootstrapMsg] = useState('')
 
   function reloadLibrary() {
-    api.audioList(kindFilter || undefined, query || undefined).then((r) => setItems(r.items))
-    api.audioList().then((r) => setLibraryEmpty(r.items.length === 0))
+    void audioList(kindFilter || undefined, query || undefined).then((r) => setItems(r.items))
+    void audioList().then((r) => setLibraryEmpty(r.items.length === 0))
   }
-  useEffect(reloadLibrary, [kindFilter, query])
 
   useEffect(() => {
-    let un: (() => void) | null = null
-    listen<{ event: string; stage?: string; fraction?: number; message?: string; ok?: boolean; error?: string }>(
-      'pipeline-event',
-      ({ payload }) => {
-        if (payload.stage !== 'bootstrap') return
-        if (payload.event === 'progress') setBootstrapMsg(payload.message ?? '')
-        if (payload.event === 'result') {
-          setBootstrapping(false)
-          setBootstrapMsg(payload.ok ? 'done ✓' : (payload.error ?? 'failed'))
-          reloadLibrary()
-          onLibraryChanged()
-        }
-      }
-    ).then((u) => (un = u))
-    return () => un?.()
-  }, [])
+    reloadLibrary()
+  }, [kindFilter, query])
+
+  async function doImport(kind: 'music' | 'sfx') {
+    if (!isTauriRuntime()) {
+      setStatusMsg('Use desktop app to import local files from disk.')
+      return
+    }
+    const chosen = await open({
+      multiple: true,
+      filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'flac', 'ogg', 'm4a', 'aac'] }]
+    })
+    if (!chosen) return
+    const paths = Array.isArray(chosen) ? chosen : [chosen]
+    setImporting(true)
+    setStatusMsg('')
+    const res = await audioImport(paths, kind)
+    setImporting(false)
+    if (res.ok) {
+      const added = res.items.length
+      setStatusMsg(`Imported ${added} ${kind} file${added === 1 ? '' : 's'}`)
+      reloadLibrary()
+      onLibraryChanged()
+    } else {
+      setStatusMsg(res.error ?? 'Import failed')
+    }
+  }
 
   async function doBootstrap() {
     setBootstrapping(true)
-    setBootstrapMsg('starting…')
-    await api.runAudioBootstrap()
-  }
-
-  async function doImportFiles() {
-    const picked = await open({ multiple: true, directory: false })
-    if (!picked) return
-    setImporting(true)
+    setBootstrapMsg('Starting download...')
     try {
-      await api.audioImport(Array.isArray(picked) ? picked : [picked], 'auto')
-      reloadLibrary()
-      onLibraryChanged()
-    } finally {
-      setImporting(false)
+      const un = await audioBootstrap((msg, done) => {
+        setBootstrapMsg(msg)
+        if (done) {
+          un()
+          setBootstrapping(false)
+          reloadLibrary()
+          onLibraryChanged()
+        }
+      })
+    } catch (e) {
+      setBootstrapMsg(String(e))
+      setBootstrapping(false)
     }
   }
 
-  async function doImportFolder() {
-    const picked = await open({ multiple: false, directory: true })
-    if (!picked) return
-    setImporting(true)
-    try {
-      await api.audioImport([picked as string], 'auto')
-      reloadLibrary()
-      onLibraryChanged()
-    } finally {
-      setImporting(false)
-    }
+  async function doRemove(id: string) {
+    await audioRemove(id)
+    reloadLibrary()
+    onLibraryChanged()
   }
 
-  function removeItem(id: string) {
-    api.audioRemove(id).then(() => {
-      reloadLibrary()
-      onLibraryChanged()
-    })
-  }
-
-  // ---- Online tab -----------------------------------------------------------
-  const [source, setSource] = useState<'all' | 'freesound' | 'jamendo'>('all')
-  const [onlineKind, setOnlineKind] = useState<'music' | 'sfx'>('music')
+  const [onlineKind, setOnlineKind] = useState<'music' | 'sfx'>('sfx')
   const [onlineQuery, setOnlineQuery] = useState('')
-  const [allowAttribution, setAllowAttribution] = useState(false)
+  const [cc0Only, setCc0Only] = useState(false)
   const [results, setResults] = useState<OnlineAudioResult[]>([])
   const [searching, setSearching] = useState(false)
-  const [searchError, setSearchError] = useState<string | null>(null)
-  const [fetchingKey, setFetchingKey] = useState<string | null>(null)
+  const [addingId, setAddingId] = useState<string | null>(null)
+  const [statusMsg, setStatusMsg] = useState('')
   const [keys, setKeys] = useState<AudioKeysStatus | null>(null)
-  const [freesoundKeyInput, setFreesoundKeyInput] = useState('')
-  const [jamendoKeyInput, setJamendoKeyInput] = useState('')
+  const [showKeys, setShowKeys] = useState(false)
+  const [fsKey, setFsKey] = useState('')
+  const [jmKey, setJmKey] = useState('')
 
   useEffect(() => {
-    api.audioKeysStatus().then(setKeys)
-  }, [])
+    if (tab === 'online') void audioKeys().then(setKeys)
+  }, [tab])
 
   async function doSearch() {
     if (!onlineQuery.trim()) return
     setSearching(true)
-    setSearchError(null)
-    try {
-      const res = await api.audioSearch(onlineQuery, source, onlineKind, undefined, allowAttribution)
-      if (res.ok) setResults(res.results)
-      else {
-        setResults([])
-        setSearchError(res.error ?? 'search failed')
-      }
-    } catch (e) {
-      setResults([])
-      setSearchError(String(e))
-    } finally {
-      setSearching(false)
-    }
-  }
-
-  async function addToLibrary(r: OnlineAudioResult) {
-    const key = `${r.source}:${r.source_id}`
-    setFetchingKey(key)
-    try {
-      const res = await api.audioFetch(r.source, r.source_id)
-      if (res.ok) {
-        reloadLibrary()
-        onLibraryChanged()
-      } else setSearchError(res.error ?? 'fetch failed')
-    } finally {
-      setFetchingKey(null)
-    }
-  }
-
-  async function saveKey(which: 'freesound' | 'jamendo') {
-    if (which === 'freesound') {
-      await api.saveFreesoundKey(freesoundKeyInput)
-      setFreesoundKeyInput('')
+    setStatusMsg('')
+    const res = await audioSearchOnline(onlineQuery.trim(), onlineKind, cc0Only)
+    setSearching(false)
+    if (res.ok) {
+      setResults(res.results)
+      if (!res.results.length) setStatusMsg('No results found')
     } else {
-      await api.saveJamendoKey(jamendoKeyInput)
-      setJamendoKeyInput('')
+      setStatusMsg(res.error ?? 'Search failed')
     }
-    api.audioKeysStatus().then(setKeys)
   }
 
-  const signupUrl = source === 'jamendo' ? 'https://devportal.jamendo.com/' : 'https://freesound.org/apiv2/apply/'
-  const missingKey =
-    keys !== null &&
-    ((source === 'freesound' && !keys.has_freesound_key) ||
-      (source === 'jamendo' && !keys.has_jamendo_key) ||
-      (source === 'all' && !keys.has_freesound_key && !keys.has_jamendo_key))
+  async function doAddOnline(item: OnlineAudioResult) {
+    const key = `${item.source}:${item.source_id}`
+    setAddingId(key)
+    setStatusMsg('')
+    const res = await audioAddOnline(item)
+    setAddingId(null)
+    if (res.ok) {
+      setStatusMsg(`Added "${item.name}" to library`)
+      reloadLibrary()
+      onLibraryChanged()
+    } else {
+      setStatusMsg(res.error ?? 'Download failed')
+    }
+  }
+
+  async function saveKeys() {
+    if (fsKey.trim()) await audioSaveKey('freesound', fsKey.trim())
+    if (jmKey.trim()) await audioSaveKey('jamendo', jmKey.trim())
+    setFsKey('')
+    setJmKey('')
+    setKeys(await audioKeys())
+    setShowKeys(false)
+  }
+
+  const [audioEl] = useState(() => new Audio())
+  useEffect(() => () => {
+    audioEl.pause()
+  }, [audioEl])
+
+  function togglePreview(key: string, src: string) {
+    if (playingKey === key) {
+      audioEl.pause()
+      setPlayingKey(null)
+      return
+    }
+    if (!src) {
+      setStatusMsg('No audio preview URL for this sample.')
+      return
+    }
+    audioEl.src = src
+    audioEl.onended = () => setPlayingKey(null)
+    void audioEl.play().catch(() => setPlayingKey(null))
+    setPlayingKey(key)
+  }
+
+  const needKey =
+    keys &&
+    ((onlineKind === 'sfx' && !keys.has_freesound_key) ||
+      (onlineKind === 'music' && !keys.has_jamendo_key))
 
   return (
-    <div className="lib-panel" onClick={(e) => e.stopPropagation()}>
-      <div className="lib-head">
-        <span className="lib-title">MUSIC &amp; SFX</span>
-        <button className="btn-ghost" onClick={onClose}>close ✕</button>
-      </div>
-      <div className="lib-tabs">
-        <button className={`lib-tab ${tab === 'library' ? 'lib-tab-on' : ''}`} onClick={() => setTab('library')}>
-          LIBRARY
+    <aside className="lib-panel" aria-label="Audio library">
+      <header className="lib-head">
+        <div className="lib-tabs">
+          <button
+            type="button"
+            className={`lib-tab ${tab === 'library' ? 'lib-tab-on' : ''}`}
+            onClick={() => setTab('library')}
+          >
+            LIBRARY ({items.length})
+          </button>
+          <button
+            type="button"
+            className={`lib-tab ${tab === 'online' ? 'lib-tab-on' : ''}`}
+            onClick={() => setTab('online')}
+          >
+            ONLINE
+          </button>
+        </div>
+        <button type="button" className="btn-ghost" onClick={onClose}>
+          CLOSE
         </button>
-        <button className={`lib-tab ${tab === 'online' ? 'lib-tab-on' : ''}`} onClick={() => setTab('online')}>
-          ONLINE (CC)
-        </button>
-      </div>
-      <div className="lib-body">
-        {tab === 'library' && (
-          <>
-            <div className="lib-row">
-              <input
-                type="search"
-                placeholder="search tags / name…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
+      </header>
+
+      {tab === 'library' ? (
+        <div className="lib-body">
+          <div className="lib-controls">
+            <input
+              className="lib-search"
+              placeholder="Filter library..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <div className="lib-kind-row">
+              {(['', 'music', 'sfx'] as const).map((k) => (
+                <button
+                  type="button"
+                  key={k || 'all'}
+                  className={`opt ${kindFilter === k ? 'opt-on' : ''}`}
+                  onClick={() => setKindFilter(k)}
+                >
+                  {k || 'all'}
+                </button>
+              ))}
             </div>
-            <div className="lib-row">
-              <button className={`opt ${kindFilter === '' ? 'opt-on' : ''}`} onClick={() => setKindFilter('')}>all</button>
-              <button className={`opt ${kindFilter === 'music' ? 'opt-on' : ''}`} onClick={() => setKindFilter('music')}>music</button>
-              <button className={`opt ${kindFilter === 'sfx' ? 'opt-on' : ''}`} onClick={() => setKindFilter('sfx')}>sfx</button>
-            </div>
-            <div className="lib-row">
-              <button className="btn-secondary" onClick={doImportFiles} disabled={importing}>
-                {importing ? 'importing…' : '＋ files'}
+            <div className="lib-import-row">
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={importing}
+                onClick={() => void doImport('music')}
+              >
+                + IMPORT MUSIC
               </button>
-              <button className="btn-secondary" onClick={doImportFolder} disabled={importing}>
-                ＋ folder
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={importing}
+                onClick={() => void doImport('sfx')}
+              >
+                + IMPORT SFX
               </button>
             </div>
-            {libraryEmpty === true && (
-              <div className="lib-key-notice">
-                <span>Your library is empty — get a curated CC0 starter pack (music + sfx) to try suggestions right away.</span>
-                <button className="btn-secondary" onClick={doBootstrap} disabled={bootstrapping}>
-                  {bootstrapping ? bootstrapMsg || 'fetching…' : '★ get starter pack'}
+          </div>
+
+          {statusMsg && <div className="lib-status">{statusMsg}</div>}
+
+          {libraryEmpty ? (
+            <div className="lib-empty">
+              <p>Your library is empty.</p>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={bootstrapping}
+                onClick={() => void doBootstrap()}
+              >
+                {bootstrapping ? 'DOWNLOADING...' : 'GET STARTER PACK'}
+              </button>
+              {bootstrapMsg && <div className="lib-status">{bootstrapMsg}</div>}
+            </div>
+          ) : (
+            <ul className="lib-list">
+              {items.map((item) => {
+                const key = `lib:${item.id}`
+                return (
+                  <li
+                    key={item.id}
+                    className={`lib-item lib-item-${item.kind}`}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('application/x-publikclip-audio', JSON.stringify(item))
+                      e.dataTransfer.effectAllowed = 'copy'
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="lib-play"
+                      onClick={() => togglePreview(key, mediaUrl(item.path))}
+                      title="Preview"
+                    >
+                      {playingKey === key ? '||' : '>'}
+                    </button>
+                    <div className="lib-meta">
+                      <div className="lib-name">{item.name}</div>
+                      <div className="lib-sub">
+                        <span className={`lib-badge lib-badge-${item.kind}`}>{item.kind}</span>
+                        <span>{fmtDur(item.duration)}</span>
+                        {item.bpm ? <span>{Math.round(item.bpm)} bpm</span> : null}
+                        {item.licence && (
+                          <span className={`lib-licence ${licenceClass(item.licence)}`}>
+                            {item.licence}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {onAddToClip && (
+                      <button
+                        type="button"
+                        className="ed-btn ed-btn-sm"
+                        onClick={() => onAddToClip(item)}
+                      >
+                        Add
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="lib-del"
+                      onClick={() => void doRemove(item.id)}
+                      title="Remove from library"
+                    >
+                      x
+                    </button>
+                  </li>
+                )
+              })}
+              {!items.length && <li className="lib-none">No matches</li>}
+            </ul>
+          )}
+        </div>
+      ) : (
+        <div className="lib-body">
+          <div className="lib-controls">
+            <div className="lib-kind-row">
+              <button
+                type="button"
+                className={`opt ${onlineKind === 'sfx' ? 'opt-on' : ''}`}
+                onClick={() => setOnlineKind('sfx')}
+              >
+                SFX (Freesound)
+              </button>
+              <button
+                type="button"
+                className={`opt ${onlineKind === 'music' ? 'opt-on' : ''}`}
+                onClick={() => setOnlineKind('music')}
+              >
+                MUSIC (Jamendo)
+              </button>
+              <button
+                type="button"
+                className="btn-ghost lib-keys-btn"
+                onClick={() => setShowKeys((s) => !s)}
+              >
+                KEYS
+              </button>
+            </div>
+
+            {showKeys || needKey ? (
+              <div className="lib-keys">
+                <p className="lib-keys-note">
+                  {onlineKind === 'sfx' ? 'Freesound' : 'Jamendo'} needs a free API key.
+                </p>
+                <input
+                  className="lib-search"
+                  placeholder={keys?.has_freesound_key ? 'Freesound key (saved)' : 'Freesound API key'}
+                  value={fsKey}
+                  onChange={(e) => setFsKey(e.target.value)}
+                />
+                <input
+                  className="lib-search"
+                  placeholder={keys?.has_jamendo_key ? 'Jamendo client_id (saved)' : 'Jamendo client_id'}
+                  value={jmKey}
+                  onChange={(e) => setJmKey(e.target.value)}
+                />
+                <button type="button" className="btn-primary" onClick={() => void saveKeys()}>
+                  SAVE KEYS
                 </button>
               </div>
-            )}
-            {libraryEmpty === false && items.length === 0 && (
-              <p className="lib-empty">no items match this filter</p>
-            )}
-            {items.map((it) => {
-              const key = `lib:${it.id}`
-              return (
-                <div
-                  key={it.id}
-                  className="lib-item"
-                  draggable
-                  title="drag onto the audio track"
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData('application/x-publikclip-audio', JSON.stringify(it))
-                    e.dataTransfer.effectAllowed = 'copy'
-                  }}
-                >
-                  <button
-                    className={`lib-play ${playingKey === key ? 'lib-play-on' : ''}`}
-                    onClick={() => setPlayingKey(playingKey === key ? null : key)}
-                  >
-                    {playingKey === key ? '❚❚' : '▶'}
-                  </button>
-                  {playingKey === key && (
-                    <audio
-                      autoPlay
-                      src={api.fileUrl(it.path)}
-                      onEnded={() => setPlayingKey(null)}
-                      style={{ display: 'none' }}
-                    />
-                  )}
-                  <div className="lib-item-body">
-                    <span className="lib-item-name">{it.name}</span>
-                    <span className="lib-item-meta">
-                      {it.kind} · {fmtDur(it.duration)}{it.bpm ? ` · ${Math.round(it.bpm)}bpm` : ''}
-                    </span>
-                    {it.tags.length > 0 && <span className="lib-item-tags">{it.tags.slice(0, 4).join(', ')}</span>}
-                  </div>
-                  {it.licence && <span className={`lib-licence ${licenceClass(it.licence)}`}>{it.licence}</span>}
-                  <button className="lib-remove" onClick={() => removeItem(it.id)} title="remove from library">✕</button>
-                </div>
-              )
-            })}
-          </>
-        )}
+            ) : null}
 
-        {tab === 'online' && (
-          <>
-            <div className="lib-row">
-              <button className={`opt ${source === 'all' ? 'opt-on' : ''}`} onClick={() => setSource('all')}>all sources</button>
-              <button className={`opt ${source === 'freesound' ? 'opt-on' : ''}`} onClick={() => setSource('freesound')}>freesound</button>
-              <button className={`opt ${source === 'jamendo' ? 'opt-on' : ''}`} onClick={() => setSource('jamendo')}>jamendo</button>
-            </div>
-            <div className="lib-row">
-              <button className={`opt ${onlineKind === 'music' ? 'opt-on' : ''}`} onClick={() => setOnlineKind('music')}>music</button>
-              <button className={`opt ${onlineKind === 'sfx' ? 'opt-on' : ''}`} onClick={() => setOnlineKind('sfx')}>sfx</button>
-            </div>
-            <div className="lib-row">
+            <div className="lib-search-row">
               <input
-                type="text"
-                placeholder="search e.g. lo-fi hip hop, whoosh…"
+                className="lib-search"
+                placeholder={onlineKind === 'sfx' ? 'whoosh, riser, pop...' : 'lofi, tension, upbeat...'}
                 value={onlineQuery}
                 onChange={(e) => setOnlineQuery(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && doSearch()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void doSearch()
+                }}
               />
-              <button className="btn-secondary" onClick={doSearch} disabled={searching || !onlineQuery.trim()}>
-                {searching ? '…' : 'search'}
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={searching || !onlineQuery.trim()}
+                onClick={() => void doSearch()}
+              >
+                {searching ? '...' : 'SEARCH'}
               </button>
             </div>
-            <label className="lib-toggle">
+
+            <label className="lib-cc0">
               <input
                 type="checkbox"
-                checked={allowAttribution}
-                onChange={(e) => setAllowAttribution(e.target.checked)}
+                checked={cc0Only}
+                onChange={(e) => setCc0Only(e.target.checked)}
               />
-              allow attribution (CC-BY) — attribution recorded to credits.txt
+              CC0 only
             </label>
+          </div>
 
-            {missingKey && (
-              <div className="lib-key-notice">
-                <span>
-                  {source === 'jamendo' ? 'Jamendo' : 'Freesound'} needs a free API key —{' '}
-                  <a href={signupUrl} target="_blank" rel="noreferrer">sign up</a>, then paste it here.
-                </span>
-                <div className="lib-row">
-                  <input
-                    type="password"
-                    placeholder={source === 'jamendo' ? 'jamendo client id' : 'freesound API key'}
-                    value={source === 'jamendo' ? jamendoKeyInput : freesoundKeyInput}
-                    onChange={(e) =>
-                      source === 'jamendo' ? setJamendoKeyInput(e.target.value) : setFreesoundKeyInput(e.target.value)
-                    }
-                  />
-                  <button
-                    className="btn-secondary"
-                    onClick={() => saveKey(source === 'jamendo' ? 'jamendo' : 'freesound')}
-                  >
-                    save
-                  </button>
-                </div>
-              </div>
-            )}
+          {statusMsg && <div className="lib-status">{statusMsg}</div>}
 
-            {searchError && <p className="editor-err">{searchError}</p>}
-            {!searching && results.length === 0 && !searchError && (
-              <p className="lib-empty">
-                search {source === 'all' ? 'Freesound + Jamendo' : source} for CC-licensed {onlineKind}
-              </p>
-            )}
+          <ul className="lib-list">
             {results.map((r) => {
               const key = `${r.source}:${r.source_id}`
               return (
-                <div key={key} className="lib-item">
+                <li key={key} className={`lib-item lib-item-${r.kind}`}>
                   <button
-                    className={`lib-play ${playingKey === key ? 'lib-play-on' : ''}`}
-                    onClick={() => setPlayingKey(playingKey === key ? null : key)}
+                    type="button"
+                    className="lib-play"
+                    onClick={() => togglePreview(key, r.download_url)}
+                    title="Preview"
                   >
-                    {playingKey === key ? '❚❚' : '▶'}
+                    {playingKey === key ? '||' : '>'}
                   </button>
-                  {playingKey === key && (
-                    <audio autoPlay src={r.download_url} onEnded={() => setPlayingKey(null)} style={{ display: 'none' }} />
-                  )}
-                  <div className="lib-item-body">
-                    <span className="lib-item-name">{r.name}</span>
-                    <span className="lib-item-meta">{r.source} · {fmtDur(r.duration)}</span>
-                    <span className="lib-item-tags">{r.attribution}</span>
+                  <div className="lib-meta">
+                    <div className="lib-name">{r.name}</div>
+                    <div className="lib-sub">
+                      <span>{fmtDur(r.duration)}</span>
+                      <span className={`lib-licence ${licenceClass(r.licence)}`}>{r.licence}</span>
+                    </div>
                   </div>
-                  <span className={`lib-licence ${licenceClass(r.licence)}`}>{r.licence}</span>
                   <button
-                    className="btn-secondary lib-add-btn"
-                    onClick={() => addToLibrary(r)}
-                    disabled={fetchingKey === key}
+                    type="button"
+                    className="btn-ghost lib-add"
+                    disabled={addingId === key}
+                    onClick={() => void doAddOnline(r)}
                   >
-                    {fetchingKey === key ? '…' : '＋ add'}
+                    {addingId === key ? '...' : '+ ADD'}
                   </button>
-                </div>
+                </li>
               )
             })}
-          </>
-        )}
-      </div>
-    </div>
+          </ul>
+        </div>
+      )}
+    </aside>
   )
 }

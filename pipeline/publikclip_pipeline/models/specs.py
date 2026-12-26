@@ -84,3 +84,23 @@ LR_ASD_BACKEND = register(
         label="speaker-tracking model",
     )
 )
+
+# Kokoro-82M (Apache-2.0 weights) exported for kokoro-onnx (MIT wrapper): the
+# autoclip profile's local commentary voice. int8 build, CPU friendly.
+KOKORO_MODEL = register(
+    ModelSpec(
+        name="kokoro",
+        filename="kokoro-v1.0.int8.onnx",
+        url="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx",
+        approx_mb=88,
+    )
+)
+
+KOKORO_VOICES = register(
+    ModelSpec(
+        name="kokoro",
+        filename="voices-v1.0.bin",
+        url="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin",
+        approx_mb=27,
+    )
+)

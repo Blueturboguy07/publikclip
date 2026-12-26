@@ -1,0 +1,209 @@
+[
+ {
+  "platform": "instagram",
+  "own": "#ad",
+  "required": [],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#ad #podcast #startup #podcastclips #interview",
+   [
+    "#ad",
+    "#podcast",
+    "#startup",
+    "#podcastclips",
+    "#interview"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ },
+ {
+  "platform": "instagram",
+  "own": "#ad",
+  "required": [
+   "#acme"
+  ],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#acme #ad #podcast #startup #podcastclips",
+   [
+    "#acme",
+    "#ad",
+    "#podcast",
+    "#startup",
+    "#podcastclips"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ },
+ {
+  "platform": "instagram",
+  "own": "#sponsored",
+  "required": [],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#sponsored #podcast #startup #podcastclips #interview",
+   [
+    "#sponsored",
+    "#podcast",
+    "#startup",
+    "#podcastclips",
+    "#interview"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ },
+ {
+  "platform": "instagram",
+  "own": "#sponsored",
+  "required": [
+   "#acme"
+  ],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#acme #sponsored #podcast #startup #podcastclips",
+   [
+    "#acme",
+    "#sponsored",
+    "#podcast",
+    "#startup",
+    "#podcastclips"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ },
+ {
+  "platform": "instagram",
+  "own": "#Advertisement",
+  "required": [],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#advertisement #podcast #startup #podcastclips #interview",
+   [
+    "#advertisement",
+    "#podcast",
+    "#startup",
+    "#podcastclips",
+    "#interview"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ },
+ {
+  "platform": "instagram",
+  "own": "#Advertisement",
+  "required": [
+   "#acme"
+  ],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#acme #advertisement #podcast #startup #podcastclips",
+   [
+    "#acme",
+    "#advertisement",
+    "#podcast",
+    "#startup",
+    "#podcastclips"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ },
+ {
+  "platform": "youtube",
+  "own": "#ad",
+  "required": [],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#ad #podcast #startup #podcastclips #interview",
+   [
+    "#ad",
+    "#podcast",
+    "#startup",
+    "#podcastclips",
+    "#interview"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ },
+ {
+  "platform": "youtube",
+  "own": "#ad",
+  "required": [
+   "#acme"
+  ],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#acme #ad #podcast #startup #podcastclips #interview",
+   [
+    "#acme",
+    "#ad",
+    "#podcast",
+    "#startup",
+    "#podcastclips",
+    "#interview"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ },
+ {
+  "platform": "youtube",
+  "own": "#sponsored",
+  "required": [],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#sponsored #podcast #startup #podcastclips #interview",
+   [
+    "#sponsored",
+    "#podcast",
+    "#startup",
+    "#podcastclips",
+    "#interview"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ },
+ {
+  "platform": "youtube",
+  "own": "#sponsored",
+  "required": [
+   "#acme"
+  ],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#acme #sponsored #podcast #startup #podcastclips #interview",
+   [
+    "#acme",
+    "#sponsored",
+    "#podcast",
+    "#startup",
+    "#podcastclips",
+    "#interview"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ },
+ {
+  "platform": "youtube",
+  "own": "#Advertisement",
+  "required": [],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#advertisement #podcast #startup #podcastclips #interview",
+   [
+    "#advertisement",
+    "#podcast",
+    "#startup",
+    "#podcastclips",
+    "#interview"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ },
+ {
+  "platform": "youtube",
+  "own": "#Advertisement",
+  "required": [
+   "#acme"
+  ],
+  "expected": [
+   "Two enemies and one bullet left.\n\n#acme #advertisement #podcast #startup #podcastclips #interview",
+   [
+    "#acme",
+    "#advertisement",
+    "#podcast",
+    "#startup",
+    "#podcastclips",
+    "#interview"
+   ],
+   "Two enemies and one bullet left"
+  ]
+ }
+]

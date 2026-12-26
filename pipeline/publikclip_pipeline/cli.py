@@ -11,11 +11,11 @@ import argparse
 import json
 import sys
 
-from . import config
+from . import _compat, config
 from .jobs import queue
 
 
-def _stages() -> list[queue.Stage]:
+def _stages(profile: str = "default") -> list[queue.Stage]:
     # Grows per milestone: ingest → asr → diarize → events → candidates →
     # score → camera → render. Stage imports are deferred so `publikclip
     # jobs` doesn't pay the torch import tax.
@@ -26,11 +26,13 @@ def _stages() -> list[queue.Stage]:
     from .events.stage import EventsStage
     from .ingest.stage import IngestStage
     from .render.stage import RenderStage
+    from .research.stage import ResearchStage
     from .scoring.stage import ScoreStage
 
-    return [
+    stages: list[queue.Stage] = [
         IngestStage(),
         AsrStage(),
+        ResearchStage(),
         DiarizeStage(),
         EventsStage(),
         CandidatesStage(),
@@ -38,14 +40,21 @@ def _stages() -> list[queue.Stage]:
         CameraStage(),
         RenderStage(),
     ]
+    if profile == "autoclip":
+        # Plans which clips to make and how (hook rules, buckets, originality
+        # layer, pre-publish score) between scoring and camera direction.
+        from .autoclip_profile.stage import AutoclipStage
+
+        stages.insert(stages.index(next(s for s in stages if s.name == "camera")), AutoclipStage())
+    return stages
 
 
 def _progress_printer(jsonl: bool):
-    def emit(stage: str, fraction: float, message: str) -> None:
+    def emit(stage: str, fraction: float, message: str, **extra) -> None:
         if jsonl:
             print(
                 json.dumps(
-                    {"event": "progress", "stage": stage, "fraction": fraction, "message": message}
+                    {"event": "progress", "stage": stage, "fraction": fraction, "message": message, **extra}
                 ),
                 flush=True,
             )
@@ -218,6 +227,80 @@ def _net_ready(args: argparse.Namespace) -> bool:
     return True, None
 
 
+def _profile_args_given(args: argparse.Namespace) -> bool:
+    return any(
+        getattr(args, name, None) not in (None, False)
+        for name in (
+            "profile", "autoclip_config", "length_bucket", "max_length", "rotation_offset", "vo", "vo_engine",
+            "moment_hints",
+        )
+    )
+
+
+def _apply_profile(settings: config.Settings, args: argparse.Namespace) -> None:
+    """`--profile autoclip` and its options. Without them nothing changes."""
+    from pathlib import Path
+
+    if getattr(args, "profile", None):
+        settings.profile = args.profile
+    if settings.profile != "autoclip":
+        return
+    from .autoclip_profile.options import AutoclipOptions
+
+    opts = dict(settings.autoclip)
+    if args.autoclip_config:
+        opts.update(json.loads(Path(args.autoclip_config).read_text(encoding="utf-8")))
+    if args.length_bucket:
+        opts["length_bucket"] = args.length_bucket
+    if args.max_length is not None:
+        opts["max_length_s"] = args.max_length
+    if args.rotation_offset is not None:
+        opts["rotation_offset"] = args.rotation_offset
+    if args.vo:
+        opts["vo"] = True
+    if args.vo_engine:
+        opts["vo_engine"] = args.vo_engine
+    if args.captions:
+        opts["caption_pinned"] = True
+    settings.autoclip = AutoclipOptions.from_json(opts).to_json()
+
+
+def _load_moment_hints(path: str) -> tuple[list[dict], list[str]]:
+    """Read a --moment-hints file: either {"moment_hints": [...], "reference_hooks": [...], ...}
+    or a bare list of hint dicts. Raises ValueError on anything else."""
+    from pathlib import Path
+
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot read moment hints file {path}: {exc}") from exc
+    if isinstance(data, list):
+        return [h for h in data if isinstance(h, dict)], []
+    if isinstance(data, dict):
+        hints = data.get("moment_hints") or []
+        hooks = data.get("reference_hooks") or []
+        if not isinstance(hints, list) or not isinstance(hooks, list):
+            raise ValueError("moment hints file: moment_hints and reference_hooks must be lists")
+        return [h for h in hints if isinstance(h, dict)], [str(x) for x in hooks if isinstance(x, str)]
+    raise ValueError("moment hints file must hold an object or a list")
+
+
+def _apply_moment_hints(settings: config.Settings, args: argparse.Namespace) -> None:
+    """`--moment-hints <file>`: store the hints in the job settings (so a resume keeps them);
+    reference hooks go to the autoclip options when that profile is on."""
+    path = getattr(args, "moment_hints", None)
+    if not path:
+        return
+    hints, hooks = _load_moment_hints(path)
+    settings.moment_hints = hints
+    if hooks and settings.profile == "autoclip":
+        from .autoclip_profile.options import AutoclipOptions
+
+        opts = dict(settings.autoclip)
+        opts["reference_hooks"] = hooks
+        settings.autoclip = AutoclipOptions.from_json(opts).to_json()
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     source = args.source
     source_type = "url" if source.startswith(("http://", "https://")) else "file"
@@ -228,6 +311,12 @@ def cmd_run(args: argparse.Namespace) -> int:
         settings.caption_preset = args.captions
     if args.camera:
         settings.camera.speaker_change = args.camera
+    _apply_profile(settings, args)
+    try:
+        _apply_moment_hints(settings, args)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     job = queue.create_job(source_type, source, json.dumps(settings.to_json()))
     return _execute(job, args.jsonl)
 
@@ -237,7 +326,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
     if job is None:
         print(f"No job {args.job_id}", file=sys.stderr)
         return 2
-    if args.llm or args.captions or args.camera:
+    if args.llm or args.captions or args.camera or _profile_args_given(args):
         settings = config.Settings.from_json(json.loads(job.settings_json))
         if args.llm:
             settings.llm_mode = args.llm
@@ -245,6 +334,12 @@ def cmd_resume(args: argparse.Namespace) -> int:
             settings.caption_preset = args.captions
         if args.camera:
             settings.camera.speaker_change = args.camera
+        _apply_profile(settings, args)
+        try:
+            _apply_moment_hints(settings, args)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
         new_json = json.dumps(settings.to_json())
         with queue._connect() as conn:  # noqa: SLF001 — CLI is a queue friend
             conn.execute("UPDATE jobs SET settings_json = ? WHERE id = ?", (new_json, job.id))
@@ -268,7 +363,20 @@ def _execute(job: queue.Job, jsonl: bool) -> int:
         _emit_result(jsonl, {"ok": False, "job_id": job.id, "error": message})
         return 1
     try:
-        results = queue.run_stages(job, _stages(), emit)
+        job_settings = config.Settings.from_json(json.loads(job.settings_json))
+        profile = job_settings.profile
+        if (
+            profile == "autoclip"
+            and job_settings.autoclip.get("vo")
+            and job_settings.autoclip.get("vo_engine", "kokoro") == "kokoro"
+        ):
+            # Optional voice dependency: best effort. Without it the clips ship without VO.
+            v_ok, v_err = _ensure_group_deps(
+                "voice", ".voice_deps_synced", False, emit, "Installing the local voice library (one-time setup)…"
+            )
+            if not v_ok:
+                emit("env", -1, f"voice library not installed, clips will ship without voiceover: {v_err}")
+        results = queue.run_stages(job, _stages(profile) if profile != "default" else _stages(), emit)
     except queue.StageError as err:
         _emit_result(jsonl, {"ok": False, "job_id": job.id, "error": str(err)})
         return 1
@@ -581,16 +689,34 @@ def main(argv: list[str] | None = None) -> int:
 
     p_run = sub.add_parser("run", help="process a YouTube URL or local video file")
     p_run.add_argument("source")
-    p_run.add_argument("--llm", choices=["publik", "gemini", "ollama"], default=None)
+    p_run.add_argument("--llm", choices=["publik", "gemini", "ollama", "claude", "gemini-cli"], default=None)
     p_run.add_argument("--captions", default=None, help="caption preset name")
     p_run.add_argument("--camera", choices=["cut", "pan", "locked"], default=None)
+    p_run.add_argument("--profile", choices=["default", "autoclip"], default=None,
+                       help="autoclip: hook rules, length buckets, originality layer, loop ending, pre-publish score")
+    p_run.add_argument("--autoclip-config", default=None, help="JSON file of autoclip profile options")
+    p_run.add_argument("--length-bucket", choices=["auto", "15-25", "25-45", "45-75"], default=None)
+    p_run.add_argument("--max-length", type=float, default=None, help="hard cap in seconds (autoclip)")
+    p_run.add_argument("--rotation-offset", type=int, default=None, help="clips already made, continues the style rotation")
+    p_run.add_argument("--vo", action="store_true", help="autoclip: commentary voiceover (off by default; needs the voice dependency group)")
+    p_run.add_argument("--vo-engine", choices=["kokoro", "system"], default=None)
+    p_run.add_argument("--moment-hints", default=None, help="JSON file of research moment hints (object with moment_hints and reference_hooks, or a bare list)")
     p_run.set_defaults(fn=cmd_run)
 
     p_resume = sub.add_parser("resume", help="resume a job from its checkpoints")
     p_resume.add_argument("job_id")
-    p_resume.add_argument("--llm", choices=["publik", "gemini", "ollama"], default=None)
+    p_resume.add_argument("--llm", choices=["publik", "gemini", "ollama", "claude", "gemini-cli"], default=None)
     p_resume.add_argument("--captions", default=None, help="caption preset name")
     p_resume.add_argument("--camera", choices=["cut", "pan", "locked"], default=None)
+    p_resume.add_argument("--profile", choices=["default", "autoclip"], default=None,
+                       help="autoclip: hook rules, length buckets, originality layer, loop ending, pre-publish score")
+    p_resume.add_argument("--autoclip-config", default=None, help="JSON file of autoclip profile options")
+    p_resume.add_argument("--length-bucket", choices=["auto", "15-25", "25-45", "45-75"], default=None)
+    p_resume.add_argument("--max-length", type=float, default=None, help="hard cap in seconds (autoclip)")
+    p_resume.add_argument("--rotation-offset", type=int, default=None, help="clips already made, continues the style rotation")
+    p_resume.add_argument("--vo", action="store_true", help="autoclip: commentary voiceover (off by default; needs the voice dependency group)")
+    p_resume.add_argument("--vo-engine", choices=["kokoro", "system"], default=None)
+    p_resume.add_argument("--moment-hints", default=None, help="JSON file of research moment hints (object with moment_hints and reference_hooks, or a bare list)")
     p_resume.set_defaults(fn=cmd_resume)
 
     p_jobs = sub.add_parser("jobs", help="list jobs")
@@ -673,6 +799,7 @@ def main(argv: list[str] | None = None) -> int:
     p_audio.set_defaults(fn=cmd_audio)
 
     args = parser.parse_args(argv)
+    _compat.neutralize_broken_lazy_modules()
     return args.fn(args)
 
 

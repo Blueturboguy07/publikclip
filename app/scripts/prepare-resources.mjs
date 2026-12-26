@@ -24,6 +24,7 @@ import { get as httpsGet } from "node:https";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { botFiles, privateLines } from "../../scripts/bot-files.mjs";
 
 const appDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const repoDir = path.dirname(appDir);
@@ -44,6 +45,23 @@ cpSync(path.join(repoDir, "pipeline"), path.join(res, "pipeline"), {
   recursive: true,
   filter: (src) => !src.split(path.sep).some((part) => EXCLUDES.has(part)),
 });
+
+// The posting bot: only the files listed in scripts/bot-files.mjs, and the build stops
+// when one of them names the owner. scripts/sync-bot.mjs brings a newer bot into autoclip/.
+rmSync(path.join(res, "autoclip"), { recursive: true, force: true });
+const botDir = process.env.PUBLIKCLIP_AUTOCLIP_DIR?.trim() || path.join(repoDir, "autoclip");
+if (!existsSync(path.join(botDir, "pyproject.toml"))) {
+  throw new Error(`the posting bot is missing at ${botDir}`);
+}
+const privateFound = privateLines(botDir);
+if (privateFound.length) {
+  throw new Error(`private text in the posting bot, not bundling it:\n${privateFound.join("\n")}`);
+}
+for (const file of botFiles(botDir)) {
+  const target = path.join(res, "autoclip", file);
+  mkdirSync(path.dirname(target), { recursive: true });
+  copyFileSync(path.join(botDir, file), target);
+}
 
 // uv: copy the host binary (same arch as the build machine / bundle target).
 const uvName = process.platform === "win32" ? "uv.exe" : "uv";

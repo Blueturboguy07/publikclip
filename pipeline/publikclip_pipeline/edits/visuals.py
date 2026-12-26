@@ -130,10 +130,10 @@ GEMINI_IMAGE_MODEL = llm_mod.GEMINI_IMAGE_MODEL
 
 def fetch_gemini(query: str, job_dir: Path, llm_mode: str = "publik") -> str | None:
     """Image generation through the brain the job scores with: publik API
-    (the publik-image alias) or the user's own Gemini key. Ollama jobs only
+    (the publik-image alias) or the user's own Gemini key. Ollama and Claude jobs only
     ever use a key the user pasted themselves — never publik balance."""
     try:
-        endpoint = llm_mod.resolve_endpoint("gemini" if llm_mode == "ollama" else llm_mode)
+        endpoint = llm_mod.resolve_endpoint("gemini" if llm_mode in ("ollama", "claude", "gemini-cli") else llm_mode)
     except llm_mod.LlmError:
         return None
     dest = _overlay_dir(job_dir) / f"gm_{hashlib.sha256(query.encode()).hexdigest()[:12]}.png"

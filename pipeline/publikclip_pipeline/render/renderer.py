@@ -19,6 +19,8 @@ CRF and the hardware encoder's bitrate model.
 
 from __future__ import annotations
 
+import json
+import math
 import os
 import subprocess
 from pathlib import Path
@@ -27,10 +29,94 @@ from . import ffmpeg_bin
 
 OUT_W = 1080
 OUT_H = 1920
-X264_CRF = 19
+X264_CRF = 18
 VT_BITRATE = "10M"
 
 _vt_checked: bool | None = None
+
+
+def _parse_frame_rate(raw: object) -> float | None:
+    if raw is None:
+        return None
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        val = float(raw)
+        return val if math.isfinite(val) and val > 0.0 else None
+    text = str(raw).strip()
+    if not text or text in {"0/0", "0", "N/A"}:
+        return None
+    try:
+        if "/" in text:
+            num, den = text.split("/", 1)
+            d = float(den)
+            if d == 0.0:
+                return None
+            val = float(num) / d
+        else:
+            val = float(text)
+    except ValueError:
+        return None
+    return val if math.isfinite(val) and val > 0.0 else None
+
+
+def probe_source_fps(media_path: str | Path) -> float | None:
+    """Best-effort ffprobe lookup of source video frame rate; returns None on failure."""
+    try:
+        path = Path(media_path)
+        if not path.exists():
+            return None
+        proc = subprocess.run(
+            [
+                ffmpeg_bin.ffprobe(),
+                "-v", "error",
+                "-select_streams", "v:0",
+                "-show_entries", "stream=avg_frame_rate,r_frame_rate",
+                "-print_format", "json",
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        if proc.returncode != 0:
+            return None
+        data = json.loads(proc.stdout or "{}")
+        streams = data.get("streams") or []
+        if not streams:
+            return None
+        video = streams[0]
+        avg = _parse_frame_rate(video.get("avg_frame_rate"))
+        real = _parse_frame_rate(video.get("r_frame_rate"))
+        if avg and real and abs(avg - real) > 1.0 and real > 120.0:
+            return avg
+        return avg or real
+    except Exception:
+        return None
+
+
+def resolve_output_fps(
+    source_fps: float | None,
+    traj_fps: float = 25.0,
+    *,
+    min_fps: float = 30.0,
+    max_fps: float = 60.0,
+) -> float:
+    """Choose smooth output frame rate in [min_fps, max_fps] (never choppy 25 fps).
+
+    Camera `sendcmd` timestamps stay driven by `traj_fps`; only the ffmpeg output
+    `fps=` filter uses this resolved rate.
+    """
+    _ = traj_fps
+    lo = max(1.0, float(min_fps))
+    hi = max(lo, float(max_fps))
+    raw = _parse_frame_rate(source_fps)
+    if raw is None:
+        return lo
+    # Snap standard NTSC 1000/1001 rates (29.97 -> 30.0, 59.94 -> 60.0) cleanly.
+    for std in (30.0, 60.0):
+        if abs(raw - std) <= 0.15:
+            raw = std
+            break
+    return max(lo, min(hi, raw))
 
 
 def videotoolbox_available() -> bool:
@@ -46,6 +132,20 @@ def videotoolbox_available() -> bool:
         )
         _vt_checked = proc.returncode == 0
     return _vt_checked
+
+
+def default_crop_box(src_w: int, src_h: int) -> tuple[int, int, int, int]:
+    """Centered 9:16 even-int (w, h, x, y) crop box clamped inside (src_w, src_h)."""
+    base_h = float(src_h)
+    base_w = base_h * 9.0 / 16.0
+    if base_w > src_w:
+        base_w = float(src_w)
+        base_h = base_w * 16.0 / 9.0
+    wi = max(2, min(int(base_w) - int(base_w) % 2, max(2, src_w - src_w % 2)))
+    hi = max(2, min(int(base_h) - int(base_h) % 2, max(2, src_h - src_h % 2)))
+    xi = max(0, min((src_w - wi) // 2, src_w - wi))
+    yi = max(0, min((src_h - hi) // 2, src_h - hi))
+    return (wi, hi, xi - xi % 2, yi - yi % 2)
 
 
 def crop_boxes(frames: list[list[float]], src_w: int, src_h: int) -> list[tuple[int, int, int, int]]:
@@ -111,15 +211,21 @@ def render_clip(
     src_w: int = 1920,
     src_h: int = 1080,
     timeout: float = 1800.0,
+    *,
+    source_fps: float | None = None,
+    max_fps: float = 60.0,
+    x264_crf: int | None = None,
 ) -> None:
     duration = clip_end - clip_start
     boxes = crop_boxes(trajectory["frames"], src_w, src_h)
     if not boxes:
-        boxes = [(src_h * 9 // 16 // 2 * 2, src_h - src_h % 2, 0, 0)]
-    fps = float(trajectory.get("fps", 25))
+        boxes = [default_crop_box(src_w, src_h)]
+    traj_fps = float(trajectory.get("fps", 25))
+    detected_fps = source_fps if source_fps is not None else probe_source_fps(media_path)
+    out_fps = resolve_output_fps(detected_fps, traj_fps, max_fps=max_fps)
 
     cmd_path = out_path.with_suffix(".cmd")
-    cmd_path.write_text("\n".join(sendcmd_lines(boxes, fps)) + "\n")
+    cmd_path.write_text("\n".join(sendcmd_lines(boxes, traj_fps)) + "\n")
 
     w0, h0, x0, y0 = boxes[0]
     vf_parts = [
@@ -127,6 +233,7 @@ def render_clip(
         f"crop@c=w={w0}:h={h0}:x={x0}:y={y0}",
         f"scale={OUT_W}:{OUT_H}:flags=lanczos",
         "setsar=1",
+        f"fps={out_fps:g}",
     ]
     if ass_path is not None:
         sub = f"subtitles=filename={_q(ass_path)}"
@@ -137,7 +244,11 @@ def render_clip(
     if videotoolbox_available():
         vcodec = ["-c:v", "h264_videotoolbox", "-b:v", VT_BITRATE, "-allow_sw", "1"]
     else:
-        vcodec = ["-c:v", "libx264", "-preset", "medium", "-crf", str(X264_CRF)]
+        crf = X264_CRF if x264_crf is None else int(x264_crf)
+        vcodec = [
+            "-c:v", "libx264", "-preset", "medium", "-crf", str(crf),
+            "-profile:v", "high", "-level", "4.2",
+        ]
 
     args = [
         ffmpeg_bin.ffmpeg(), "-y", "-v", "error",
@@ -175,9 +286,17 @@ def verify_output(out_path: Path, expected_duration: float) -> dict:
     has_a = any(s.get("codec_type") == "audio" for s in streams)
     duration = float(info.get("format", {}).get("duration", 0.0))
     video = next((s for s in streams if s.get("codec_type") == "video"), {})
+    width = video.get("width")
+    height = video.get("height")
     return {
-        "ok": has_v and has_a and abs(duration - expected_duration) < 1.5,
+        "ok": (
+            has_v
+            and has_a
+            and abs(duration - expected_duration) < 1.5
+            and width == OUT_W
+            and height == OUT_H
+        ),
         "duration": duration,
-        "width": video.get("width"),
-        "height": video.get("height"),
+        "width": width,
+        "height": height,
     }

@@ -1,48 +1,62 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { DragEvent } from 'react'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open as openFileDialog } from '@tauri-apps/plugin-dialog'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { api, dollars } from '../api'
+import { ai, api, dollars } from '../api'
 import { VIDEO_EXTENSIONS, pickVideo } from '../files'
 import {
-  FIRST_RUN_NOTE, PER_MINUTE_NOTE, STAGE_LABELS, STAGE_ORDER, explainStop, fmtElapsed, runTimeLine,
-  videoCostLine, runNeedsMicros, runNeedsLine, holdLine
+  explainStop,
+  FIRST_RUN_NOTE,
+  fmtElapsed,
+  holdLine,
+  liveStage,
+  PER_MINUTE_NOTE,
+  runNeedsLine,
+  runNeedsMicros,
+  runTimeLine,
+  STAGE_LABELS,
+  videoCostLine
 } from '../runhelp'
-import type { JobSummary, PublikStatus, UpdateNotice } from '../types'
+import type { AiEngine, JobSummary, PublikStatus, StageProgress, UpdateNotice } from '../types'
+import { Btn, Icon } from '../desk/ui'
+import type { Go, Screen } from '../desk/ui'
+import { isTauriRuntime } from '../editor/bridge'
+import { ENGINE_CAPTION_PRESETS, STUDIO_STAGES } from '../editor/styles'
+import '../editor/editor.css'
 import KeyModal from './KeyModal'
 import { balanceLine } from './PublikCard'
+import { PublikNotice } from './PublikNotice'
+import Steps from './Steps'
 
 const BRAINS: [string, string][] = [
-  ['publik', 'publik API'],
-  ['gemini', 'my Gemini key'],
-  ['ollama', 'ollama']
+  ['publik', 'Publik API'],
+  ['claude', 'My Claude Code'],
+  ['gemini', 'My Gemini key'],
+  ['ollama', 'Ollama']
 ]
 
-const CAPTION_PRESETS = ['classic', 'beast', 'hormozi', 'minimal', 'karaoke-pop']
+const RECENT_LIMIT = 6
 
 interface Props {
   jobs: JobSummary[]
   running: boolean
-  /** The job the working run belongs to (a resumed job keeps its old status in the list until it ends). */
   activeJob?: string | null
-  stages: Record<string, { fraction: number; message: string }>
+  stages: Record<string, StageProgress>
   error: string | null
-  /** the step that was running when the run stopped */
-  failedStage: string | null
-  /** Date.now() when the current run started */
-  startedAt: number | null
-  /** the video's length, known after INGEST */
-  videoSec: number | null
-  /** a restyle from the clip view sets the caption style the run uses */
-  captionsInUse: string | null
+  failedStage?: string | null
+  startedAt?: number | null
+  videoSec?: number | null
+  captionsInUse?: string | null
   onRun: (source: string, llm: string, captions: string) => void
-  onRetry: (llm: string) => void
-  onOpenLoop: () => void
+  onRetry?: (llm: string) => void
+  go: Go
+  /** Home is offered only where the bot can be read */
+  showHome: boolean
   onOpenJob: (id: string) => void
   onResume: (id: string, llm?: string) => void
 }
 
-/** "Dec 11, 3:15 PM" from "2026-12-11T15:15:02" (local time). */
 function shortWhen(iso?: string | null): string {
   if (!iso) return ''
   const d = new Date(iso)
@@ -50,227 +64,653 @@ function shortWhen(iso?: string | null): string {
   return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
-/** What a SESSIONS row says about its job, always visible (not only on hover). */
-function jobState(job: JobSummary, running: boolean, activeJob: string | null): string {
-  if (running && job.id === activeJob) return 'working'
-  if (job.rendered) return 'done · open'
+function jobStateLabel(job: JobSummary, running: boolean, activeJob: string | null): { text: string; kind: string } {
+  if (running && job.id === activeJob) return { text: 'Working', kind: 'saving' }
+  if (job.rendered) return { text: 'Open clips', kind: 'ready' }
   if (job.status === 'failed' && job.error) {
     const stage = explainStop(job.error).stage
-    return `stopped${stage ? ` at ${STAGE_LABELS[stage] ?? stage}` : ''} · resume`
+    return { text: `Stopped${stage ? ` (${STAGE_LABELS[stage] ?? stage})` : ''} · Resume`, kind: 'failed' }
   }
-  if (running && (job.status === 'running' || job.status === 'pending')) return 'working'
-  return 'not finished · resume'
+  if (running && (job.status === 'running' || job.status === 'pending')) return { text: 'Working', kind: 'saving' }
+  return { text: 'Resume', kind: 'saving' }
 }
 
 export default function Studio({
-  jobs, running, activeJob, stages, error, failedStage, startedAt, videoSec, captionsInUse,
-  onRun, onRetry, onOpenLoop, onOpenJob, onResume
+  jobs,
+  running,
+  activeJob = null,
+  stages,
+  error,
+  failedStage = null,
+  startedAt = null,
+  videoSec = null,
+  captionsInUse = null,
+  onRun,
+  onRetry,
+  go,
+  showHome,
+  onOpenJob,
+  onResume
 }: Props) {
   const [source, setSource] = useState('')
   const [llm, setLlm] = useState('publik')
   const [captions, setCaptions] = useState('classic')
-  // A restyle runs with the style picked in the clip view: show that one here.
-  useEffect(() => {
-    if (captionsInUse) setCaptions(captionsInUse)
-  }, [captionsInUse])
-  // The balance check before the long local work (CUT IT with publik API).
+  const [showKey, setShowKey] = useState(false)
+  const [publik, setPublik] = useState<PublikStatus | null>(null)
   const [lowBalance, setLowBalance] = useState<PublikStatus | null>(null)
   const [checking, setChecking] = useState(false)
   const [ollamaUp, setOllamaUp] = useState<boolean | null>(null)
   const [showDetail, setShowDetail] = useState(false)
   const [now, setNow] = useState(() => Date.now())
-  const errorRef = useRef<HTMLElement | null>(null)
-  const [showKey, setShowKey] = useState(false)
-  const [publik, setPublik] = useState<PublikStatus | null>(null)
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  // A newer build exists (one GET on launch; offline this stays null).
   const [update, setUpdate] = useState<UpdateNotice | null>(null)
-  useEffect(() => {
-    api
-      .checkUpdate()
-      .then((u) => setUpdate(u.update_available ? u : null))
-      .catch(() => {})
-  }, [])
+  const [showAllJobs, setShowAllJobs] = useState(false)
   const pickedBrain = useRef(false)
-  // The drag-drop listener is registered once; it reads this instead of
-  // re-subscribing (and missing a drop) every time a run starts or ends.
-  const runningRef = useRef(running)
-  runningRef.current = running
+  const [claudeInstalled, setClaudeInstalled] = useState<boolean | null>(null)
+  const [switchingPublik, setSwitchingPublik] = useState(false)
 
-  const chooseFile = useCallback(async () => {
-    try {
-      const picked = await openFileDialog({
-        multiple: false,
-        directory: false,
-        filters: [{ name: 'Video', extensions: VIDEO_EXTENSIONS }]
-      })
-      if (typeof picked === 'string') {
-        setSource(picked)
-        setNotice(null)
-      }
-    } catch (err) {
-      setNotice(`Couldn't open the file picker: ${String(err)}`)
-    }
+  const usePublik = useCallback(() => {
+    pickedBrain.current = true
+    setLlm('publik')
+    setLowBalance(null)
+    if (!isTauriRuntime()) return
+    setSwitchingPublik(true)
+    void Promise.all([
+      ai.setEngine('publik').catch(() => {}),
+      api.publikSetChoice('publik').then(setPublik).catch(() => {})
+    ]).finally(() => setSwitchingPublik(false))
   }, [])
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const errorRef = useRef<HTMLDivElement | null>(null)
 
-  // Tauri takes over file drops on the window, so the DOM never sees a
-  // `drop` with file paths — the webview's own drag-drop event is the only
-  // way to learn where the file is.
   useEffect(() => {
-    let unlisten: (() => void) | undefined
-    let disposed = false
-    getCurrentWebview()
-      .onDragDropEvent((event) => {
-        const drag = event.payload
-        if (drag.type === 'enter' || drag.type === 'over') {
-          if (!runningRef.current) setDragging(true)
-        } else if (drag.type === 'leave') {
-          setDragging(false)
-        } else if (drag.type === 'drop') {
-          setDragging(false)
-          if (runningRef.current) return
-          const video = pickVideo(drag.paths)
-          if (video) {
-            setSource(video)
-            setNotice(null)
-          } else {
-            setNotice("That isn't a video file. Drop an MP4, MOV, MKV or WEBM.")
-          }
-        }
-      })
-      .then((stop) => {
-        if (disposed) stop()
-        else unlisten = stop
-      })
-      .catch(() => {})
-    return () => {
-      disposed = true
-      unlisten?.()
-    }
-  }, [])
+    if (captionsInUse) setCaptions(captionsInUse)
+  }, [captionsInUse])
 
-  // Ask the server (GET /wallet) through the publik module: the plan or the
-  // balance may have changed in the browser. Offline, the last wallet stays.
   const refreshPublik = useCallback(() => {
-    api
+    if (!isTauriRuntime()) return
+    void api
       .publikRefresh()
       .catch(() => api.publikStatus())
       .then(setPublik)
       .catch(() => {})
   }, [])
 
-  // First paint from the files (no network); the refresh below replaces it.
+  // First paint from local files (no network); refreshPublik replaces it with live server state.
   useEffect(() => {
-    api
+    if (!isTauriRuntime()) return
+    void api
       .publikStatus()
       .then((p) => setPublik((cur) => cur ?? p))
       .catch(() => {})
   }, [])
 
-  // On mount and after every run (maybe ended on a 402): ask the server.
   useEffect(() => {
     if (!running) refreshPublik()
-  }, [running, refreshPublik])
+  }, [refreshPublik, running])
 
-  // The default brain follows the stored pay choice: publik API (the gate
-  // stores it at sign-in, or Connect your plan), the own Gemini key after Use
-  // my own key. Once the user picks a brain this session, the picker is theirs.
-  const provider = publik?.provider ?? null
+  // One setting for the editor and the bot (ai.engine): the saved choice, else the sign-in's.
   useEffect(() => {
-    if (!provider || pickedBrain.current) return
-    setLlm(provider === 'publik' ? 'publik' : 'gemini')
-  }, [provider])
+    const provider = publik?.provider ?? null
+    if (!isTauriRuntime()) {
+      if (provider && !pickedBrain.current) setLlm(provider === 'publik' ? 'publik' : 'gemini')
+      return
+    }
+    void ai
+      .engine()
+      .then((res) => {
+        if (!res.ok) return
+        setClaudeInstalled(res.claude_installed)
+        if (!pickedBrain.current) setLlm(res.engine)
+      })
+      .catch(() => {})
+  }, [publik?.provider])
 
-  // Why the picked brain cannot run yet, or null. The Rust side refuses the
-  // same cases (publik_gate::require_provider), so this is only the hint.
-  // Ollama is picked: is it running on this computer?
   useEffect(() => {
-    if (llm !== 'ollama') return
+    if (!isTauriRuntime() || llm !== 'ollama') return
     setOllamaUp(null)
-    api.checkOllama().then((o) => setOllamaUp(o.running)).catch(() => setOllamaUp(false))
+    void api.checkOllama().then((o) => setOllamaUp(o.running)).catch(() => setOllamaUp(false))
   }, [llm])
 
-  const brainHint =
-    llm === 'ollama' && ollamaUp === false
-      ? 'Ollama is not running on this computer. Install it from ollama.com and start it, or pick another brain.'
-    : !publik ? null
-    : llm === 'publik' && publik.provider !== 'publik'
-      ? 'Choose publik to pay for AI in brain & keys to score with publik API.'
-      : llm === 'gemini' && !publik.has_gemini_key
-        ? 'Add your Gemini key in brain & keys.'
-        : null
-  const canRun = !running && !checking && source.trim() !== '' && brainHint === null
-  const lastCall = publik?.last_call
-  const needsCredit = llm === 'publik' && !!lastCall?.needs_credit && !error
-  const topUp = lastCall?.top_up_url ?? publik?.top_up_url ?? null
-  const stop = error ? explainStop(error, failedStage) : null
+  useEffect(() => {
+    if (!isTauriRuntime()) return
+    void api.checkUpdate().then((u) => {
+      if (u.update_available) setUpdate(u)
+    }).catch(() => {})
+  }, [])
 
-  // The clock for "Running for ..."
   useEffect(() => {
     if (!running) return
-    const t = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(t)
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
   }, [running])
 
-  // A new stop: bring the box into view (it was below the window edge) and fold the details.
   useEffect(() => {
     setShowDetail(false)
     if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [error])
 
-  /**
-   * CUT IT. With publik API, read the real balance first (GET /wallet): with
-   * no plan and less balance than one video's scoring, say so BEFORE the long
-   * local work (blind test: a $0.00 account ran 29 minutes, then stopped at JUDGE).
-   */
-  const cutIt = useCallback(async () => {
-    const src = source.trim()
-    if (!src) return
-    if (llm !== 'publik') {
-      onRun(src, llm, captions)
-      return
-    }
-    setChecking(true)
-    let p: PublikStatus | null = null
-    try {
-      p = await api.publikRefresh()
-    } catch {
-      p = await api.publikStatus().catch(() => null)
-    }
-    setChecking(false)
-    if (p) setPublik(p)
-    // The whole job, not only the first call: every scoring call must find
-    // its hold free, up to the last one.
-    const needs = runNeedsMicros(Date.now())
-    if (p && p.plan.kind !== 'plan' && p.balance_micros != null && p.balance_micros < needs) {
-      setLowBalance(p)
-      return
-    }
-    onRun(src, llm, captions)
-  }, [source, llm, captions, onRun])
+  const brainHint =
+    isTauriRuntime() && llm === 'ollama' && ollamaUp === false
+      ? 'Ollama is not running on this computer. Start it or pick another AI option.'
+      : llm === 'claude' && claudeInstalled === false
+        ? 'Claude Code is not installed on this computer. Install it or pick another AI option.'
+      : isTauriRuntime() && publik && llm === 'publik' && publik.provider !== 'publik'
+        ? 'Connect Publik API in API keys to score with Publik.'
+        : isTauriRuntime() && publik && llm === 'gemini' && !publik.has_gemini_key
+          ? 'Add your Gemini key in API keys.'
+          : null
 
-  const live = STAGE_ORDER.find((n) => stages[n] && stages[n].fraction < 1) ?? null
+  const launch = useCallback(
+    async (src: string) => {
+      const trimmed = src.trim()
+      if (!trimmed || running || checking) return
+      setNotice(null)
+      setLowBalance(null)
+      if (isTauriRuntime() && llm === 'publik') {
+        setChecking(true)
+        let p: PublikStatus | null = null
+        try {
+          p = await api.publikRefresh()
+        } catch {
+          p = await api.publikStatus().catch(() => null)
+        }
+        setChecking(false)
+        if (p) setPublik(p)
+        if (p && !p.signed_in) {
+          setShowKey(true)
+          return
+        }
+        const needs = runNeedsMicros(Date.now())
+        if (p && p.plan.kind !== 'plan' && p.balance_micros != null && p.balance_micros < needs) {
+          setLowBalance(p)
+          return
+        }
+      }
+      if (isTauriRuntime() && llm === 'gemini') {
+        const s = await api.setupState().catch(() => null)
+        if (s && !s.has_gemini_key) {
+          setShowKey(true)
+          return
+        }
+      }
+      onRun(trimmed, llm, captions)
+    },
+    [captions, checking, llm, onRun, running]
+  )
+
+  const launchRef = useRef(launch)
+  launchRef.current = launch
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return
+    let dead = false
+    let unlisten: (() => void) | undefined
+    void getCurrentWebview()
+      .onDragDropEvent((ev) => {
+        if (dead) return
+        const p = ev.payload
+        if (p.type === 'enter' || p.type === 'over') {
+          setDragging(true)
+        } else if (p.type === 'leave') {
+          setDragging(false)
+        } else if (p.type === 'drop') {
+          setDragging(false)
+          const hit = pickVideo(p.paths)
+          if (hit) {
+            setSource(hit)
+            void launchRef.current(hit)
+          } else if (p.paths.length) {
+            setNotice('Drop a video file (mp4, mov, mkv, webm).')
+          }
+        }
+      })
+      .then((fn) => {
+        if (dead) fn()
+        else unlisten = fn
+      })
+    return () => {
+      dead = true
+      unlisten?.()
+    }
+  }, [])
+
+  async function chooseFile() {
+    if (running) return
+    if (!isTauriRuntime()) {
+      fileInputRef.current?.click()
+      return
+    }
+    const picked = await openFileDialog({
+      multiple: false,
+      filters: [{ name: 'Video', extensions: [...VIDEO_EXTENSIONS] }]
+    })
+    if (typeof picked === 'string') {
+      setSource(picked)
+      setNotice(null)
+    }
+  }
+
+  function handleBrowserDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault()
+    setDragging(false)
+    if (running) return
+    const files = Array.from(e.dataTransfer.files)
+    if (!files.length) return
+    const hit = pickVideo(files.map((f) => f.name))
+    if (hit) {
+      setSource(hit)
+      setNotice(null)
+      void launch(hit)
+    } else {
+      setNotice('Drop a video file (mp4, mov, mkv, webm).')
+    }
+  }
+
+  const navItems: { id: Screen; label: string; icon: 'home' | 'clips' | 'target' | 'research' | 'cut' }[] = [
+    ...(showHome ? [{ id: 'home' as Screen, label: 'Home', icon: 'home' as const }] : []),
+    { id: 'clips', label: 'Clips', icon: 'clips' },
+    { id: 'campaigns', label: 'Campaigns', icon: 'target' },
+    { id: 'research', label: 'Research', icon: 'research' },
+    { id: 'studio', label: 'Studio', icon: 'cut' }
+  ]
+
+  const visibleJobs = showAllJobs ? jobs : jobs.slice(0, RECENT_LIMIT)
+  const activeStage = STUDIO_STAGES.slice().reverse().find((st) => stages[st.key])
+  const live = liveStage(stages)
+  const stop = error ? explainStop(error, failedStage) : null
+  const lastCall = publik?.last_call
+  const needsCredit = llm === 'publik' && !!lastCall?.needs_credit && !error && !running
+  const topUp = lastCall?.top_up_url ?? publik?.top_up_url ?? null
+  const canRun = !running && !checking && source.trim() !== '' && brainHint === null
 
   return (
-    <div className="studio">
-      <div className="grain" />
-      {update && (
-        <section className="publik-banner update-banner">
-          <span className="led led-half" />
-          <div>
-            <strong>publikclip {update.latest} is out.</strong> You have {update.current}.
-            <div className="publik-actions">
-              <button className="btn-secondary" onClick={() => openUrl(update.url)}>
-                Download
-              </button>
-              <button className="btn-ghost" onClick={() => setUpdate(null)}>
-                Later
-              </button>
-            </div>
+    <div className="ed-studio">
+      <div className="ed-studio-in">
+        <header className="ed-studio-head">
+          <div className="ed-studio-mark">
+            <span className="dot" />
+            <span>publikclip</span>
           </div>
-        </section>
-      )}
+          <nav className="ed-studio-nav" aria-label="Main">
+            {navItems.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                className="dk-nav-btn"
+                aria-current={n.id === 'studio' ? 'page' : undefined}
+                onClick={() => n.id !== 'studio' && go(n.id)}
+              >
+                <Icon name={n.icon} />
+                {n.label}
+              </button>
+            ))}
+          </nav>
+          <div className="ed-studio-nav-right">
+            {publik && (
+              <span className="ed-num" style={{ fontSize: 12, color: 'var(--dim)' }}>
+                {balanceLine(publik)}
+              </span>
+            )}
+            <Btn icon="plug" onClick={() => setShowKey(true)}>
+              API keys
+            </Btn>
+          </div>
+        </header>
+
+        <main className="ed-studio-main">
+          {update?.update_available && update.url && (
+            <div className="ed-banner ed-banner-warn">
+              <span>
+                Update v{update.latest} available (running v{update.current}).
+              </span>
+              <div className="ed-row">
+                <button
+                  type="button"
+                  className="ed-btn ed-btn-sm"
+                  onClick={() => {
+                    if (isTauriRuntime()) void openUrl(update.url)
+                    else window.open(update.url, '_blank', 'noopener,noreferrer')
+                  }}
+                >
+                  Download
+                </button>
+                <button type="button" className="ed-btn ed-btn-sm" onClick={() => setUpdate(null)}>
+                  Later
+                </button>
+              </div>
+            </div>
+          )}
+
+          <section
+            className={`ed-dropzone ${dragging ? 'ed-dropzone-on' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragging(true)
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleBrowserDrop}
+            aria-label="New clip job"
+          >
+            <div className="ed-source-row">
+              <input
+                type="text"
+                className="ed-input"
+                placeholder="Paste a video link or drop a file..."
+                value={source}
+                disabled={running}
+                onChange={(e) => {
+                  setSource(e.target.value)
+                  if (notice) setNotice(null)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && canRun) void launch(source)
+                }}
+              />
+              <button
+                type="button"
+                className="ed-btn ed-btn-lg"
+                disabled={running}
+                onClick={() => void chooseFile()}
+              >
+                Choose file
+              </button>
+              <button
+                type="button"
+                className="ed-btn ed-btn-primary ed-btn-lg"
+                disabled={!canRun}
+                title={brainHint ?? undefined}
+                onClick={() => void launch(source)}
+              >
+                {checking ? 'Checking...' : running ? 'Working...' : 'Make clips'}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={VIDEO_EXTENSIONS.map((x) => `.${x}`).join(',')}
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) {
+                    setSource(f.name)
+                    setNotice(null)
+                  }
+                }}
+              />
+            </div>
+
+            <div className="ed-options-row">
+              <div className="ed-opt-group">
+                <span className="ed-label">AI</span>
+                {BRAINS.map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`ed-chip ${llm === id ? 'ed-chip-on' : ''}`}
+                    disabled={running}
+                    onClick={() => {
+                      pickedBrain.current = true
+                      setLlm(id)
+                      setLowBalance(null)
+                      if (isTauriRuntime()) {
+                        void ai.setEngine(id as AiEngine).catch(() => {})
+                      }
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+                {llm === 'publik' && publik?.top_up_url && (
+                  <button
+                    type="button"
+                    className="ed-btn ed-btn-sm"
+                    onClick={() => {
+                      if (isTauriRuntime()) void openUrl(publik.top_up_url)
+                      else window.open(publik.top_up_url, '_blank', 'noopener,noreferrer')
+                    }}
+                  >
+                    Add balance
+                  </button>
+                )}
+              </div>
+
+              <div className="ed-opt-group">
+                <span className="ed-label">Captions</span>
+                <select
+                  aria-label="Caption style"
+                  className="ed-select"
+                  value={captions}
+                  disabled={running}
+                  onChange={(e) => setCaptions(e.target.value)}
+                >
+                  {ENGINE_CAPTION_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {llm !== 'publik' && (
+              <PublikNotice
+                where="engine"
+                busy={switchingPublik}
+                onUse={usePublik}
+              />
+            )}
+
+            {!running && !error && (
+              <p style={{ fontSize: 12, color: 'var(--dim)' }}>
+                {jobs.some((j) => j.rendered) ? PER_MINUTE_NOTE : FIRST_RUN_NOTE}
+                {llm === 'publik' &&
+                  ` Scoring one video with Publik API costs ${videoCostLine(now)}. Local steps cost nothing.`}
+              </p>
+            )}
+            {brainHint && <div className="ed-banner ed-banner-warn">{brainHint}</div>}
+            {notice && <div className="ed-banner ed-banner-warn">{notice}</div>}
+            {lowBalance && !running && (
+              <div className="ed-banner ed-banner-warn" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                <span>
+                  <strong>Publik balance: {dollars(lowBalance.balance_micros ?? 0)}.</strong> Scoring costs{' '}
+                  {videoCostLine(now)} with up to {holdLine(now)} held during calls (needs about {runNeedsLine(now)}).
+                </span>
+                <div className="ed-row">
+                  {lowBalance.top_up_url && (
+                    <button
+                      type="button"
+                      className="ed-btn ed-btn-sm ed-btn-primary"
+                      onClick={() => void openUrl(lowBalance.top_up_url)}
+                    >
+                      Add credit
+                    </button>
+                  )}
+                  {lowBalance.plans_url && (
+                    <button
+                      type="button"
+                      className="ed-btn ed-btn-sm"
+                      onClick={() => void openUrl(lowBalance.plans_url!)}
+                    >
+                      See plans
+                    </button>
+                  )}
+                  <button type="button" className="ed-btn ed-btn-sm" onClick={() => setShowKey(true)}>
+                    Use my own key
+                  </button>
+                  <button
+                    type="button"
+                    className="ed-btn ed-btn-sm"
+                    onClick={() => {
+                      setLowBalance(null)
+                      onRun(source.trim(), llm, captions)
+                    }}
+                  >
+                    Start anyway
+                  </button>
+                  <button type="button" className="ed-btn ed-btn-sm" onClick={() => setLowBalance(null)}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {stop && !running && (
+            <div
+              ref={errorRef}
+              className="ed-banner ed-banner-err"
+              role="alert"
+              style={{ flexDirection: 'column', alignItems: 'stretch' }}
+            >
+              <div className="ed-row" style={{ justifyContent: 'space-between' }}>
+                <div>
+                  <strong>{stop.title}</strong>
+                  {stop.advice && <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 2 }}>{stop.advice}</div>}
+                </div>
+                <div className="ed-row">
+                  {stop.kind !== 'file' && stop.kind !== 'audio' && onRetry && (
+                    <button
+                      type="button"
+                      className="ed-btn ed-btn-sm ed-btn-primary"
+                      disabled={!!brainHint}
+                      onClick={() => onRetry(llm)}
+                    >
+                      Try again
+                    </button>
+                  )}
+                  {stop.kind !== 'file' && stop.kind !== 'audio' && !onRetry && jobs[0] && !jobs[0].rendered && (
+                    <button
+                      type="button"
+                      className="ed-btn ed-btn-sm"
+                      disabled={!!brainHint}
+                      onClick={() => onResume(jobs[0].id, llm)}
+                    >
+                      Resume job
+                    </button>
+                  )}
+                  {stop.kind === 'credit' && topUp && (
+                    <button type="button" className="ed-btn ed-btn-sm" onClick={() => void openUrl(topUp)}>
+                      Add credit
+                    </button>
+                  )}
+                  {(stop.kind === 'credit' || stop.kind === 'signin') && (
+                    <button type="button" className="ed-btn ed-btn-sm" onClick={() => setShowKey(true)}>
+                      API keys
+                    </button>
+                  )}
+                  {stop.detail && (
+                    <button
+                      type="button"
+                      className="ed-btn ed-btn-sm"
+                      onClick={() => setShowDetail((v) => !v)}
+                    >
+                      {showDetail ? 'Hide details' : 'Show details'}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {showDetail && stop.detail && (
+                <pre className="mono" style={{ fontSize: 11, color: 'var(--dim)', whiteSpace: 'pre-wrap' }}>
+                  {stop.detail}
+                </pre>
+              )}
+            </div>
+          )}
+
+          {needsCredit && (
+            <div className="ed-banner ed-banner-warn">
+              <span>Your Publik balance ran low on the last scoring call.</span>
+              <div className="ed-row">
+                {topUp && (
+                  <button type="button" className="ed-btn ed-btn-sm ed-btn-primary" onClick={() => void openUrl(topUp)}>
+                    Add credit
+                  </button>
+                )}
+                <button type="button" className="ed-btn ed-btn-sm" onClick={() => setShowKey(true)}>
+                  API keys
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(running || Object.keys(stages).length > 0) && (
+            <Steps
+              stages={stages}
+              running={running}
+              error={error}
+              failedStage={failedStage ?? live}
+              heading={
+                running
+                  ? `${activeStage ? activeStage.label : 'Starting job'}${startedAt ? ` · ${fmtElapsed(now - startedAt)}` : ''}`
+                  : 'Last run progress'
+              }
+              meta={[
+                running
+                  ? videoSec
+                    ? runTimeLine(videoSec)
+                    : jobs.some((j) => j.rendered)
+                      ? PER_MINUTE_NOTE
+                      : FIRST_RUN_NOTE
+                  : null,
+                running && llm === 'publik' ? videoCostLine(now) : null
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              onUsePublik={usePublik}
+              switchingPublik={switchingPublik}
+            />
+          )}
+
+          <section aria-label="Recent jobs">
+            <div className="ed-section-head">
+              <span className="ed-section-title">Recent jobs</span>
+              {jobs.length > RECENT_LIMIT && (
+                <button
+                  type="button"
+                  className="ed-btn ed-btn-sm"
+                  onClick={() => setShowAllJobs((v) => !v)}
+                >
+                  {showAllJobs ? 'Show fewer' : `Show all (${jobs.length})`}
+                </button>
+              )}
+            </div>
+
+            {visibleJobs.length === 0 ? (
+              <p style={{ fontSize: 13, color: 'var(--dim)' }}>
+                No jobs yet. Paste a link or drop a video above.
+              </p>
+            ) : (
+              <ul className="ed-jobs">
+                {visibleJobs.map((job) => {
+                  const st = jobStateLabel(job, running, activeJob)
+                  return (
+                    <li key={job.id}>
+                      <button
+                        type="button"
+                        className="ed-job-row"
+                        disabled={running}
+                        onClick={() =>
+                          job.rendered ? onOpenJob(job.id) : onResume(job.id, llm)
+                        }
+                      >
+                        <span className="ed-job-title">{job.title || job.id}</span>
+                        <span className="ed-job-id">
+                          {job.started_at ? shortWhen(job.started_at) : job.id}
+                        </span>
+                        <span className={`ed-state ed-state-${st.kind}`}>
+                          {st.text}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        </main>
+      </div>
+
       {showKey && (
         <KeyModal
           onClose={() => {
@@ -279,264 +719,6 @@ export default function Studio({
           }}
         />
       )}
-      <aside className="rail">
-        <header className="rail-brand">
-          <span className="rail-logo">publikclip</span>
-          <span className="rail-sub">the clipper that shows its work</span>
-        </header>
-        <div className="rail-jobs">
-          <p className="rail-label">SESSIONS</p>
-          {jobs.length === 0 && <p className="rail-empty">nothing yet</p>}
-          {jobs.map((job) => (
-            <button
-              key={job.id}
-              className={`rail-job ${job.rendered ? '' : 'partial'}`}
-              onClick={() => (job.rendered ? onOpenJob(job.id) : onResume(job.id, llm))}
-              disabled={running}
-              title={
-                (job.rendered ? 'Open the clips' : 'Continue from the last finished step') +
-                (job.source ? `\n${job.source}` : '')
-              }
-            >
-              <span className={`led ${running && job.id === activeJob ? 'led-half' : job.rendered ? 'led-on' : job.status === 'failed' ? 'led-err' : 'led-half'}`} />
-              <span className="rail-job-text">
-                <span className="rail-job-title">{job.title ?? job.id}</span>
-                <span className="rail-job-hint">
-                  {jobState(job, running, activeJob ?? null)}
-                  {job.started_at ? ` · ${shortWhen(job.started_at)}` : ''}
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
-        <footer className="rail-foot">
-          {publik && (
-            <p className="rail-balance mono">
-              {publik.handle ? `@${publik.handle} · ` : ''}
-              {balanceLine(publik)}
-            </p>
-          )}
-          <button className="btn-ghost" onClick={() => setShowKey(true)}>
-            ◈ brain &amp; keys
-          </button>
-          <button className="btn-ghost" onClick={onOpenLoop}>
-            ⟳ instagram loop
-          </button>
-        </footer>
-      </aside>
-
-      <main className="stage-area">
-        {dragging && (
-          <div className="drop-overlay" aria-hidden="true">
-            <span className="drop-overlay-text">DROP A VIDEO TO LOAD IT</span>
-          </div>
-        )}
-        <section className="input-block">
-          <h1 className="input-heading">
-            FEED IT<span className="amber"> AN HOUR.</span>
-          </h1>
-          <div className="input-row">
-            <input
-              value={source}
-              onChange={(e) => {
-                setSource(e.target.value)
-                setNotice(null)
-              }}
-              onKeyDown={(e) => e.key === 'Enter' && canRun && cutIt()}
-              placeholder="Paste a YouTube URL, or drop a video here"
-              disabled={running}
-            />
-            <button className="btn-secondary" onClick={chooseFile} disabled={running}>
-              CHOOSE FILE
-            </button>
-            <button
-              className="btn-primary"
-              onClick={cutIt}
-              disabled={!canRun}
-              title={brainHint ?? undefined}
-            >
-              {running ? 'WORKING' : checking ? 'CHECKING…' : 'CUT IT'}
-            </button>
-          </div>
-          {notice && <p className="input-notice mono">{notice}</p>}
-          {!running && !error && (
-            <p className="run-estimate">
-              {jobs.some((j) => j.rendered) ? PER_MINUTE_NOTE : FIRST_RUN_NOTE}
-              {llm === 'publik' &&
-                ` Scoring one video with publik API costs ${videoCostLine(Date.now())} of publik balance. The other steps run on this computer and cost nothing.`}
-            </p>
-          )}
-          {lowBalance && !running && (
-            <section className="publik-banner low-balance">
-              <span className="led led-half" />
-              <div>
-                <strong>Your publik balance is {dollars(lowBalance.balance_micros ?? 0)}.</strong>{' '}
-                Scoring this video (the JUDGE step) costs {videoCostLine(Date.now())}, and each AI call
-                holds up to {holdLine(Date.now())} more while it works, so a run needs about{' '}
-                {runNeedsLine(Date.now())}. The steps before JUDGE run on this computer and cost
-                nothing, but the run stops at JUDGE until you add credit, start a plan (each plan starts
-                with a 7-day free trial; a card is needed) or use your own key.
-                <div className="publik-actions">
-                  <button className="btn-primary" onClick={() => openUrl(lowBalance.top_up_url)}>
-                    Add credit
-                  </button>
-                  {lowBalance.plans_url && (
-                    <button className="btn-secondary" onClick={() => openUrl(lowBalance.plans_url!)}>
-                      See plans and the free trial
-                    </button>
-                  )}
-                  <button className="btn-secondary" onClick={() => setShowKey(true)}>
-                    Use my own key
-                  </button>
-                  <button
-                    className="btn-ghost"
-                    onClick={() => {
-                      setLowBalance(null)
-                      onRun(source.trim(), llm, captions)
-                    }}
-                  >
-                    Start anyway
-                  </button>
-                  <button className="btn-ghost" onClick={() => setLowBalance(null)}>
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </section>
-          )}
-          <div className="run-options">
-            <div className="opt-group">
-              <span className="opt-label">brain</span>
-              {BRAINS.map(([mode, label]) => (
-                <button
-                  key={mode}
-                  className={`opt ${llm === mode ? 'opt-on' : ''}`}
-                  onClick={() => {
-                    pickedBrain.current = true
-                    setLlm(mode)
-                    setLowBalance(null)
-                  }}
-                  disabled={running}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {brainHint && !running && (
-              <p className="input-notice mono">
-                {brainHint}{' '}
-                <button className="btn-link" onClick={() => setShowKey(true)}>
-                  open brain &amp; keys →
-                </button>
-              </p>
-            )}
-            <div className="opt-group">
-              <span className="opt-label">captions</span>
-              {CAPTION_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  className={`opt ${captions === preset ? 'opt-on' : ''}`}
-                  onClick={() => setCaptions(preset)}
-                  disabled={running}
-                >
-                  {preset}
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {stop && !running && (
-          <section className="error-block" ref={errorRef} role="alert">
-            <span className="led led-err" />
-            <div className="error-body">
-              <strong>{stop.title}</strong>
-              <p>{stop.advice}</p>
-              <div className="publik-actions">
-                {stop.kind !== 'file' && stop.kind !== 'audio' && (
-                  <button className="btn-primary" onClick={() => onRetry(llm)} disabled={!!brainHint}>
-                    Try again
-                  </button>
-                )}
-                {stop.kind === 'credit' && topUp && (
-                  <button className="btn-secondary" onClick={() => openUrl(topUp)}>
-                    Add credit
-                  </button>
-                )}
-                {(stop.kind === 'credit' || stop.kind === 'signin') && (
-                  <button className="btn-secondary" onClick={() => setShowKey(true)}>
-                    Open brain &amp; keys
-                  </button>
-                )}
-                <button className="btn-ghost" onClick={() => setShowDetail((v) => !v)}>
-                  {showDetail ? 'Hide details' : 'Show details'}
-                </button>
-              </div>
-              {showDetail && <pre className="error-detail mono">{stop.detail}</pre>}
-            </div>
-          </section>
-        )}
-
-        {running && startedAt && (
-          <p className="run-estimate mono">
-            Running for {fmtElapsed(now - startedAt)}.{' '}
-            {videoSec ? runTimeLine(videoSec) : jobs.some((j) => j.rendered) ? PER_MINUTE_NOTE : FIRST_RUN_NOTE} You
-            can use other apps meanwhile.
-          </p>
-        )}
-
-        {(running || Object.keys(stages).length > 0) && (
-          <section className="deck">
-            {STAGE_ORDER.filter((s) => stages[s] || running).map((name, i) => {
-              const st = stages[name]
-              const failed = !running && !!error && name === (failedStage ?? live)
-              const state = failed ? 'failed' : !st ? 'idle' : st.fraction >= 1 ? 'done' : 'live'
-              const moving = state === 'live' && running
-              return (
-                <div className={`deck-row ${state}`} key={name} style={{ animationDelay: `${i * 40}ms` }}>
-                  <span className="deck-name mono">{STAGE_LABELS[name] ?? name.toUpperCase()}</span>
-                  <div className="deck-bar">
-                    <div
-                      className={`deck-fill ${moving && st.fraction < 0 ? 'indeterminate' : ''}`}
-                      style={st && st.fraction >= 0 ? { width: `${Math.min(100, st.fraction * 100)}%` } : undefined}
-                    />
-                  </div>
-                  <span className="deck-msg">
-                    {state === 'idle'
-                      ? 'waiting'
-                      : state === 'failed'
-                        ? 'stopped here'
-                        : state === 'live' && !running
-                          ? 'stopped'
-                          : (st?.message ?? '')}
-                    {moving && st.fraction >= 0 ? ` · ${Math.floor(st.fraction * 100)}%` : ''}
-                  </span>
-                </div>
-              )
-            })}
-          </section>
-        )}
-
-        {needsCredit && (
-          <section className="publik-banner">
-            <span className="led led-half" />
-            <div>
-              <strong>publik API needs more balance.</strong>{' '}
-              {lastCall?.message ?? 'Your publik balance is used up.'}
-              <div className="publik-actions">
-                {topUp && (
-                  <button className="btn-secondary publik-link" onClick={() => openUrl(topUp)}>
-                    Add credit
-                  </button>
-                )}
-                <button className="btn-ghost" onClick={() => setShowKey(true)}>
-                  Use my own key instead
-                </button>
-              </div>
-            </div>
-          </section>
-        )}
-      </main>
     </div>
   )
 }

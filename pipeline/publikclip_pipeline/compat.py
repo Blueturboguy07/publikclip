@@ -99,10 +99,20 @@ def harden_speechbrain_lazy_modules(import_if_missing: bool = False) -> bool:
     return True
 
 
+_INTROSPECTION_ATTRS = frozenset({
+    "__file__",
+    "__path__",
+    "__spec__",
+    "__wrapped__",
+    "__pytest_wrapped__",
+})
+
+
 def _patch(lazy: type) -> None:
     if getattr(lazy, _PATCHED_FLAG, False):
         return
     original = lazy.ensure_module
+    original_getattr = lazy.__getattr__
 
     def ensure_module(self, stacklevel: int):
         # Same frame speechbrain inspects: the caller of __getattr__.
@@ -116,5 +126,13 @@ def _patch(lazy: type) -> None:
             raise AttributeError(f"{self.__name__} is not loaded during an inspect walk")
         return original(self, stacklevel + 1)
 
+    def __getattr__(self, attr: str):
+        # Tools like hypothesis and inspect walk sys.modules with getattr(mod, "__file__", None).
+        # Refuse unloaded metadata lookups so optional integrations (k2, flair) are not imported.
+        if attr in _INTROSPECTION_ATTRS and getattr(self, "lazy_module", None) is None:
+            raise AttributeError(attr)
+        return original_getattr(self, attr)
+
     lazy.ensure_module = ensure_module
+    lazy.__getattr__ = __getattr__
     setattr(lazy, _PATCHED_FLAG, True)

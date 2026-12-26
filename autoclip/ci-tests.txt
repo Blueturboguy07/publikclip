@@ -1,0 +1,36 @@
+# Bot tests that run in the public workflows (macos.yml and windows.yml), one file per line.
+# They cover campaign status, posting schedule, the YouTube channel guard, TikTok, process hand-off,
+# the desktop app bridge (AB1 to AB20), first-run onboarding/browser sign-in (OB1 to OB8), and app data (AD1 to AD27).
+# The rest of autoclip/tests takes hours and runs outside CI.
+# Tests deselected for the public copy (with one reason each) live in autoclip/pyproject.toml [tool.pytest.ini_options].
+tests/test_campaign_status_gaps2.py
+tests/test_campaign_status_gaps2_submit.py
+tests/test_campaign_status_gaps_post.py
+tests/test_campaign_status_gaps_properties.py
+tests/test_campaign_status_gaps_read.py
+tests/test_campaign_status_gaps_submit.py
+tests/test_campaign_status_unknown_notice.py
+tests/test_youtube_channel_guard.py
+tests/test_youtube_channel_required.py
+tests/test_tiktok_properties.py
+tests/test_sync_handoff.py
+tests/test_sync_restart_guard.py
+tests/test_posting_schedule_gaps.py
+tests/test_posting_schedule_review.py
+tests/test_posting_schedule_rules.py
+tests/test_posting_schedule_verdict.py
+tests/test_marketplace_stop_holds_posts.py
+tests/test_app_bridge_cli.py
+tests/test_app_bridge_editable_properties.py
+tests/test_app_bridge_editable_rules.py
+tests/test_app_bridge_properties.py
+tests/test_app_bridge_rules.py
+tests/test_app_bridge_ab17_checks.py
+tests/test_app_bridge_quantifier_gaps.py
+tests/test_app_data.py
+tests/test_onboarding_agent_and_props.py
+tests/test_onboarding_browser_connect.py
+tests/test_onboarding_browser_failures.py
+tests/test_onboarding_window_close.py
+tests/test_app_bridge_ab17_messy_db.py
+tests/test_app_bridge_list_resilience.py

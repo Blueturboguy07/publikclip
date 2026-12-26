@@ -18,7 +18,7 @@ ensemble over 1–6 s windows, ±2-frame mean smoothing. Logit > 0 = speaking.
 from __future__ import annotations
 
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -51,6 +51,8 @@ class ScoredTrack:
     centres_y: list[float]
     areas: list[float]
     scores: list[float]    # ASD logits, > 0 = speaking
+    x1s: list[float] = field(default_factory=list)
+    x2s: list[float] = field(default_factory=list)
 
 
 @dataclass
@@ -89,6 +91,9 @@ def detection_pass(
     """Pass 1: small RGB frames → strided face detections + scene cuts."""
     faces_per_frame: list = []
     raw_cuts: list[int] = []
+    steps: dict[int, float] = {}       # frame -> difference to the frame before
+    recent: dict[int, np.ndarray] = {}  # the last few frames, for the flash check
+    flash_cuts: set[int] = set()
     prev: np.ndarray | None = None
     for f, flat in enumerate(
         _stream_frames(
@@ -97,13 +102,28 @@ def detection_pass(
         )
     ):
         frame = flat.reshape(MODEL_H, MODEL_W, 3)
-        if prev is not None and frame_difference(prev, frame) > ASD_SCENE_CUT_THRESHOLD:
-            raw_cuts.append(f)
+        if prev is not None:
+            steps[f] = frame_difference(prev, frame)
+            if steps[f] > ASD_SCENE_CUT_THRESHOLD:
+                raw_cuts.append(f)
+            # A flash (one or two frames that differ from both neighbours while the neighbours
+            # match) is never a cut point: drop the cut into it and the cut out of it.
+            for length in (1, 2):
+                first = f - length
+                if (
+                    first >= 1 and steps.get(first, 0.0) > ASD_SCENE_CUT_THRESHOLD
+                    and steps[f] > ASD_SCENE_CUT_THRESHOLD and first - 1 in recent
+                    and frame_difference(recent[first - 1], frame) < ASD_SCENE_CUT_THRESHOLD / 2
+                ):
+                    flash_cuts.update((first, f))
         if f % DETECT_STRIDE == 0:
             faces_per_frame.append(detector.detect(frame))
         else:
             faces_per_frame.append(None)
+        recent[f] = frame
+        recent.pop(f - 4, None)
         prev = frame
+    raw_cuts = [c for c in raw_cuts if c not in flash_cuts]
     return faces_per_frame, merge_cuts(raw_cuts, ASD_FPS), len(faces_per_frame)
 
 
@@ -249,6 +269,8 @@ def analyze_clip(
                 centres_y=[b.cy for b in track.boxes[:frames]],
                 areas=[b.area for b in track.boxes[:frames]],
                 scores=scores,
+                x1s=[b.x1 for b in track.boxes[:frames]],
+                x2s=[b.x2 for b in track.boxes[:frames]],
             )
         )
     return AsdAnalysis(scored, frame_count, scene_cuts, ASD_FPS)

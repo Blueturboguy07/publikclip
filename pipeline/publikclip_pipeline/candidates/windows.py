@@ -75,10 +75,14 @@ def window_around(
     seg_starts: np.ndarray,
     seg_ends: np.ndarray,
     duration: float,
+    *,
+    min_len: float = MIN_LEN,
+    max_len: float = MAX_LEN,
+    target_len: float = TARGET_LEN,
 ) -> tuple[float, float] | None:
     """Grow a window around the peak until curve mass drops off, then snap
     both edges to sentence boundaries."""
-    half = TARGET_LEN / 2
+    half = target_len / 2
     raw_start = max(0.0, peak - half)
     raw_end = min(duration, peak + half)
 
@@ -93,15 +97,15 @@ def window_around(
     if start >= end:
         return None
     length = end - start
-    if length < MIN_LEN:
+    if length < min_len:
         # try extending the end to the next sentence end
-        later = seg_ends[seg_ends > start + MIN_LEN]
+        later = seg_ends[seg_ends > start + min_len]
         if len(later) == 0:
             return None
         end = float(later[0])
         length = end - start
-    if length > MAX_LEN:
-        earlier = seg_ends[(seg_ends > start + MIN_LEN) & (seg_ends <= start + MAX_LEN)]
+    if length > max_len:
+        earlier = seg_ends[(seg_ends > start + min_len) & (seg_ends <= start + max_len)]
         if len(earlier) == 0:
             return None
         end = float(earlier[-1])
@@ -132,12 +136,25 @@ def extract(
     channels: dict[str, np.ndarray],
     segments: list[dict],
     duration: float,
+    *,
+    min_len: float = MIN_LEN,
+    max_len: float = MAX_LEN,
+    target_len: float = TARGET_LEN,
 ) -> list[Candidate]:
     seg_starts, seg_ends = sentence_boundaries(segments)
     peaks = local_maxima(curve)
     out: list[Candidate] = []
     for peak in peaks:
-        window = window_around(peak, curve, seg_starts, seg_ends, duration)
+        window = window_around(
+            peak,
+            curve,
+            seg_starts,
+            seg_ends,
+            duration,
+            min_len=min_len,
+            max_len=max_len,
+            target_len=target_len,
+        )
         if window is None:
             continue
         start, end = window

@@ -1,0 +1,42 @@
+[project]
+name = "autoclip"
+version = "0.3.0"
+description = "Autonomous clipping-campaign loop: scout, fetch, clip, post, submit, track"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "patchright",
+    "pyyaml",
+    "httpx",
+    "beautifulsoup4",
+    "selectolax",
+    "yt-dlp",
+    "imagehash",
+    "pillow",
+    "tzdata; sys_platform == 'win32'",
+]
+
+[project.scripts]
+autoclip = "autoclip.cli:main"
+
+[dependency-groups]
+dev = ["pytest", "hypothesis>=6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/autoclip"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "--deselect=tests/test_selfheal_remote.py::test_the_default_prefixes_are_the_private_github_account[https://github.com/exampleowner-stack/publikclip-addon.git-True]",  # public copy uses empty default remote prefixes
+    "--deselect=tests/test_selfheal_remote.py::test_the_default_prefixes_are_the_private_github_account[git@github.com:exampleowner-stack/publikclip-addon.git-True]",  # public copy uses empty default remote prefixes
+    "--deselect=tests/test_fixer_prompt.py::test_the_prompt_gives_paths_not_page_contents",  # public copy omits tests/fixtures/selfimprove/leaky_*
+    "--deselect=tests/test_fixer_prompt.py::test_the_prompt_built_from_a_redacted_leaky_bundle_holds_no_secret",  # public copy omits tests/fixtures/selfimprove/leaky_*
+    "--deselect=tests/test_fixer_prompt.py::test_the_prompt_never_contains_the_words_cookie_or_authorization",  # public copy omits tests/fixtures/selfimprove/leaky_*
+    "--deselect=tests/test_fixer_prompt.py::test_the_prompt_has_no_email_address",  # public copy omits tests/fixtures/selfimprove/leaky_*
+    "--deselect=tests/test_fixer_prompt.py::test_the_prompt_never_points_at_accounts_profiles_or_the_database",  # public copy omits tests/fixtures/selfimprove/leaky_*
+    "--deselect=tests/test_marketplace_integrations.py::test_clipster_and_vyro_scouts_fallback_to_html_when_public_api_fails",  # public copy omits src/autoclip/scout/fixtures/vyro_campaigns.html
+]

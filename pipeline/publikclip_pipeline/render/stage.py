@@ -16,12 +16,18 @@ class RenderStage(Stage):
     def artifacts_ok(self, ctx: StageContext, data: dict) -> bool:
         if data.get("caption_preset") != ctx.settings.caption_preset:
             return False  # restyle requested → re-render
+        if ctx.settings.profile == "autoclip":
+            from ..autoclip_profile.stage import options_fingerprint
+
+            if data.get("options_fingerprint") != options_fingerprint(ctx.settings.autoclip):
+                return False  # the autoclip plan changed → re-render
         return all(Path(c["path"]).exists() for c in data.get("outputs", []))
 
     def run(self, ctx: StageContext) -> dict:
         import numpy as np
 
         from ..captions import ass as ass_mod
+        from ..captions import burned_detect
         from . import ffmpeg_bin, renderer
 
         if not ffmpeg_bin.supports_captions():
@@ -37,6 +43,13 @@ class RenderStage(Stage):
         camera = prior.get("camera")
         if not (ingest and diarize and events and score and camera):
             raise StageError("Render needs every prior stage output.")
+
+        if ctx.settings.profile == "autoclip":
+            if not prior.get("autoclip"):
+                raise StageError("Render (autoclip profile) needs the autoclip stage output.")
+            from ..autoclip_profile.render import run_render
+
+            return run_render(ctx)
 
         media = ingest["media_path"]
         probe = ingest["probe"]
@@ -64,10 +77,10 @@ class RenderStage(Stage):
             start, end = clip["start"], clip["end"]
             ctx.emit(i / max(1, len(clips)), f"Rendering clip {i + 1}/{len(clips)}…")
 
-            # Words within the clip, clip-relative times.
+            # Words within the clip, clip-relative times (with ASR bracketed noise stripped).
             words = []
             for seg in segments:
-                for w in seg.get("words", []):
+                for w in ass_mod.clean_word_dicts(seg.get("words", [])):
                     if start <= w["start"] < end:
                         words.append(
                             ass_mod.Word(
@@ -86,9 +99,23 @@ class RenderStage(Stage):
                 for e in timeline
                 if e["end"] > start and e["start"] < end and e["type"] != "pause"
             ]
+            burned = (
+                burned_detect.detect_burned_captions(
+                    media,
+                    [{"start": start, "end": end}],
+                    [trajectory],
+                    [[{"word": w.text, "start": w.start, "end": w.end} for w in words]],
+                    src_w=src_w,
+                    src_h=src_h,
+                )
+                if captions_ok and words
+                else burned_detect.BurnedCaptionResult(has_burned_captions=False)
+            )
+            words_for_ass = [] if burned.has_burned_captions else words
+            events_for_ass = [] if burned.has_burned_captions else clip_events
             ass_path = out_dir / f"clip_{i:02d}.ass"
             ass_path.write_text(
-                ass_mod.build_ass(words, clip_events, preset_name=preset, emoji_ok=emoji_ok),
+                ass_mod.build_ass(words_for_ass, events_for_ass, preset_name=preset, emoji_ok=emoji_ok),
                 encoding="utf-8",
             )
 
@@ -96,10 +123,11 @@ class RenderStage(Stage):
             try:
                 renderer.render_clip(
                     media, out_path, start, end, trajectory,
-                    ass_path if captions_ok else None, ass_mod.FONTS_DIR,
+                    ass_path if (captions_ok and not burned.has_burned_captions) else None, ass_mod.FONTS_DIR,
                     lufs=ctx.settings.lufs_target,
                     true_peak=ctx.settings.true_peak_db,
                     src_w=src_w, src_h=src_h,
+                    source_fps=probe.get("fps"),
                 )
             except RuntimeError as err:
                 raise StageError(str(err)) from err
@@ -118,7 +146,9 @@ class RenderStage(Stage):
                     "best_platform": clip["best_platform"],
                     "duration": round(check["duration"], 2),
                     "words": len(words),
-                    "event_tags": len(clip_events),
+                    "event_tags": len(events_for_ass),
+                    "burned_in_source_captions": bool(burned.has_burned_captions),
+                    **({"research_basis": clip["research_basis"]} if isinstance(clip.get("research_basis"), dict) else {}),
                 }
             )
 

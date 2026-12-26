@@ -9,12 +9,13 @@
  */
 
 export const STAGE_ORDER = [
-  'ingest', 'asr', 'diarize', 'events', 'candidates', 'score', 'camera', 'render'
+  'ingest', 'asr', 'research', 'diarize', 'events', 'candidates', 'score', 'camera', 'render'
 ] as const
 
 export const STAGE_LABELS: Record<string, string> = {
   ingest: 'INGEST',
   asr: 'TRANSCRIBE',
+  research: 'RESEARCH',
   diarize: 'SPEAKERS',
   events: 'LISTEN',
   candidates: 'SCAN',
