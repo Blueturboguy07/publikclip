@@ -17,8 +17,8 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::publik::{self, GateUi, Provider, Screen};
 
-const GATE_LABEL: &str = "publik-gate";
-const MAIN_LABEL: &str = "main";
+pub(crate) const GATE_LABEL: &str = "publik-gate";
+pub(crate) const MAIN_LABEL: &str = "main";
 /// The event the gate page listens for; its payload is `screen_json`.
 const SCREEN_EVENT: &str = "publik-gate-screen";
 

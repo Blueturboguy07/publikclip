@@ -138,8 +138,17 @@ export function explainStop(raw: string, fallbackStage: string | null = null): S
     kind: 'other',
     title: `The run stopped${at} because of an error in publikclip.`,
     advice: 'Press Try again.' + keep +
-      ' If it stops at the same step again, send the details below with "Report a problem" on publikhq.com/publikclip.'
+      ' If it stops at the same step again, press Report a Bug at the top right and paste the details below.'
   }
+}
+
+/**
+ * An error for the page "Report a Bug": what the app tried, and the type of the error or its HTTP code.
+ * Never the error's own text: it can hold the name or the link of the video.
+ */
+export function errorLine(what: string, raw: string): string {
+  const type = /\b(?:[A-Z]\w*(?:Error|Exception)|HTTP (?:Error )?\d{3})\b/.exec(raw)?.[0]
+  return type ? `${what} (${type})` : what
 }
 
 /** The stage that was running when a run stopped: the last one that started and did not finish. */

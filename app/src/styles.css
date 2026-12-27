@@ -42,6 +42,9 @@
   --display: 'Archivo Black', sans-serif;
   --body: 'Public Sans', sans-serif;
   --mono: 'Martian Mono', monospace;
+  /* The bug button (report.ts) floats at the top right, 52 px wide with its margin. Each screen keeps that strip
+     free at its right edge. It lies over the screens (2) and under the dialogs (10). */
+  --publik-report-z: 3;
 }
 
 html, body, #root { height: 100%; }
@@ -439,7 +442,7 @@ body {
 .review {
   position: relative;
   min-height: 100%;
-  padding: 30px 44px 60px;
+  padding: 30px 60px 60px 44px;
   background:
     radial-gradient(900px 400px at 0% 0%, rgba(255, 178, 36, 0.05), transparent 55%),
     var(--ink);
@@ -780,7 +783,7 @@ body {
   animation: lib-slide 0.22s ease both;
 }
 @keyframes lib-slide { from { transform: translateX(24px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-.lib-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 0; }
+.lib-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 64px 0 18px; } /* the bug button is at the right of "close" */
 .lib-title { font-family: var(--display); font-size: 15px; letter-spacing: 0.02em; }
 .lib-tabs { display: flex; gap: 4px; padding: 14px 18px 0; border-bottom: 1px solid var(--line); }
 .lib-tab {
@@ -901,7 +904,7 @@ body {
 .loop {
   position: relative;
   min-height: 100%;
-  padding: 28px 40px 60px;
+  padding: 28px 60px 60px 40px;
   background:
     radial-gradient(1100px 460px at 90% -12%, rgba(255, 178, 36, 0.06), transparent 60%),
     var(--ink);

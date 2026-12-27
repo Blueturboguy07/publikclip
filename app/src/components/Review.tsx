@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import { api, dollars } from '../api'
+import { opened } from '../report'
 import type { Clip, JobResults, RenderOutput } from '../types'
 import ClipEditor from './ClipEditor'
 
@@ -77,6 +78,7 @@ export default function Review({ results, initialSelected = 0, onBack, onRestyle
   const [restyleCamera, setRestyleCamera] = useState(currentCamera ?? 'cut')
   const [editing, setEditing] = useState<number | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  useEffect(() => opened(editing === null ? 'review' : 'clip editor'), [editing])
   const styleChanged = restylePreset !== currentPreset || restyleCamera !== currentCamera
 
   const pair = useMemo(() => {

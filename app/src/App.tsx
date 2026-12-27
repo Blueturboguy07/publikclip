@@ -3,7 +3,8 @@ import { listen } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
 import { ask, message } from '@tauri-apps/plugin-dialog'
 import { api } from './api'
-import { liveStage, splitStage } from './runhelp'
+import { noteError, opened } from './report'
+import { explainStop, liveStage, splitStage } from './runhelp'
 import type { JobResults, JobSummary, PipelineEvent, SetupState } from './types'
 import Onboarding from './components/Onboarding'
 import Studio from './components/Studio'
@@ -12,6 +13,11 @@ import Loop from './components/Loop'
 import './styles.css'
 
 type View = 'boot' | 'onboarding' | 'studio' | 'review' | 'loop'
+
+const showError = (what: string, err: unknown) => {
+  noteError(what, err)
+  return message(String(err), { kind: 'error' })
+}
 
 export default function App() {
   const [view, setView] = useState<View>('boot')
@@ -54,6 +60,14 @@ export default function App() {
     })
     refreshJobs()
   }, [refreshJobs])
+
+  // For "Report a Bug": the pages that were open, and why a run stopped.
+  useEffect(() => {
+    if (view !== 'boot' && view !== 'review') opened(view) // the review names its own two pages
+  }, [view])
+  useEffect(() => {
+    if (runError) noteError(explainStop(runError, failedStage).title, runError)
+  }, [runError, failedStage])
 
   // Instagram loop: opportunistic sync on launch + hourly while open
   // (decision #12 — no background process, the app's own uptime is the
@@ -199,7 +213,7 @@ export default function App() {
   /** Cancel: idle again only when the run is really gone. Its session stays in SESSIONS. */
   const cancelRun = useCallback(async () => {
     setCancelling(true)
-    await api.cancelRun().then(idle, (err) => message(String(err), { kind: 'error' }))
+    await api.cancelRun().then(idle, (err) => showError('Cancel failed', err))
     setCancelling(false)
     refreshJobs()
   }, [idle, refreshJobs])
@@ -220,7 +234,7 @@ export default function App() {
           idle()
           setView('studio')
         },
-        (err) => message(String(err), { kind: 'error' })
+        (err) => showError('Delete failed', err)
       )
       setCancelling(false)
       refreshJobs()

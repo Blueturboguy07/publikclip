@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  explainStop, liveStage, runMinutes, runTimeLine, videoCostLine, videoCostMicros, splitStage,
+  errorLine, explainStop, liveStage, runMinutes, runTimeLine, videoCostLine, videoCostMicros, splitStage,
   runNeedsMicros, runNeedsLine, holdLine
 } from '../src/runhelp.ts'
 
@@ -89,4 +89,13 @@ test('a refused model download (HTTP 403) is not called a rate limit', () => {
   assert.equal(s.kind, 'network')
   assert.match(s.title, /refused the download \(HTTP 403\)/)
   assert.doesNotMatch(s.title + s.advice, /too many requests|Wait 5 to 10/)
+})
+
+test('an error line for a bug report holds the type of the error, never the name of the video', () => {
+  assert.equal(errorLine(explainStop(WIN_SPEAKERS).title, WIN_SPEAKERS),
+    'The run stopped at SPEAKERS because of an error in publikclip. (ImportError)')
+  assert.equal(errorLine(explainStop(MAC_403).title, MAC_403),
+    'The run stopped at TRANSCRIBE: a server refused the request for now (too many requests). (HTTP Error 403)')
+  const raw = "ingest: file not found: /Users/anna/Movies/Anna's wedding.mp4"
+  assert.equal(errorLine(explainStop(raw).title, raw), 'The run stopped at INGEST: the video file is not where it was.')
 })

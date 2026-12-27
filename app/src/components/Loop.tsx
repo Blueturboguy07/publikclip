@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { api } from '../api'
+import { noteError } from '../report'
 import type { LoopClip, LoopLinked, LoopOverview, LoopUnlinked } from '../types'
 import IgModal from './IgModal'
 
@@ -154,6 +155,7 @@ export default function Loop({ onBack }: Props) {
       setLoadError(null)
     } catch (err) {
       setLoadError(String(err))
+      noteError('The Instagram loop did not load', err)
     }
   }, [])
 
@@ -174,6 +176,7 @@ export default function Loop({ onBack }: Props) {
       }
     } catch (err) {
       setSyncNote(`sync failed: ${err}`)
+      noteError('The Instagram sync failed', err)
     } finally {
       setSyncing(false)
       refresh()

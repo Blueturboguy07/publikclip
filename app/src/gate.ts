@@ -3,6 +3,8 @@
 // pressed back. It holds no state of its own: the Rust side says what to show.
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window'
+import { opened, setupReport } from './report'
 
 interface GateScreen {
   id: string
@@ -37,6 +39,19 @@ function render(screen: GateScreen) {
     buttonsEl.appendChild(el)
   })
 }
+
+// "Report a Bug" is here too: a person who cannot sign in can report that. Its page needs more height than this window
+// has (publik_gate.rs), so the window is taller while the page is open.
+opened('sign-in')
+setupReport({ bg: '#0f0e0c', surface: '#26221b', text: '#f3efe6', muted: '#cfc8ba', line: '#4a4538' })
+let tall = false
+new MutationObserver(() => {
+  const open = document.querySelector('publik-report[page]') !== null
+  if (open === tall) return
+  tall = open
+  const gate = getCurrentWindow()
+  gate.setSize(new LogicalSize(480, open ? 600 : 340)).then(() => gate.center()).catch(() => {})
+}).observe(document.body, { childList: true })
 
 listen<GateScreen>('publik-gate-screen', (event) => render(event.payload)).catch(() => {})
 invoke<GateScreen | null>('publik_gate_ready')

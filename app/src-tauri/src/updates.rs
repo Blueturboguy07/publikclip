@@ -43,6 +43,8 @@ use tauri::{AppHandle, Manager, Runtime, Webview};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_updater::{Update, Updater, UpdaterExt};
 
+use crate::publik_report;
+
 /// The updater's messages. publikclip has no logger; stderr is where the CI proof reads them.
 macro_rules! note {
     ($($arg:tt)*) => { eprintln!("publikclip updates: {}", format_args!($($arg)*)) };
@@ -57,7 +59,7 @@ const MENU_TEXT: &str = "Check for Updates…";
 /// Help menu (Windows): the app's page on publik, with its help and the problem report form
 /// (blind test: the Help menu held only "Check for Updates…").
 const HELP_ID: &str = "publikclip-help";
-const HELP_TEXT: &str = "publikclip Help and Problem Reports";
+const HELP_TEXT: &str = "publikclip Help";
 const HELP_URL: &str = "https://publikhq.com/publikclip";
 const FIRST_CHECK_AFTER: Duration = Duration::from_secs(10);
 const CHECK_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
@@ -129,7 +131,7 @@ pub fn install_menu(app: &AppHandle) {
     });
 }
 
-/// Windows: gives the main window a Help menu with "Check for Updates…" once its page loads.
+/// Windows: gives the main window a Help menu with "Report a Bug" and "Check for Updates…" once its page loads.
 /// The main window is made by the sign-in gate (publik_gate.rs), so this is the first moment
 /// the updater sees it. Pass to `Builder::on_page_load`. macOS has the item in the app menu.
 pub fn on_page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>) {
@@ -143,8 +145,9 @@ pub fn on_page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<
     let app = webview.app_handle();
     let menu = MenuItem::with_id(app, HELP_ID, HELP_TEXT, true, None::<&str>)
         .and_then(|help_item| {
+            let report_item = MenuItem::with_id(app, publik_report::MENU_ID, "Report a Bug", true, None::<&str>)?;
             let item = MenuItem::with_id(app, MENU_ID, MENU_TEXT, true, None::<&str>)?;
-            tauri::menu::Submenu::with_items(app, "Help", true, &[&help_item, &item])
+            tauri::menu::Submenu::with_items(app, "Help", true, &[&help_item, &report_item, &item])
         })
         .and_then(|help| Menu::with_items(app, &[&help]));
     if let Err(e) = menu.and_then(|m| window.set_menu(m)) {

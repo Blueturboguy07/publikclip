@@ -124,12 +124,19 @@ computer's publik key. No video, transcript, file name or prompt is sent. Turn
 it off with `DO_NOT_TRACK=1` in the environment.
 Details: [publikhq.com/skills/telemetry.md](https://publikhq.com/skills/telemetry.md).
 
+## Report a Bug
+
+The round button at the top right of each screen, and "Report a Bug" on the app's icon (on a Mac the Help menu and
+the Dock menu, on Windows the Help menu and the taskbar menu), open a page that goes to publik. The page shows
+everything that it sends: your text, the screenshots you add, your email address if you give it, the version, the
+system, the pages you opened and the type of the last errors. No video, transcript, file name or link is added to it.
+
 ## Updates
 
 publikclip updates itself. It checks `https://publikhq.com/api/updates/publikclip/latest.json`
 10 s after launch and once a day, downloads the new version in the background, checks its
 signature, and asks before it restarts. "Check for Updates…" is in the publikclip menu (macOS)
-and in the Help menu (Windows), next to "publikclip Help and Problem Reports". `PUBLIK_NO_AUTO_UPDATE=1` turns the automatic checks off.
+and in the Help menu (Windows), next to "publikclip Help". `PUBLIK_NO_AUTO_UPDATE=1` turns the automatic checks off.
 A build from source updates to the next official release too. Details: [docs/updates.md](docs/updates.md).
 
 ## Layout
