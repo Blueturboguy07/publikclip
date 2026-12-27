@@ -5,6 +5,8 @@
   "windows": ["main", "publik-gate"],
   "permissions": [
     "core:default",
+    "core:window:allow-set-size",
+    "core:window:allow-center",
     "shell:allow-open",
     "dialog:allow-open",
     "dialog:allow-message",

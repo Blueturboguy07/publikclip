@@ -16,7 +16,10 @@ use tauri::{AppHandle, Emitter, Manager};
 
 mod move_app;
 mod publik;
+#[cfg(target_os = "macos")]
+mod publik_dock;
 mod publik_gate;
+mod publik_report;
 mod update;
 mod updates;
 
@@ -950,7 +953,13 @@ fn main() {
     // ends at once and the running app shows its window. Two copies could run one video twice
     // (found on Windows). Not in the updater self-test, which runs beside nothing.
     if update_self_test.is_none() {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_open_window(app)));
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            // "Report a Bug" in the Windows taskbar menu starts the app with this argument.
+            if args.iter().any(|a| a == publik_report::ARGUMENT) {
+                return publik_report::open(app);
+            }
+            show_open_window(app)
+        }));
     }
     updates::plugins(builder)
         .plugin(tauri_plugin_shell::init())
@@ -981,6 +990,10 @@ fn main() {
             publik_gate::publik_status,
             publik_gate::publik_refresh,
             publik_gate::publik_set_choice,
+            publik_report::publik_report,
+            publik_report::publik_report_info,
+            publik_report::publik_report_keep,
+            publik_report::publik_report_asked,
             update::check_update,
             save_freesound_key,
             save_jamendo_key,
@@ -1002,6 +1015,10 @@ fn main() {
                 return Ok(());
             }
             updates::install_menu(app.handle());
+            // Before the sign-in: a person who cannot sign in can report that.
+            if let Err(e) = publik_report::setup(app.handle()) {
+                eprintln!("publikclip: no menu entry for Report a Bug: {e}");
+            }
             #[cfg(target_os = "macos")]
             ask_when_macos_quits(app.handle());
             // macOS: a copy outside Applications asks "Move to Applications" first (move_app.rs);

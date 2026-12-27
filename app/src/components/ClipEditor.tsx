@@ -3,6 +3,7 @@ import type { DragEvent } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { api } from '../api'
+import { noteError } from '../report'
 import AudioPanel from './AudioPanel'
 import type { AudioItem, LibraryItem } from '../types'
 
@@ -102,6 +103,9 @@ export default function ClipEditor({ jobId, clipIndex, clipNumber, clipCount, on
   }, [jobId, clipIndex])
 
   useEffect(reload, [reload])
+  useEffect(() => {
+    if (error) noteError('The clip editor showed an error', error)
+  }, [error])
 
   // Library items placed on the track carry only an id/path — keep a
   // name/tags/bpm lookup so already-placed blocks can show a real label.

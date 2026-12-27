@@ -34,7 +34,9 @@ const APP_TOKEN: &str = match option_env!("PUBLIK_APP_TOKEN") {
 };
 const OS: &str = if cfg!(target_os = "macos") { "macos" } else if cfg!(windows) { "windows" } else { "linux" };
 
-fn origin() -> String { std::env::var("PUBLIK_ORIGIN").unwrap_or_else(|_| "https://publikhq.com".into()) } // PUBLIK_ORIGIN: tests only
+pub(crate) fn origin() -> String { std::env::var("PUBLIK_ORIGIN").ok().filter(|o| is_test_origin(o)).unwrap_or_else(|| "https://publikhq.com".into()) } // PUBLIK_ORIGIN: tests only
+/// Only a server on this computer can stand in for publik, so the key cannot go to another one.
+fn is_test_origin(origin: &str) -> bool { origin.strip_prefix("http://127.0.0.1:").is_some_and(|port| !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit())) }
 pub fn default_base_url() -> String { format!("{}/api/v1", origin()) }
 
 pub enum Provider { Own { base_url: String, api_key: String }, Publik { base_url: String, api_key: String }, NeedsOwnKey }
@@ -350,6 +352,14 @@ pub fn search(base_url: &str, api_key: &str, q: &str, count: u8) -> Result<Vec<V
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn publik_origin_counts_only_for_a_server_on_this_computer() {
+        assert!(is_test_origin("http://127.0.0.1:8812"));
+        for bad in ["", "https://evil.example", "http://127.0.0.1:", "http://127.0.0.1:1@evil.example", "http://127.0.0.1:1.evil.example", "http://localhost:8812"] {
+            assert!(!is_test_origin(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn app_token_is_embedded() {

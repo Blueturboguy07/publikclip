@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { api } from '../api'
+import { opened } from '../report'
 import type { PublikStatus } from '../types'
 import { PUBLIK_DATA_PATH, PayChoice, PublikReady } from './PublikCard'
 
@@ -137,6 +138,7 @@ export default function KeyModal({ onClose }: Props) {
   const [hasKey, setHasKey] = useState<boolean | null>(null)
   const [saved, setSaved] = useState(false)
 
+  useEffect(() => opened('brain & keys'), [])
   useEffect(() => {
     invoke<{ has_gemini_key: boolean }>('get_setup_state').then((s) =>
       setHasKey(s.has_gemini_key)

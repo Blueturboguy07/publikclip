@@ -1,6 +1,6 @@
 [package]
 name = "publikclip-app"
-version = "0.2.15"
+version = "0.2.16"
 description = "publikclip — long video in, scored vertical clips out"
 license = "AGPL-3.0-or-later"
 edition = "2021"
@@ -20,10 +20,18 @@ uuid = { version = "1", features = ["v4"] }
 tauri-plugin-updater = "2.14"
 tokio = { version = "1", features = ["time"] }
 tauri-plugin-single-instance = "2"
+# "Report a Bug" (src/publik_report.rs): the call with its pictures. The same reqwest and TLS as the updater's.
+reqwest = { version = "0.13", default-features = false, features = ["json", "multipart", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+base64 = "0.22"
 
-# macOS: the answer to a quit from the menu or the Dock (main.rs). Tauri uses this version already.
+# macOS: the answer to a quit from the menu or the Dock (main.rs), "Report a Bug" in the Dock menu (publik_dock.rs). Tauri uses this version already.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
+
+# Windows: "Report a Bug" in the taskbar menu (src/publik_report.rs).
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.58", features = ["Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem"] }
 
 [dev-dependencies]
 # The daily-check test in src/updates.rs runs the schedule on tokio's paused clock (fake timers).
