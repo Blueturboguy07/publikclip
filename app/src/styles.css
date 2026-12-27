@@ -913,6 +913,7 @@ body {
   gap: 22px;
 }
 .loop > * { position: relative; z-index: 2; }
+.loop > .modal-scrim { position: fixed; z-index: 10; } /* the rule above put the dialogs into the page, under the bug button */
 
 .loop-head {
   display: flex;
