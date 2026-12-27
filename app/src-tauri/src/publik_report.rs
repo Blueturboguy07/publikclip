@@ -152,6 +152,10 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     }
     #[cfg(target_os = "windows")]
     {
+        // The installer gives this ID to the shortcut. Without it, Windows chose another ID on the first start after the
+        // installation, and the taskbar menu had no "Report a Bug". It must be set before the first window.
+        let id = windows::core::HSTRING::from(app.config().identifier.as_str());
+        let _ = unsafe { windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(&id) };
         if std::env::args().any(|a| a == ARGUMENT) {
             open(app);
         }
