@@ -1,5 +1,7 @@
 // Runs inside the app's own web view, before the page's code.
 ;(() => {
+  // The step "Found a bug? Have an idea?" would lie over the page that a test presses.
+  localStorage.setItem('publik-feedback-step', '1')
   const real = (...a) => window.__TAURI_INTERNALS__.invoke(...a)
   const calls = (window.__calls = [])
   const answers = (window.__answers = {})

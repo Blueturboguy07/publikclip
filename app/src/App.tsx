@@ -49,6 +49,15 @@ export default function App() {
   const videoSecRef = useRef(videoSec)
   videoSecRef.current = videoSec
 
+  // The step "Found a bug? Have an idea?", one time, for a person who had the app before the last page of the
+  // first pages had it. It waits for the studio with no run and no dialog of the app.
+  const quiet = useRef(false)
+  quiet.current = view === 'studio' && !running && !cancelling && !askQuit
+  useEffect(
+    () => PublikReport.step({ ready: () => quiet.current && document.hasFocus() && !document.querySelector('.modal-scrim') }),
+    []
+  )
+
   const refreshJobs = useCallback(() => {
     api.listJobs().then(setJobs).catch(() => setJobs([]))
   }, [])
