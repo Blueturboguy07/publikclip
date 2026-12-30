@@ -184,6 +184,17 @@ body {
   margin-bottom: 34px;
 }
 .ob-body em { color: var(--text); font-style: normal; }
+.ob-body strong { display: block; margin-top: 14px; color: var(--text); }
+.ob-bug {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 22px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
 .ob-cards { display: grid; gap: 14px; margin-bottom: 20px; }
 .ob-card {
   background: var(--panel);

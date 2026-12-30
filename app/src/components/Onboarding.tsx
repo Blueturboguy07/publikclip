@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { api } from '../api'
 import type { PublikStatus } from '../types'
@@ -18,6 +18,41 @@ import { DATA_LEAVES, PayChoice, PublikReady } from './PublikCard'
 
 interface Props {
   onDone: () => void
+}
+
+/** The last page: where bug reports and ideas go. The texts and the picture are the ones of publik-report.js. */
+function Feedback({ onDone }: Props) {
+  const words = PublikReport.stepWords()
+  const bug = useRef<HTMLSpanElement>(null)
+  useEffect(() => bug.current?.replaceChildren(PublikReport.icon(28)), [])
+  const done = () => {
+    PublikReport.stepSeen()
+    onDone()
+  }
+  return (
+    <section className="ob-step">
+      <span className="ob-bug" ref={bug} />
+      <h2 className="ob-h2">{words.title}</h2>
+      <p className="ob-body">
+        {words.text}
+        <strong>{words.reply}</strong>
+      </p>
+      <div className="publik-actions">
+        <button className="btn-primary" autoFocus onClick={done}>
+          {words.ok}
+        </button>
+        <button
+          className="btn-secondary"
+          onClick={() => {
+            done()
+            PublikReport.openReport()
+          }}
+        >
+          {words.send}
+        </button>
+      </div>
+    </section>
+  )
 }
 
 export default function Onboarding({ onDone }: Props) {
@@ -159,11 +194,12 @@ export default function Onboarding({ onDone }: Props) {
             <span className="mono">.publikclip</span> folder in your home folder (on Windows,
             the uninstaller asks).
           </p>
-          <button className="btn-primary" onClick={onDone}>
-            Open the studio
+          <button className="btn-primary" onClick={() => setStep(3)}>
+            Continue
           </button>
         </section>
       )}
+      {step === 3 && <Feedback onDone={onDone} />}
     </div>
   )
 }
