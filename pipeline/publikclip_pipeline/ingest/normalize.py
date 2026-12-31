@@ -31,9 +31,10 @@ class FfmpegError(Exception):
 
 
 def _run(args: list[str], timeout: float) -> subprocess.CompletedProcess:
-    proc = subprocess.run(
-        args, capture_output=True, text=True, timeout=timeout
-    )
+    try:
+        proc = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired as err:
+        raise FfmpegError(f"{args[0]} did not finish within {timeout:.0f} s and was stopped") from err
     if proc.returncode != 0:
         tail = (proc.stderr or "")[-4000:]
         raise FfmpegError(f"{args[0]} failed ({proc.returncode}): {tail}")
@@ -64,6 +65,20 @@ def _parse_rate(rate: str | None) -> float:
         return 0.0
 
 
+def _quarter_turned(video: dict) -> bool:
+    """True when the stream carries a display rotation of 90 or 270 degrees (phone and screen recordings). ffmpeg and
+    OpenCV turn such frames upright while decoding, so the picture we work on has width and height swapped."""
+    turns = [d.get("rotation") for d in video.get("side_data_list") or [] if isinstance(d, dict)]
+    turns.append((video.get("tags") or {}).get("rotate"))
+    for turn in turns:
+        try:
+            if turn is not None and round(float(turn)) % 180 == 90:
+                return True
+        except (TypeError, ValueError):
+            continue
+    return False
+
+
 def probe(path: Path) -> Probe:
     out = _run(
         [
@@ -86,10 +101,13 @@ def probe(path: Path) -> Probe:
     # measured average frame rate is the standard VFR signature.
     vfr = avg > 0 and real > 0 and abs(real - avg) / max(real, avg) > 0.02
     start_time = float(video.get("start_time") or fmt.get("start_time") or 0.0)
+    width, height = int(video.get("width", 0)), int(video.get("height", 0))
+    if _quarter_turned(video):
+        width, height = height, width
     return Probe(
         duration_sec=float(fmt.get("duration") or video.get("duration") or 0.0),
-        width=int(video.get("width", 0)),
-        height=int(video.get("height", 0)),
+        width=width,
+        height=height,
         fps=avg or real or 30.0,
         vfr=vfr,
         start_time=start_time,

@@ -179,3 +179,9 @@ def test_batch_prompt_names_every_moment_by_index():
     assert "=== Moment 4 (20 seconds) ===" in text and "=== Moment 9 (30 seconds) ===" in text
     assert "laugh at 3s" in text and "There are 2 moments" in text
     assert rubric.T1_BATCH_SCHEMA["properties"]["moments"]["items"]["required"][0] == "index"
+
+
+def test_a_long_video_gets_more_finalists():
+    from publikclip_pipeline.scoring.stage import select_count
+
+    assert [select_count(s) for s in (None, 0, 600, 1799, 1800, 5400, 36000)] == [12, 12, 12, 12, 16, 24, 24]

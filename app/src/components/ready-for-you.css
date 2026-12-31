@@ -1,0 +1,59 @@
+/* Ready for you review cards: square corners, 100% tokenized */
+.review-list { display: grid; gap: var(--sp-3); }
+
+.review-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--card-shadow);
+}
+
+.review-card video {
+  width: clamp(104px, 14vw, 128px);
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  align-self: flex-start;
+  flex-shrink: 0;
+  background: var(--media-ink);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.review-detail { min-width: 0; flex: 1; }
+.review-detail h2 { margin: 0 0 var(--sp-1); font-size: var(--t-16); overflow-wrap: anywhere; }
+.review-detail p { margin: var(--sp-1) 0; overflow-wrap: anywhere; font-size: var(--t-13); }
+.review-detail header p, .review-until, .review-empty { color: var(--dim); font-size: var(--t-12); }
+.review-caption { white-space: pre-wrap; }
+.review-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-3); }
+.review-actions:empty { display: none; }
+.review-field { display: grid; gap: var(--sp-1); margin-top: var(--sp-3); font-size: var(--t-13); }
+.review-field textarea, .review-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--btn-radius);
+  color: var(--text);
+  background: var(--ink);
+  font: inherit;
+}
+.review-field textarea { resize: vertical; }
+.review-market-mode { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
+.review-market-mode select {
+  color: var(--text);
+  background: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--btn-radius);
+  padding: var(--sp-1) var(--sp-2);
+  font: var(--t-13) var(--body);
+}
+
+@media (max-width: 480px) {
+  .review-card { flex-wrap: wrap; }
+  .review-detail { flex-basis: 100%; }
+}

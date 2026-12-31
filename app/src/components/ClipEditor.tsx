@@ -1,918 +1,2236 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { DragEvent } from 'react'
-import { invoke } from '@tauri-apps/api/core'
-import { listen } from '@tauri-apps/api/event'
-import { api } from '../api'
-import { noteError } from '../report'
+import type { DragEvent, ReactNode } from 'react'
+import { revealItemInDir } from '@tauri-apps/plugin-opener'
+import { bot } from '../api'
+import '../desk/ux-b.css'
+import { Icon, platformIcon } from '../desk/ui'
+import { noteError, opened } from '../report'
 import AudioPanel from './AudioPanel'
+import { ClipCaptionAndPostPanel } from './ClipCaptionAndPostPanel'
+import {
+  audioList,
+  clipSet,
+  exportClip,
+  getConnectedAccounts,
+  getEditContext,
+  isTauriRuntime,
+  mediaUrl,
+  saveClipEdits,
+  suggestAudio,
+  suggestVisuals
+} from '../editor/bridge'
+import {
+  clipKey,
+  getBotSyncState,
+  noteBotCopy,
+  getClipRenderState,
+  getEditRev,
+  noteClipEdit,
+  persistClipEdit,
+  preparePostingRender,
+  startClipRender,
+  subscribeClipSync,
+  syncBotEdit,
+  type BotSyncState
+} from '../editor/renderSync'
+import {
+  ENGINE_CAMERA_MODES,
+  ENGINE_CAPTION_PRESETS,
+  ENGINE_OVERLAY_ANIMS,
+  HEADLINE_BOX_PAD,
+  HEADLINE_CSS_FONT_RATIO,
+  HEADLINE_CENTER_Y_PCT,
+  HEADLINE_MAX_WIDTH_PCT,
+  HEADLINE_PLAY_RES_X,
+  isSupportedCaptionPreset,
+  HOUSE_CAPTIONS,
+  layoutHeadline,
+  resolveCaptionPreset
+} from '../editor/styles'
+import {
+  cropAt,
+  editPieces,
+  layoutLabel,
+  pieceAt,
+  piecesDuration,
+  toOutputTime,
+  toSourceTime
+} from '../editor/replay'
+import type {
+  BridgeAccount,
+  EditContext,
+  EditState,
+  EditorStatus,
+  EditorTab,
+  HeadlineState,
+  OverlayItem
+} from '../editor/types'
 import type { AudioItem, LibraryItem } from '../types'
+import '../editor/editor.css'
 
-/**
- * The per-clip timeline editor. One horizontal timeline over a ±45s context
- * window: waveform, word blocks, event badges, free-drag bounds handles,
- * click-to-toggle dead-space cuts, and an overlay track with drag/resize/
- * delete + opt-in animation per item. RE-RENDER CLIP applies everything.
- */
+const ED_ICONS = {
+  play: 'M7 5l11 7-11 7z',
+  pause: 'M8 5v14M16 5v14',
+  redo: 'M15 7l5 5-5 5M20 12H10a5 5 0 0 0 0 8',
+  chevron: 'M6 9l6 6 6-6',
+  plus: 'M12 5v14M5 12h14'
+} as const
 
-interface Word { word: string; start: number; end: number; speaker?: number }
-interface Cut { start: number; end: number; kept: boolean; reason: string }
-interface OverlayItem {
-  id: string; query: string; source: string; image_path: string
-  start: number; end: number; x: number; y: number; scale: number
-  animation: string; phrase: string
-}
-interface EditState {
-  start: number; end: number
-  caption_preset: string | null; camera_mode: string | null
-  remove_dead_space: boolean; disabled_cuts: number[]
-  overlays: OverlayItem[]
-  audio: AudioItem[]
-}
-interface EditContext {
-  ok: boolean
-  window: { start: number; end: number }
-  media_path: string
-  probe: { width: number; height: number }
-  trajectory: { fps: number; frames: number[][] } | null
-  edit: EditState
-  words: Word[]
-  rms: number[]
-  rms_grid: number
-  events: { type: string; start: number; end: number }[]
-  auto_cuts: Cut[]
-  run_caption_preset: string
+function EdIcon({ name }: { name: keyof typeof ED_ICONS }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d={ED_ICONS[name]} />
+    </svg>
+  )
 }
 
-const PRESETS = ['classic', 'beast', 'hormozi', 'minimal', 'karaoke-pop']
-const CAMERAS = ['cut', 'pan', 'locked']
-const ANIMS = ['none', 'pop', 'ping']
+const MAX_HISTORY = 50
+const MIN_CLIP_SEC = 3.0
 
 function fmt(t: number): string {
-  const m = Math.floor(t / 60)
-  const s = (t % 60).toFixed(1)
+  const safe = Math.max(0, t)
+  const m = Math.floor(safe / 60)
+  const s = (safe % 60).toFixed(1)
   return `${m}:${s.padStart(4, '0')}`
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v))
 }
 
 interface Props {
   jobId: string
   clipIndex: number
-  /** The clip's place in the clip list (1-based) and the list's length, for the header. */
   clipNumber?: number
   clipCount?: number
   onClose: () => void
   onRendered: () => void
+  /** Optional metadata supplied by Review or Clips */
+  clipId?: string
+  clipTitle?: string
+  renderedPath?: string | null
+  topBarLeft?: ReactNode
+  topBarExtra?: ReactNode
+  belowTopBar?: ReactNode
 }
 
-export default function ClipEditor({ jobId, clipIndex, clipNumber, clipCount, onClose, onRendered }: Props) {
+const TABS: { id: EditorTab; label: string }[] = [
+  { id: 'captions', label: 'Captions' },
+  { id: 'headline', label: 'Headline' },
+  { id: 'sound', label: 'Sound' },
+  { id: 'crop', label: 'Crop' },
+  { id: 'trim', label: 'Trim' }
+]
+
+/** The library name, or for a built-in effect its id in words ("whoosh_in" reads "Whoosh in"). */
+function soundName(id: string, item?: LibraryItem): string {
+  if (item?.name) return item.name
+  const words = id.replace(/[_-]+/g, ' ').trim()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+export default function ClipEditor({
+  jobId,
+  clipIndex,
+  clipNumber,
+  clipCount,
+  onClose,
+  onRendered,
+  clipId,
+  clipTitle,
+  renderedPath,
+  topBarLeft,
+  topBarExtra,
+  belowTopBar
+}: Props) {
   const [ctx, setCtx] = useState<EditContext | null>(null)
   const [edit, setEdit] = useState<EditState | null>(null)
-  const [rendering, setRendering] = useState(false)
-  const [renderMsg, setRenderMsg] = useState('')
-  const [suggesting, setSuggesting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [selectedOverlay, setSelectedOverlay] = useState<string | null>(null)
-  const [selectedAudio, setSelectedAudio] = useState<string | null>(null)
-  const [showLibrary, setShowLibrary] = useState(false)
-  const [suggestingAudio, setSuggestingAudio] = useState(false)
-  const [libraryIndex, setLibraryIndex] = useState<Record<string, LibraryItem>>({})
-  const [audioDropHover, setAudioDropHover] = useState(false)
-  const railRef = useRef<HTMLDivElement>(null)
-  const dragRef = useRef<{ kind: string; id?: string; edge?: 'l' | 'r' } | null>(null)
-  const monitorDragRef = useRef<{ id: string; el: HTMLImageElement } | null>(null)
-
-  // --- source-monitor player state ---------------------------------------
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const stageRef = useRef<HTMLDivElement>(null)        // the 9:16 output frame
-  const playheadRef = useRef<HTMLDivElement>(null)     // moved via rAF, no re-render
+  const [past, setPast] = useState<EditState[]>([])
+  const [future, setFuture] = useState<EditState[]>([])
+  const [tab, setTab] = useState<EditorTab>('captions')
+  const [visitedPost, setVisitedPost] = useState<string | null>(null)
+  const [status, setStatus] = useState<EditorStatus>({ kind: 'ready' })
+  useEffect(() => opened('clip editor'), [])
+  useEffect(() => {
+    if (status.kind === 'failed') noteError('The clip editor showed an error', status.detail)
+  }, [status])
   const [playing, setPlaying] = useState(false)
-  const [timeLabel, setTimeLabel] = useState('')
-  const editRef = useRef<EditState | null>(null)       // rAF reads latest edit
-  editRef.current = edit
-  const ctxRef = useRef<EditContext | null>(null)
-  ctxRef.current = ctx
-  const cutsRef = useRef<Cut[]>([])
-  const seekPending = useRef<number | null>(null)
+  const [playhead, setPlayhead] = useState(0)
+  const [previewMode, setPreviewMode] = useState<'source' | 'rendered'>('source')
+  const [latestRenderedPath, setLatestRenderedPath] = useState<string | null>(renderedPath ?? null)
+  const [hasUnrenderedEdits, setHasUnrenderedEdits] = useState(false)
+  const [renderRev, setRenderRev] = useState(0)
 
-  const reload = useCallback(() => {
-    invoke<EditContext>('edit_tool', { args: ['context', jobId, String(clipIndex)] })
-      .then((c) => {
-        setCtx(c)
-        setEdit(c.edit)
-      })
-      .catch((e) => setError(String(e)))
+  const [selectedOv, setSelectedOv] = useState<string | null>(null)
+  const [selectedAudio, setSelectedAudio] = useState<string | null>(null)
+  const [showAudioLib, setShowAudioLib] = useState(false)
+  const [libraryIndex, setLibraryIndex] = useState<Record<string, LibraryItem>>({})
+  const [suggesting, setSuggesting] = useState(false)
+  const [suggestingAudio, setSuggestingAudio] = useState(false)
+
+  // Connected accounts for "Queue for"
+  const [accounts, setAccounts] = useState<BridgeAccount[]>([])
+  const [queueAccount, setQueueAccount] = useState('')
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const queueMenuRef = useRef<HTMLDivElement>(null)
+  const [queueBusy, setQueueBusy] = useState(false)
+  const [queueResult, setQueueResult] = useState<{ ok: boolean; text: string } | null>(null)
+  const [queuedClip, setQueuedClip] = useState<{ key: string; id: string } | null>(null)
+  const key = clipKey(jobId, clipIndex)
+  const shownEditRev = getEditRev(jobId, clipIndex)
+  const effectiveClipId = clipId ?? (queuedClip?.key === key ? queuedClip.id : null)
+  useEffect(() => {
+    if (tab === 'post' && effectiveClipId) setVisitedPost(effectiveClipId)
+  }, [tab, effectiveClipId])
+  const [hasSavedEdit, setHasSavedEdit] = useState(false)
+  const [currentEditHash, setCurrentEditHash] = useState<string | null>(null)
+  const [botSync, setBotSync] = useState<BotSyncState>({ state: 'idle', editHash: null })
+  const [exportResult, setExportResult] = useState<{ ok: boolean; text: string; path?: string } | null>(null)
+
+  useEffect(() => {
+    if (!accountMenuOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (queueMenuRef.current && !queueMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false)
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAccountMenuOpen(false)
+    }
+    window.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [accountMenuOpen])
+
+  const [stageSize, setStageSize] = useState({ w: 286, h: 508 })
+  const [cropBox, setCropBox] = useState<[number, number, number, number] | null>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const tlRef = useRef<HTMLDivElement>(null)
+  const ovRailRef = useRef<HTMLDivElement>(null)
+  const audRailRef = useRef<HTMLDivElement>(null)
+  const activeKeyRef = useRef(clipKey(jobId, clipIndex))
+  activeKeyRef.current = clipKey(jobId, clipIndex)
+  const onRenderedRef = useRef(onRendered)
+  onRenderedRef.current = onRendered
+  const handledRenderRunRef = useRef(0)
+  useEffect(() => {
+    activeKeyRef.current = key
+    return () => { activeKeyRef.current = '' }
+  }, [key])
+
+  // Synchronize per-clip UI state when switching clips
+  useEffect(() => {
+    setLatestRenderedPath(renderedPath ?? null)
+    setPreviewMode('source')
+    setHasUnrenderedEdits(false)
+    setHasSavedEdit(false)
+    setCurrentEditHash(null)
+    setBotSync(getBotSyncState(jobId, clipIndex))
+    setQueueBusy(false)
+    setQueueResult(null)
+    setExportResult(null)
   }, [jobId, clipIndex])
 
-  useEffect(reload, [reload])
+  // Load connected accounts once via bridge
   useEffect(() => {
-    if (error) noteError('The clip editor showed an error', error)
-  }, [error])
-
-  // Library items placed on the track carry only an id/path — keep a
-  // name/tags/bpm lookup so already-placed blocks can show a real label.
-  const reloadLibraryIndex = useCallback(() => {
-    api.audioList().then((r) => {
-      const index: Record<string, LibraryItem> = {}
-      for (const it of r.items) index[it.id] = it
-      setLibraryIndex(index)
+    let alive = true
+    void getConnectedAccounts().then(({ accounts: list }) => {
+      if (!alive) return
+      setAccounts(list)
+      if (list.length > 0) setQueueAccount((cur) => cur || list[0].id)
     })
+    return () => {
+      alive = false
+    }
   }, [])
-  useEffect(reloadLibraryIndex, [reloadLibraryIndex])
+
+  const reloadLibraryIndex = useCallback(() => {
+    void audioList()
+      .then((r) => {
+        const idx: Record<string, LibraryItem> = {}
+        for (const it of r.items) idx[it.id] = it
+        setLibraryIndex(idx)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
-    let un: (() => void) | null = null
-    listen<{ event: string; stage?: string; message?: string; ok?: boolean; error?: string }>(
-      'pipeline-event',
-      ({ payload }) => {
-        if (payload.stage === 'bootstrap') return // the starter pack: AudioPanel shows it
-        if (payload.event === 'progress') setRenderMsg(payload.message ?? '')
-        if (payload.event === 'result') {
-          setRendering(false)
-          if (payload.ok) {
-            setRenderMsg('done ✓')
-            onRendered()
-          } else setError(String(payload.error))
+    reloadLibraryIndex()
+  }, [reloadLibraryIndex])
+
+  // Subscribe to module-level render and bot use_edit updates for this (jobId, clipIndex) only.
+  // Leaving the editor or switching clips unsubscribes UI updates while the render + use_edit
+  // continues in renderSync.ts (ED5, ED12).
+  useEffect(() => {
+    const key = clipKey(jobId, clipIndex)
+    const initialRender = getClipRenderState(jobId, clipIndex)
+    handledRenderRunRef.current =
+      initialRender && initialRender.status !== 'rendering' ? initialRender.runId : 0
+
+    return subscribeClipSync(jobId, clipIndex, () => {
+      if (activeKeyRef.current !== key) return
+      setBotSync(getBotSyncState(jobId, clipIndex))
+
+      const r = getClipRenderState(jobId, clipIndex)
+      if (!r) return
+      if (r.status === 'rendering') {
+        setStatus({ kind: 'rendering', detail: r.progress || 'Rendering clip...' })
+        return
+      }
+      if (r.runId === handledRenderRunRef.current) return
+      handledRenderRunRef.current = r.runId
+
+      if (r.status === 'failed') {
+        setStatus({
+          kind: 'failed',
+          detail: r.error || 'Render failed without a reason.'
+        })
+        return
+      }
+      if (r.status === 'done') {
+        if (r.renderedPath) setLatestRenderedPath(r.renderedPath)
+        setRenderRev((n) => n + 1)
+        setHasSavedEdit(r.hasSavedEdit)
+        if (r.diskEditHash) setCurrentEditHash(r.diskEditHash)
+        if (!r.stillCurrent) {
+          setHasUnrenderedEdits(true)
+          setStatus({ kind: 'saved', detail: 'Edited during render. Render again.' })
+          onRenderedRef.current()
+          return
+        }
+        setHasUnrenderedEdits(false)
+        setStatus({ kind: 'ready', detail: 'Render complete' })
+        onRenderedRef.current()
+      }
+    })
+  }, [jobId, clipIndex])
+
+  // Load edit context when jobId / clipIndex changes
+  useEffect(() => {
+    let alive = true
+    const key = clipKey(jobId, clipIndex)
+    setCtx(null)
+    setEdit(null)
+    setPast([])
+    setFuture([])
+    setSelectedOv(null)
+    setSelectedAudio(null)
+    setStatus({ kind: 'saving', detail: 'Loading clip...' })
+    void getEditContext(jobId, clipIndex)
+      .then((res) => {
+        if (!alive || activeKeyRef.current !== key) return
+        if (!res.ok || !res.edit) {
+          setStatus({ kind: 'failed', detail: res.error ?? 'Could not load clip editor context.' })
+          return
+        }
+        const rawPreset = res.edit.caption_preset ?? res.run_caption_preset
+        const safePreset = isSupportedCaptionPreset(rawPreset)
+          ? rawPreset
+          : ENGINE_CAPTION_PRESETS[0].id
+        // An automatic clip has a caption look and a camera of its own: they stay until the user picks another.
+        const own = Boolean(res.automatic_ranges?.length)
+        const hydratedEdit: EditState = {
+          ...res.edit,
+          caption_preset: own && !res.edit.caption_preset ? null : safePreset,
+          camera_mode: res.edit.camera_mode ?? (own ? null : 'cut'),
+          headline: res.edit.headline ?? {
+            text: clipTitle ?? '',
+            enabled: false,
+            start: 0,
+            end: Math.min(3.5, Math.max(1, res.edit.end - res.edit.start))
+          }
+        }
+        const diskRenderedPath = res.rendered_path !== undefined ? res.rendered_path : (renderedPath ?? null)
+        const diskCurrent =
+          res.render_current !== undefined ? res.render_current : Boolean(diskRenderedPath)
+        const diskSavedEdit = Boolean(res.has_saved_edit)
+        const diskHash = res.edit_hash ?? null
+        const activeRender = getClipRenderState(jobId, clipIndex)
+
+        setLatestRenderedPath(diskRenderedPath)
+        setHasUnrenderedEdits(!diskCurrent)
+        setHasSavedEdit(diskSavedEdit)
+        setCurrentEditHash(diskHash)
+
+        if (activeRender?.status === 'rendering') {
+          setBotSync(getBotSyncState(jobId, clipIndex))
+          setStatus({ kind: 'rendering', detail: activeRender.progress || 'Rendering clip...' })
+        } else {
+          if (clipId && diskSavedEdit && diskCurrent && diskHash) {
+            void syncBotEdit(jobId, clipIndex, clipId, diskHash)
+            setBotSync(getBotSyncState(jobId, clipIndex))
+          } else {
+            setBotSync({ state: 'idle', editHash: null })
+          }
+          setStatus({ kind: 'ready' })
+        }
+
+        setCtx(res)
+        setEdit(hydratedEdit)
+        setPlayhead(res.automatic_ranges?.[0]?.[0] ?? hydratedEdit.start)
+      })
+      .catch((err) => {
+        if (!alive || activeKeyRef.current !== key) return
+        setStatus({ kind: 'failed', detail: err instanceof Error ? err.message : String(err) })
+      })
+    return () => {
+      alive = false
+    }
+  }, [jobId, clipIndex, clipTitle, clipId])
+
+  // Measure 9:16 stage so trajectory crop transform stays exact across 960/1280/1600 px
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect
+      if (r && r.width > 0 && r.height > 0) {
+        setStageSize({ w: r.width, h: r.height })
+      }
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ctx])
+
+  const persistEdit = useCallback(
+    async (next: EditState) => {
+      const key = clipKey(jobId, clipIndex)
+      noteClipEdit(jobId, clipIndex)
+      setHasSavedEdit(true)
+      setCurrentEditHash(null)
+      setHasUnrenderedEdits(true)
+      setBotSync({ state: 'idle', editHash: null })
+      setExportResult(null)
+      setQueueResult(null)
+      setStatus({ kind: 'saving', detail: 'Saving...' })
+      try {
+        await persistClipEdit(jobId, clipIndex, next)
+        if (activeKeyRef.current !== key) return
+        setStatus({ kind: 'saved', detail: 'Edits saved' })
+      } catch (err) {
+        if (activeKeyRef.current !== key) return
+        setStatus({
+          kind: 'failed',
+          detail: err instanceof Error ? err.message : String(err)
+        })
+      }
+    },
+    [jobId, clipIndex]
+  )
+
+  /** Apply an edit change, push previous snapshot to Undo stack, and save. */
+  const commitEdit = useCallback(
+    (next: EditState, prevOverride?: EditState) => {
+      setEdit((current) => {
+        const snapshot = prevOverride ?? current
+        if (snapshot) {
+          setPast((p) => [...p.slice(-(MAX_HISTORY - 1)), structuredClone(snapshot)])
+          setFuture([])
+        }
+        return next
+      })
+      void persistEdit(next)
+    },
+    [persistEdit]
+  )
+
+  const handleUndo = useCallback(() => {
+    if (!edit || past.length === 0) return
+    const previous = past[past.length - 1]
+    setPast((p) => p.slice(0, -1))
+    setFuture((f) => [structuredClone(edit), ...f.slice(0, MAX_HISTORY - 1)])
+    setEdit(previous)
+    void persistEdit(previous)
+  }, [edit, past, persistEdit])
+
+  const handleRedo = useCallback(() => {
+    if (!edit || future.length === 0) return
+    const next = future[0]
+    setFuture((f) => f.slice(1))
+    setPast((p) => [...p.slice(-(MAX_HISTORY - 1)), structuredClone(edit)])
+    setEdit(next)
+    void persistEdit(next)
+  }, [edit, future, persistEdit])
+
+  // Keyboard shortcuts: Space play/pause, Left/Right seek, Cmd/Ctrl+Z Undo, Cmd/Ctrl+Shift+Z / Y Redo, Cmd/Ctrl+S Render
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null
+      const typing =
+        target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) handleRedo()
+        else handleUndo()
+        return
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault()
+        handleRedo()
+        return
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        if (status.kind !== 'rendering') void handleRender()
+        return
+      }
+      if (!typing && e.code === 'Space') {
+        e.preventDefault()
+        togglePlay()
+        return
+      }
+      if (!typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        const v = videoRef.current
+        if (v && Number.isFinite(v.currentTime)) {
+          e.preventDefault()
+          const step = e.shiftKey ? 5 : 1
+          const delta = e.key === 'ArrowRight' ? step : -step
+          const next = Math.max(0, v.currentTime + delta)
+          v.currentTime = Number.isFinite(v.duration) ? Math.min(v.duration, next) : next
+          setPlayhead(v.currentTime)
         }
       }
-    ).then((u) => (un = u))
-    return () => un?.()
-  }, [onRendered])
-
-  const win = ctx?.window
-  const span = win ? win.end - win.start : 1
-  const toPx = useCallback(
-    (t: number) => (win ? ((t - win.start) / span) * 100 : 0),
-    [win, span]
-  )
-  const fromClientX = useCallback(
-    (clientX: number): number => {
-      const rail = railRef.current
-      if (!rail || !win) return 0
-      const rect = rail.getBoundingClientRect()
-      const frac = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
-      return win.start + frac * span
-    },
-    [win, span]
-  )
-
-  // ---- player mechanics ---------------------------------------------------
-  // Throttled latest-wins seek: while the decoder is mid-seek, remember only
-  // the newest target — continuous handle-drags stay smooth on a big file.
-  const seekTo = useCallback((t: number) => {
-    const v = videoRef.current
-    if (!v) return
-    if (v.seeking) {
-      seekPending.current = t
-    } else {
-      v.currentTime = t
     }
-  }, [])
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
 
-  useEffect(() => {
-    const v = videoRef.current
-    if (!v) return
-    const onSeeked = () => {
-      if (seekPending.current !== null) {
-        const t = seekPending.current
-        seekPending.current = null
-        v.currentTime = t
+  // Keep video synced + live trajectory crop transform
+  const updateCropTransform = useCallback(
+    (t: number) => {
+      const v = videoRef.current
+      if (!v || !ctx) return
+      if (previewMode === 'rendered') {
+        v.style.transform = ''
+        v.style.width = '100%'
+        v.style.height = '100%'
+        return
       }
-    }
-    v.addEventListener('seeked', onSeeked)
-    return () => v.removeEventListener('seeked', onSeeked)
-  }, [ctx?.media_path])
+      const { width: srcW, height: srcH } = ctx.probe
+      let x: number
+      let y: number
+      let w: number
+      let h: number
+      if (edit?.camera_mode === 'locked' || !ctx.trajectory?.frames?.length) {
+        w = Math.round(srcH * (9 / 16))
+        h = srcH
+        x = Math.round((srcW - w) / 2)
+        y = 0
+      } else if (ctx.trajectories?.length) {
+        ;[x, y, w, h] = cropAt(ctx, t) ?? ctx.trajectory.frames[0]
+      } else {
+        const frames = ctx.trajectory.frames
+        const fi = clamp(
+          Math.floor((t - ctx.edit.start) * ctx.trajectory.fps),
+          0,
+          frames.length - 1
+        )
+        ;[x, y, w, h] = frames[fi]
+      }
+      setCropBox([Math.round(x), Math.round(y), Math.round(w), Math.round(h)])
+      const scale = stageSize.w / w
+      v.style.width = `${srcW}px`
+      v.style.height = `${srcH}px`
+      v.style.transform = `scale(${scale}) translate(${-x}px, ${-y}px)`
+    },
+    [ctx, edit?.camera_mode, previewMode, stageSize.w]
+  )
 
-  // rAF loop: playhead position, time label, edit-preview jump-cuts,
-  // stop at the out point. timeupdate fires ~4Hz — useless for an editor.
   useEffect(() => {
+    updateCropTransform(playhead)
+  }, [playhead, updateCropTransform])
+
+  // The ranges an automatic clip plays; null for every other clip
+  const pieces = useMemo(() => (ctx && edit ? editPieces(ctx, edit) : null), [ctx, edit])
+  const pieceRef = useRef(0)
+
+  function sourceTimeOf(renderedTime: number, start: number) {
+    return pieces ? toSourceTime(pieces, renderedTime) : start + renderedTime
+  }
+
+  // Animation loop while playing
+  useEffect(() => {
+    if (!ctx || !edit || !playing) return
     let raf = 0
     const tick = () => {
       const v = videoRef.current
-      const e = editRef.current
-      if (v && e && win) {
-        const t = v.currentTime
-        if (playheadRef.current) {
-          const frac = Math.min(1, Math.max(0, (t - win.start) / span))
-          playheadRef.current.style.left = `${frac * 100}%`
-        }
-        // Vertical monitor: follow the camera trajectory — position the
-        // source video inside the 9:16 stage so the crop rect fills it.
-        const stage = stageRef.current
-        const c = ctxRef.current
-        if (stage && c && v.videoWidth) {
-          const Ch = stage.clientHeight
-          const traj = c.trajectory
-          let crop: number[]
-          if (traj && traj.frames.length) {
-            const idx = Math.max(
-              0,
-              Math.min(traj.frames.length - 1, Math.round((t - e.start) * traj.fps))
-            )
-            crop = traj.frames[idx]
-          } else {
-            const h = v.videoHeight
-            const w = (h * 9) / 16
-            crop = [(v.videoWidth - w) / 2, 0, w, h]
+      if (v) {
+        const t = previewMode === 'rendered' ? sourceTimeOf(v.currentTime, edit.start) : v.currentTime
+        if (previewMode === 'source' && pieces) {
+          const now = Math.min(pieceRef.current, pieces.length - 1)
+          if (t >= pieces[now].end - 0.02) {
+            if (now === pieces.length - 1) {
+              v.pause()
+              setPlaying(false)
+              setPlayhead(Math.max(pieces[now].start, pieces[now].end - 0.001))
+              return
+            }
+            pieceRef.current = now + 1
+            // Pieces that touch play on without a jump.
+            if (Math.abs(pieces[now + 1].start - pieces[now].end) > 0.02) v.currentTime = pieces[now + 1].start
           }
-          const [cx, cy, cw, chh] = crop
-          const s = Ch / chh
-          v.style.width = `${v.videoWidth * s}px`
-          v.style.maxWidth = 'none'
-          v.style.transform = `translate(${-cx * s}px, ${-cy * s}px)`
-          void cw
-        }
-        setTimeLabel(`${fmt(t)} / out ${fmt(e.end)}`)
-        if (!v.paused) {
-          // skip active dead-space cuts during preview playback
-          if (e.remove_dead_space) {
-            for (let i = 0; i < cutsRef.current.length; i++) {
-              const c = cutsRef.current[i]
-              if (!c.kept && !e.disabled_cuts.includes(i) && t >= c.start && t < c.end - 0.05) {
-                v.currentTime = c.end
-                break
-              }
+        } else if (previewMode === 'source' && edit.remove_dead_space) {
+          for (let i = 0; i < ctx.auto_cuts.length; i++) {
+            if (edit.disabled_cuts.includes(i)) continue
+            const c = ctx.auto_cuts[i]
+            if (t >= c.start && t < c.end - 0.04) {
+              v.currentTime = c.end
+              break
             }
           }
-          if (t >= e.end) {
-            v.pause()
-            setPlaying(false)
-            v.currentTime = e.start
-          }
         }
+        if (previewMode === 'source' && !pieces && t >= edit.end) {
+          v.pause()
+          setPlaying(false)
+          setPlayhead(edit.end)
+          return
+        }
+        setPlayhead(t)
+        updateCropTransform(t)
       }
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [win, span])
+  }, [ctx, edit, pieces, playing, previewMode, updateCropTransform])
 
-  useEffect(() => {
-    cutsRef.current = ctx?.auto_cuts ?? []
-  }, [ctx])
-
-  const togglePlay = useCallback(() => {
+  function seekTo(t: number) {
+    if (!ctx || !edit) return
+    const clamped = clamp(t, ctx.window.start, ctx.window.end)
+    setPlayhead(clamped)
+    if (pieces) pieceRef.current = pieceAt(pieces, clamped)
     const v = videoRef.current
-    const e = editRef.current
-    if (!v || !e) return
-    if (v.paused) {
-      if (v.currentTime < e.start - 0.01 || v.currentTime >= e.end - 0.05) v.currentTime = e.start
-      void v.play()
-      setPlaying(true)
-    } else {
+    if (v) {
+      try {
+        v.currentTime = previewMode !== 'rendered' ? clamped : pieces ? toOutputTime(pieces, clamped) : Math.max(0, clamped - edit.start)
+      } catch {
+        // video metadata may not be loaded yet
+      }
+    }
+    updateCropTransform(clamped)
+  }
+
+  function togglePlay() {
+    const v = videoRef.current
+    if (!v || !edit) return
+    if (playing) {
       v.pause()
       setPlaying(false)
+      return
     }
-  }, [])
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !(e.target instanceof HTMLInputElement)) {
-        e.preventDefault()
-        togglePlay()
-      }
+    if (previewMode === 'source' && pieces) {
+      const now = pieceAt(pieces, v.currentTime, pieceRef.current)
+      const p = pieces[now]
+      const over = now === pieces.length - 1 && v.currentTime >= p.end - 0.08
+      pieceRef.current = over ? 0 : now
+      if (over) v.currentTime = pieces[0].start
+      else if (v.currentTime < p.start || v.currentTime >= p.end) v.currentTime = p.start
+    } else if (previewMode === 'source' && (v.currentTime < edit.start || v.currentTime >= edit.end - 0.08)) {
+      v.currentTime = edit.start
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [togglePlay])
+    void v.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
+  }
 
-  // waveform path
-  const wavePath = useMemo(() => {
-    if (!ctx || !ctx.rms.length) return ''
-    const max = Math.max(...ctx.rms, 0.001)
-    const pts = ctx.rms.map((v, i) => {
-      const x = (i / (ctx.rms.length - 1)) * 100
-      return `${x.toFixed(2)},${(30 - (v / max) * 28).toFixed(1)}`
+  // Output duration calculation (ED2)
+  const outputDuration = useMemo(() => {
+    if (!ctx || !edit) return 0
+    if (pieces) return piecesDuration(pieces)
+    const raw = Math.max(0, edit.end - edit.start)
+    if (!edit.remove_dead_space) return raw
+    let cutSec = 0
+    ctx.auto_cuts.forEach((c, idx) => {
+      if (edit.disabled_cuts.includes(idx)) return
+      const s = Math.max(edit.start, c.start)
+      const e = Math.min(edit.end, c.end)
+      if (e > s) cutSec += e - s
     })
-    return `M0,30 L${pts.join(' L')} L100,30 Z`
-  }, [ctx])
+    return Math.max(0.5, raw - cutSec)
+  }, [ctx, edit, pieces])
 
-  useEffect(() => {
-    function onMove(e: MouseEvent) {
-      const drag = dragRef.current
-      if (!drag || !edit) return
-      const t = fromClientX(e.clientX)
-      if (drag.kind === 'bound-l') {
-        setEdit({ ...edit, start: Math.min(t, edit.end - 3) })
-        seekTo(t) // show the exact frame being cut to
-      } else if (drag.kind === 'bound-r') {
-        setEdit({ ...edit, end: Math.max(t, edit.start + 3) })
-        seekTo(t)
-      }
-      else if (drag.kind === 'scrub') seekTo(t)
-      else if (drag.kind === 'ov' && drag.id) {
-        setEdit({
-          ...edit,
-          overlays: edit.overlays.map((o) => {
-            if (o.id !== drag.id) return o
-            const rel = t - edit.start
-            if (drag.edge === 'l') return { ...o, start: Math.min(rel, o.end - 0.4) }
-            if (drag.edge === 'r') return { ...o, end: Math.max(rel, o.start + 0.4) }
-            const dur = o.end - o.start
-            return { ...o, start: Math.max(0, rel - dur / 2), end: Math.max(dur, rel + dur / 2) }
-          })
-        })
-      }
-      else if (drag.kind === 'audio' && drag.id) {
-        setEdit({
-          ...edit,
-          audio: edit.audio.map((a) => {
-            if (a.id !== drag.id) return a
-            const rel = t - edit.start
-            if (drag.edge === 'l') {
-              const endT = a.start + a.duration
-              const newStart = Math.max(0, Math.min(rel, endT - 0.2))
-              return { ...a, start: newStart, duration: endT - newStart }
-            }
-            if (drag.edge === 'r') return { ...a, duration: Math.max(0.2, rel - a.start) }
-            return { ...a, start: Math.max(0, rel - a.duration / 2) }
-          })
-        })
-      }
-    }
-    function onMonitorMove(e: MouseEvent) {
-      const md = monitorDragRef.current
-      const stage = stageRef.current
-      if (!md || !stage || !editRef.current) return
-      const rect = stage.getBoundingClientRect()
-      const iw = md.el.clientWidth
-      const ih = md.el.clientHeight
-      const nx = Math.min(1, Math.max(0, (e.clientX - rect.left - iw / 2) / Math.max(1, rect.width - iw)))
-      const ny = Math.min(1, Math.max(0, (e.clientY - rect.top - ih / 2) / Math.max(1, rect.height - ih)))
-      const cur = editRef.current
-      setEdit({
-        ...cur,
-        overlays: cur.overlays.map((o) => (o.id === md.id ? { ...o, x: nx, y: ny } : o))
-      })
-    }
-    function onUp() {
-      if (monitorDragRef.current && editRef.current) {
-        void persist(editRef.current)
-      }
-      dragRef.current = null
-      monitorDragRef.current = null
-    }
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mousemove', onMonitorMove)
-    window.addEventListener('mouseup', onUp)
-    return () => {
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('mousemove', onMonitorMove)
-      window.removeEventListener('mouseup', onUp)
-    }
-  }, [edit, fromClientX, seekTo])
+  // Length that headline, visuals and sound are placed on
+  const placeDur = !edit ? 0 : pieces ? piecesDuration(pieces) : edit.end - edit.start
 
-  async function persist(next: EditState) {
-    setEdit(next)
-    await invoke('save_clip_edits', { jobId, edits: { [String(clipIndex)]: next } })
+  function releaseRenderedPreview() {
+    // Release any active playback handle on the rendered output file before ffmpeg
+    // replaces it (prevents Windows WebView2 file-lock errors).
+    if (previewMode === 'rendered') {
+      const v = videoRef.current
+      if (v) {
+        v.pause()
+        v.removeAttribute('src')
+        v.load()
+      }
+      setPlaying(false)
+      setPreviewMode('source')
+    }
+    setQueueResult(null)
   }
 
-  async function doRender() {
-    if (!edit) return
-    await invoke('save_clip_edits', { jobId, edits: { [String(clipIndex)]: edit } })
-    setRendering(true)
-    setRenderMsg('starting…')
-    setError(null)
-    await invoke('run_edit_render', { jobId, clip: clipIndex })
+  // Render clip (ED5, ED12, ED14)
+  async function handleRender() {
+    if (!edit || getClipRenderState(jobId, clipIndex)?.status === 'rendering') return
+    releaseRenderedPreview()
+    await startClipRender({ jobId, clipIndex, clipId: effectiveClipId, edit })
   }
 
-  async function doSuggest(prefer: string) {
-    if (!edit) return
-    await invoke('save_clip_edits', { jobId, edits: { [String(clipIndex)]: edit } })
-    setSuggesting(true)
-    setError(null)
+  function prepareEditorPost(targetClipId: string, postNow: boolean): Promise<string> {
+    return preparePostingRender({
+      jobId,
+      clipIndex,
+      clipId: targetClipId,
+      postNow,
+      expectedRev: shownEditRev,
+      forceRender: postNow && hasUnrenderedEdits ? edit ?? undefined : undefined,
+      editorIsCurrent: () => activeKeyRef.current === key,
+      beforeRender: releaseRenderedPreview,
+      onContext: (fresh) => {
+        setHasUnrenderedEdits(!fresh.ok || !fresh.rendered_path || fresh.render_current === false)
+        setHasSavedEdit(Boolean(fresh.has_saved_edit))
+        setCurrentEditHash(fresh.edit_hash ?? null)
+      }
+    })
+  }
+
+  async function handleQueueFor() {
+    if (!effectiveClipId || !queueAccount) return
+    const key = clipKey(jobId, clipIndex)
+    const targetAccount = queueAccount
+    setQueueBusy(true)
+    setQueueResult(null)
     try {
-      const res = await invoke<{ ok: boolean; edit?: EditState; error?: string }>('edit_tool', {
-        args: ['suggest-visuals', jobId, String(clipIndex), '--prefer', prefer]
+      await prepareEditorPost(effectiveClipId, false)
+      const res = await clipSet(effectiveClipId, 'post_next', targetAccount)
+      if (activeKeyRef.current !== key) return
+      if (res.ok) {
+        const acct = accounts.find((a) => a.id === targetAccount)
+        const name = acct ? acct.handle || acct.id : targetAccount
+        setQueueResult({ ok: true, text: res.message || `Queued next for ${name}` })
+      } else {
+        setQueueResult({ ok: false, text: res.error || res.message || 'Could not queue clip for account.' })
+      }
+    } catch (err) {
+      if (activeKeyRef.current === key) {
+        setQueueResult({ ok: false, text: err instanceof Error ? err.message : String(err) })
+      }
+    } finally {
+      if (activeKeyRef.current === key) setQueueBusy(false)
+    }
+  }
+
+  // Queue a local Studio clip (without a bot clipId yet) via bot.clipQueue
+  async function handleSendToBot() {
+    if (!queueAccount || !latestRenderedPath) return
+    if (hasUnrenderedEdits) {
+      setQueueResult({ ok: false, text: 'Render first.' })
+      return
+    }
+    const targetAccount = queueAccount
+    const rev = getEditRev(jobId, clipIndex)
+    setQueueBusy(true)
+    setQueueResult(null)
+    try {
+      const fresh = await getEditContext(jobId, clipIndex)
+      if (activeKeyRef.current !== key) return
+      if (!fresh.ok || !fresh.rendered_path || fresh.render_current === false || getEditRev(jobId, clipIndex) !== rev) {
+        setQueueResult({ ok: false, text: 'Render first.' })
+        return
+      }
+      const res = await bot.clipQueue(fresh.rendered_path, targetAccount, {
+        title: clipTitle || undefined
       })
-      if (res.ok && res.edit) setEdit(res.edit)
-      else setError(res.error ?? 'no visuals found')
-    } catch (e) {
-      setError(String(e))
+      if (activeKeyRef.current !== key) return
+      if (res.ok) {
+        if (res.clip_id) {
+          setQueuedClip({ key, id: res.clip_id })
+          noteBotCopy(jobId, clipIndex, res.clip_id, fresh.edit_hash ?? null)
+          setBotSync(getBotSyncState(jobId, clipIndex))
+          setCurrentEditHash(fresh.edit_hash ?? null)
+        }
+        const acct = accounts.find((a) => a.id === targetAccount)
+        const name = acct ? acct.handle || acct.id : targetAccount
+        setQueueResult({ ok: true, text: `Sent to bot for ${name}.` })
+      } else {
+        setQueueResult({ ok: false, text: res.error || 'Could not queue clip in posting bot.' })
+      }
+    } catch {
+      if (activeKeyRef.current === key) setQueueResult({ ok: false, text: 'Could not reach the posting bot.' })
+    } finally {
+      if (activeKeyRef.current === key) setQueueBusy(false)
+    }
+  }
+
+  // Export rendered clip (ED12: never fall back to source media or stale render)
+  async function handleExport() {
+    if (!latestRenderedPath || hasUnrenderedEdits) {
+      setExportResult({ ok: false, text: 'Render first.' })
+      return
+    }
+    setExportResult(null)
+    try {
+      const saved = await exportClip(latestRenderedPath, edit?.headline?.text || clipTitle || `clip_${clipIndex + 1}`)
+      setExportResult({ ok: true, text: `Exported to ${saved}`, path: saved })
+    } catch (err) {
+      setExportResult({ ok: false, text: err instanceof Error ? err.message : String(err) })
+    }
+  }
+
+  // Trim controls
+  function nudgeBound(edge: 'start' | 'end', delta: number) {
+    if (!ctx || !edit) return
+    const nextStart =
+      edge === 'start'
+        ? Number(clamp(edit.start + delta, ctx.window.start, edit.end - MIN_CLIP_SEC).toFixed(2))
+        : edit.start
+    const nextEnd =
+      edge === 'end'
+        ? Number(clamp(edit.end + delta, edit.start + MIN_CLIP_SEC, ctx.window.end).toFixed(2))
+        : edit.end
+    if (nextStart === edit.start && nextEnd === edit.end) return
+    commitEdit({ ...edit, start: nextStart, end: nextEnd })
+    seekTo(edge === 'start' ? nextStart : nextEnd)
+  }
+
+  function toggleCut(index: number) {
+    if (!edit) return
+    const disabled = edit.disabled_cuts.includes(index)
+      ? edit.disabled_cuts.filter((i) => i !== index)
+      : [...edit.disabled_cuts, index]
+    commitEdit({ ...edit, disabled_cuts: disabled })
+  }
+
+  // Headline controls
+  function updateHeadline(patch: Partial<HeadlineState>) {
+    if (!edit) return
+    const current: HeadlineState = edit.headline ?? {
+      text: '',
+      enabled: false,
+      start: 0,
+      end: Math.min(3.5, Math.max(1, placeDur))
+    }
+    const nextHeadline: HeadlineState = { ...current, ...patch }
+    // New words or a switch never move the headline of an automatic clip.
+    if (!pieces || patch.start !== undefined || patch.end !== undefined) {
+      const maxDur = Math.max(1, placeDur)
+      const nextStart = clamp(patch.start ?? current.start, 0, maxDur - 0.5)
+      const nextEnd = clamp(patch.end ?? current.end, nextStart + 0.5, maxDur)
+      nextHeadline.start = Number(nextStart.toFixed(1))
+      nextHeadline.end = Number(nextEnd.toFixed(1))
+    }
+    commitEdit({ ...edit, headline: nextHeadline })
+  }
+
+  // Visual overlay actions
+  async function handleSuggestVisuals(prefer: 'pexels' | 'gemini') {
+    if (!edit) return
+    setSuggesting(true)
+    const snapshot = structuredClone(edit)
+    try {
+      await saveClipEdits(jobId, clipIndex, edit)
+      const res = await suggestVisuals(jobId, clipIndex, prefer)
+      if (res.ok && res.edit) {
+        const merged: EditState = { ...res.edit, headline: edit.headline }
+        commitEdit(merged, snapshot)
+        const newest = merged.overlays[merged.overlays.length - 1]
+        if (newest) setSelectedOv(newest.id)
+      } else {
+        setStatus({ kind: 'failed', detail: res.error || 'No visual suggestions found.' })
+      }
+    } catch (err) {
+      setStatus({ kind: 'failed', detail: err instanceof Error ? err.message : String(err) })
     } finally {
       setSuggesting(false)
     }
   }
 
-  // Replaces prior suggested=true items with the fresh batch; anything the
-  // user placed by hand (suggested=false) survives untouched.
-  async function doSuggestAudio() {
+  function updateOverlay(id: string, patch: Partial<OverlayItem>) {
+    if (!edit) return
+    commitEdit({
+      ...edit,
+      overlays: edit.overlays.map((o) => (o.id === id ? { ...o, ...patch } : o))
+    })
+  }
+
+  function deleteOverlay(id: string) {
+    if (!edit) return
+    if (selectedOv === id) setSelectedOv(null)
+    commitEdit({ ...edit, overlays: edit.overlays.filter((o) => o.id !== id) })
+  }
+
+  // Audio actions
+  async function handleSuggestAudio() {
     if (!edit) return
     setSuggestingAudio(true)
-    setError(null)
     try {
-      const res = await api.audioSuggest(jobId, clipIndex)
+      const res = await suggestAudio(jobId, clipIndex)
       if (res.ok) {
         const kept = edit.audio.filter((a) => !a.suggested)
-        await persist({ ...edit, audio: [...kept, ...res.audio] })
+        commitEdit({ ...edit, audio: [...kept, ...res.audio] })
         reloadLibraryIndex()
-      } else setError(res.error ?? 'no audio suggestions found')
-    } catch (e) {
-      setError(String(e))
+      } else {
+        setStatus({ kind: 'failed', detail: res.error || 'No audio suggestions found.' })
+      }
+    } catch (err) {
+      setStatus({ kind: 'failed', detail: err instanceof Error ? err.message : String(err) })
     } finally {
       setSuggestingAudio(false)
     }
   }
 
-  function updateAudioItem(id: string, patch: Partial<AudioItem>) {
+  function addLibraryItemToClip(lib: LibraryItem, startAt = 0) {
     if (!edit) return
-    setEdit({ ...edit, audio: edit.audio.map((a) => (a.id === id ? { ...a, ...patch } : a)) })
-  }
-
-  function acceptSuggestion(id: string) {
-    if (!edit) return
-    persist({ ...edit, audio: edit.audio.map((a) => (a.id === id ? { ...a, suggested: false } : a)) })
-  }
-
-  function deleteAudioItem(id: string) {
-    if (!edit) return
-    if (selectedAudio === id) setSelectedAudio(null)
-    persist({ ...edit, audio: edit.audio.filter((a) => a.id !== id) })
-  }
-
-  function handleAudioDrop(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault()
-    setAudioDropHover(false)
-    if (!edit) return
-    const raw = e.dataTransfer.getData('application/x-publikclip-audio')
-    if (!raw) return
-    let lib: LibraryItem
-    try {
-      lib = JSON.parse(raw)
-    } catch {
-      return
-    }
-    const t = fromClientX(e.clientX) - edit.start
-    const newItem: AudioItem = {
-      id: crypto.randomUUID(),
+    const clipDur = Math.max(1, placeDur)
+    const item: AudioItem = {
+      id: `aud_${Date.now().toString(36)}`,
       library_id: lib.id,
       path: lib.path,
       kind: lib.kind,
-      start: Math.max(0, t),
-      duration: lib.duration,
-      gain_db: lib.kind === 'music' ? -14 : 0,
-      fade_in: 0,
-      fade_out: 0,
+      start: lib.kind === 'music' ? 0 : clamp(Number(startAt.toFixed(2)), 0, Math.max(0, clipDur - 0.5)),
+      duration: lib.kind === 'music' ? Number(clipDur.toFixed(2)) : Math.min(lib.duration, clipDur),
+      gain_db: lib.kind === 'music' ? -16 : 0,
+      fade_in: lib.kind === 'music' ? 0.5 : 0,
+      fade_out: lib.kind === 'music' ? 1.0 : 0,
       loop: lib.kind === 'music',
       duck: lib.kind === 'music',
       suggested: false
     }
-    persist({ ...edit, audio: [...edit.audio, newItem] })
+    commitEdit({ ...edit, audio: [...edit.audio, item] })
+    setSelectedAudio(item.id)
+    setLibraryIndex((prev) => ({ ...prev, [lib.id]: lib }))
   }
 
-  if (!ctx || !edit || !win) {
+  function updateAudio(id: string, patch: Partial<AudioItem>) {
+    if (!edit) return
+    commitEdit({
+      ...edit,
+      audio: edit.audio.map((a) => (a.id === id ? { ...a, ...patch } : a))
+    })
+  }
+
+  function deleteAudio(id: string) {
+    if (!edit) return
+    if (selectedAudio === id) setSelectedAudio(null)
+    commitEdit({ ...edit, audio: edit.audio.filter((a) => a.id !== id) })
+  }
+
+  // Timeline drag handlers
+  const winSpan = ctx ? Math.max(0.1, ctx.window.end - ctx.window.start) : 1
+  const pct = (t: number) => (ctx ? ((t - ctx.window.start) / winSpan) * 100 : 0)
+
+  function dragBound(edge: 'start' | 'end', e: React.MouseEvent) {
+    e.stopPropagation()
+    if (!ctx || !edit || !tlRef.current) return
+    const rect = tlRef.current.getBoundingClientRect()
+    const beforeDrag = structuredClone(edit)
+    let latest = edit
+    const move = (ev: MouseEvent) => {
+      const t = ctx.window.start + clamp((ev.clientX - rect.left) / rect.width, 0, 1) * winSpan
+      latest =
+        edge === 'start'
+          ? { ...latest, start: Number(clamp(t, ctx.window.start, latest.end - MIN_CLIP_SEC).toFixed(2)) }
+          : { ...latest, end: Number(clamp(t, latest.start + MIN_CLIP_SEC, ctx.window.end).toFixed(2)) }
+      setEdit(latest)
+      seekTo(edge === 'start' ? latest.start : latest.end)
+    }
+    const up = () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      if (latest.start !== beforeDrag.start || latest.end !== beforeDrag.end) {
+        commitEdit(latest, beforeDrag)
+      }
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
+  function dragOverlayOnStage(item: OverlayItem, e: React.MouseEvent) {
+    e.stopPropagation()
+    if (!edit || !stageRef.current) return
+    setSelectedOv(item.id)
+    const rect = stageRef.current.getBoundingClientRect()
+    const ox = e.clientX
+    const oy = e.clientY
+    const origX = item.x
+    const origY = item.y
+    const beforeDrag = structuredClone(edit)
+    let latest = edit
+    const move = (ev: MouseEvent) => {
+      const nx = clamp(origX + (ev.clientX - ox) / rect.width, 0.12, 0.88)
+      const ny = clamp(origY + (ev.clientY - oy) / rect.height, 0.03, 0.72)
+      latest = {
+        ...latest,
+        overlays: latest.overlays.map((o) => (o.id === item.id ? { ...o, x: nx, y: ny } : o))
+      }
+      setEdit(latest)
+    }
+    const up = () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      commitEdit(latest, beforeDrag)
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
+  function dragOverlayBar(item: OverlayItem, mode: 'move' | 'left' | 'right', e: React.MouseEvent) {
+    e.stopPropagation()
+    if (!edit || !ovRailRef.current) return
+    setSelectedOv(item.id)
+    const rect = ovRailRef.current.getBoundingClientRect()
+    const clipDur = Math.max(0.5, placeDur)
+    const startX = e.clientX
+    const s0 = item.start
+    const e0 = item.end
+    const beforeDrag = structuredClone(edit)
+    let latest = edit
+    const move = (ev: MouseEvent) => {
+      const dt = ((ev.clientX - startX) / rect.width) * clipDur
+      let ns = s0
+      let ne = e0
+      if (mode === 'move') {
+        ns = clamp(s0 + dt, 0, Math.max(0, clipDur - (e0 - s0)))
+        ne = ns + (e0 - s0)
+      } else if (mode === 'left') {
+        ns = clamp(s0 + dt, 0, e0 - 0.5)
+      } else {
+        ne = clamp(e0 + dt, s0 + 0.5, clipDur)
+      }
+      latest = {
+        ...latest,
+        overlays: latest.overlays.map((o) =>
+          o.id === item.id ? { ...o, start: Number(ns.toFixed(2)), end: Number(ne.toFixed(2)) } : o
+        )
+      }
+      setEdit(latest)
+    }
+    const up = () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      commitEdit(latest, beforeDrag)
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
+  function dragAudioBar(item: AudioItem, mode: 'move' | 'left' | 'right', e: React.MouseEvent) {
+    e.stopPropagation()
+    if (!edit || !audRailRef.current) return
+    setSelectedAudio(item.id)
+    const rect = audRailRef.current.getBoundingClientRect()
+    const clipDur = Math.max(0.5, placeDur)
+    const startX = e.clientX
+    const s0 = item.start
+    const d0 = item.duration ?? clipDur
+    const beforeDrag = structuredClone(edit)
+    let latest = edit
+    const move = (ev: MouseEvent) => {
+      const dt = ((ev.clientX - startX) / rect.width) * clipDur
+      let ns = s0
+      let nd = d0
+      if (mode === 'move') {
+        ns = clamp(s0 + dt, 0, Math.max(0, clipDur - 0.3))
+      } else if (mode === 'left') {
+        ns = clamp(s0 + dt, 0, s0 + d0 - 0.3)
+        nd = d0 - (ns - s0)
+      } else {
+        nd = clamp(d0 + dt, 0.3, clipDur - s0)
+      }
+      latest = {
+        ...latest,
+        audio: latest.audio.map((a) =>
+          a.id === item.id ? { ...a, start: Number(ns.toFixed(2)), duration: Number(nd.toFixed(2)) } : a
+        )
+      }
+      setEdit(latest)
+    }
+    const up = () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      commitEdit(latest, beforeDrag)
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
+  function handleAudioRailDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault()
+    if (!edit || !audRailRef.current) return
+    const raw = e.dataTransfer.getData('application/x-publikclip-audio')
+    if (!raw) return
+    const lib = JSON.parse(raw) as LibraryItem
+    const rect = audRailRef.current.getBoundingClientRect()
+    const clipDur = Math.max(0.5, placeDur)
+    const dropAt = clamp((e.clientX - rect.left) / rect.width, 0, 1) * clipDur
+    addLibraryItemToClip(lib, dropAt)
+  }
+
+  // Live caption chunk at current playhead (mirrors captions/ass.py preset look)
+  const presetId = edit?.caption_preset ?? ctx?.run_caption_preset
+  const activePreset =
+    ctx?.automatic_ranges && !isSupportedCaptionPreset(presetId) ? HOUSE_CAPTIONS : resolveCaptionPreset(presetId)
+  const clipWords = useMemo(() => {
+    if (!ctx || !edit) return []
+    if (pieces) {
+      return pieces.flatMap((p) => ctx.words.filter((w) => (w.start + w.end) / 2 >= p.start && (w.start + w.end) / 2 < p.end))
+    }
+    return ctx.words.filter((w) => w.end > edit.start && w.start < edit.end)
+  }, [ctx, edit, pieces])
+
+  const liveCaptionWords = useMemo(() => {
+    if (!clipWords.length) return { words: [], activeIdx: -1 }
+    const idx = clipWords.findIndex((w) => playhead >= w.start && playhead <= w.end + 0.12)
+    const anchor = idx >= 0 ? idx : Math.max(0, clipWords.findIndex((w) => w.start >= playhead))
+    const maxW = activePreset.maxWords
+    const chunkStart = Math.floor(Math.max(0, anchor) / maxW) * maxW
+    const slice = clipWords.slice(chunkStart, chunkStart + maxW)
+    return { words: slice, activeIdx: idx >= 0 ? idx - chunkStart : 0 }
+  }, [activePreset.maxWords, clipWords, playhead])
+
+  // Waveform path
+  const wavePath = useMemo(() => {
+    if (!ctx?.rms.length) return ''
+    const n = ctx.rms.length
+    const top = ctx.rms.map((r, i) => `${(i / Math.max(1, n - 1)) * 1000},${50 - r * 44}`)
+    const bot = ctx.rms
+      .slice()
+      .reverse()
+      .map((r, i) => `${((n - 1 - i) / Math.max(1, n - 1)) * 1000},${50 + r * 44}`)
+    return `M ${top.join(' L ')} L ${bot.join(' L ')} Z`
+  }, [ctx?.rms])
+
+  const needsRender = Boolean(edit) && (!latestRenderedPath || hasUnrenderedEdits)
+  const canExport = Boolean(latestRenderedPath) && !hasUnrenderedEdits && status.kind !== 'rendering' && status.kind !== 'saving'
+  const stateLabel =
+    status.kind === 'rendering'
+      ? 'Rendering'
+      : status.kind === 'saving'
+        ? 'Saving'
+        : status.kind === 'failed'
+          ? 'Failed'
+          : needsRender
+            ? 'Render first'
+            : status.kind === 'saved'
+              ? 'Saved'
+              : 'Ready'
+
+  if (!ctx || !edit) {
     return (
-      <div className="editor-shell">
-        <p className="mono editor-loading">{error ?? 'loading timeline…'}</p>
+      <div className="ed-view">
+        <header className="ed-topbar">
+          <button type="button" className="ed-btn ed-btn-sm" onClick={onClose}>
+            &larr; Back
+          </button>
+          {topBarLeft}
+          <div className="ed-topbar-right">
+            {topBarExtra}
+            <span className={`ed-state ed-state-${status.kind}`}>{stateLabel}</span>
+          </div>
+        </header>
+        {belowTopBar}
+        {status.kind === 'failed' ? (
+          <div className="ed-feedback-bar ed-feedback-err" role="alert">
+            <span>{status.detail}</span>
+          </div>
+        ) : (
+          <div className="editor-loading">Loading clip editor...</div>
+        )}
       </div>
     )
   }
 
-  const activeCuts = ctx.auto_cuts
+  const relPlayhead = pieces ? toOutputTime(pieces, playhead, pieceRef.current) : playhead - edit.start
+  const clipDur = Math.max(0.5, placeDur)
+  const headline = edit.headline ?? { text: '', enabled: false, start: 0, end: Math.min(3.5, clipDur) }
+  const headlineLook = ctx.automatic_headline ?? null
+  const headlineLayout = layoutHeadline(headline.text)
+  const label = headlineLook && headline.text.trim() ? layoutLabel(headline.text, headlineLook) : null
+  const showHeadlineNow =
+    previewMode === 'source' &&
+    headline.enabled &&
+    headline.text.trim().length > 0 &&
+    relPlayhead >= headline.start &&
+    relPlayhead <= headline.end
+  const visibleOverlays =
+    previewMode === 'source'
+      ? edit.overlays.filter((o) => relPlayhead >= o.start && relPlayhead <= o.end)
+      : []
+  const activeAudio = edit.audio.find((a) => a.id === selectedAudio) ?? null
+  const renderedUrl = latestRenderedPath ? `${mediaUrl(latestRenderedPath)}${latestRenderedPath.includes('?') ? '&' : '?'}v=${renderRev}` : ''
 
   return (
-    <div className="editor-shell">
-      <header className="editor-head">
-        <button className="btn-ghost" onClick={onClose}>← clips</button>
-        <span className="mono editor-title">
-          CLIP {clipNumber ?? clipIndex + 1}{clipCount ? ` OF ${clipCount}` : ''} · {fmt(edit.start)}–{fmt(edit.end)} ·{' '}
-          {(edit.end - edit.start).toFixed(1)}s source
-        </span>
-        <button className="btn-primary editor-render" onClick={doRender} disabled={rendering}>
-          {rendering ? 'RENDERING…' : 'RE-RENDER CLIP'}
-        </button>
-      </header>
-      {rendering && <p className="mono editor-msg">{renderMsg}</p>}
-      {error && <p className="mono editor-err">{error}</p>}
-
-      {/* vertical output monitor: the 9:16 frame, camera-trajectory-following */}
-      <div className="monitor-src-wrap">
-        <div className="monitor-src-stage" ref={stageRef} onClick={togglePlay}>
-          <video
-            ref={videoRef}
-            className="monitor-src"
-            src={api.fileUrl(ctx.media_path)}
-            preload="auto"
-            muted={false}
-            onLoadedMetadata={() => seekTo(edit.start)}
-          />
-          {/* overlay preview — EXACT render math: left = x*(W-w), top = y*(H-h) */}
-          {edit.overlays.map((o) => {
-            const v = videoRef.current
-            const t = v ? v.currentTime : -1
-            if (t < edit.start + o.start || t > edit.start + o.end) return null
-            const wPct = o.scale * 100
-            return (
-              <img
-                key={o.id}
-                src={api.fileUrl(o.image_path)}
-                className={`monitor-ov monitor-ov-live ${selectedOverlay === o.id ? 'ov-on' : ''}`}
-                onMouseDown={(ev) => {
-                  ev.stopPropagation()
-                  ev.preventDefault()
-                  setSelectedOverlay(o.id)
-                  monitorDragRef.current = { id: o.id, el: ev.currentTarget }
-                }}
-                onClick={(ev) => ev.stopPropagation()}
-                style={{
-                  width: `${wPct}%`,
-                  left: `calc(${o.x} * (100% - ${wPct}%))`,
-                  top: `calc(${o.y} * (100% - var(--ovh-${o.id}, 30%)))`
-                }}
-                onLoad={(e) => {
-                  // publish this image's rendered height fraction so the
-                  // top calc matches ffmpeg's (H-h)*y exactly
-                  const img = e.currentTarget
-                  const stage = stageRef.current
-                  if (stage && stage.clientHeight) {
-                    stage.style.setProperty(
-                      `--ovh-${o.id}`,
-                      `${(img.clientHeight / stage.clientHeight) * 100}%`
-                    )
-                  }
-                }}
-                alt=""
-              />
-            )
-          })}
-        </div>
-        <div className="monitor-src-bar">
-          <button className="play-btn" onClick={togglePlay}>
-            {playing ? '❚❚' : '▶'}
+    <div className="ed-view">
+      <header className="ed-topbar">
+        <div className="ed-topbar-left">
+          <button type="button" className="ed-btn ed-btn-sm" onClick={onClose}>
+            &larr; Back
           </button>
-          <span className="mono play-time">{timeLabel}</span>
-          <span className="mono play-hint">space = play/pause · drag handles to scrub · click timeline to seek</span>
-        </div>
-      </div>
-
-      {/* style row */}
-      <div className="editor-styles">
-        <span className="opt-label">captions</span>
-        {PRESETS.map((p) => (
-          <button
-            key={p}
-            className={`opt ${(edit.caption_preset ?? ctx.run_caption_preset) === p ? 'opt-on' : ''}`}
-            onClick={() => persist({ ...edit, caption_preset: p })}
-          >
-            {p}
-          </button>
-        ))}
-        <span className="opt-label" style={{ marginLeft: 14 }}>camera</span>
-        {CAMERAS.map((c) => (
-          <button
-            key={c}
-            className={`opt ${(edit.camera_mode ?? 'cut') === c ? 'opt-on' : ''}`}
-            onClick={() => persist({ ...edit, camera_mode: c })}
-          >
-            {c}
-          </button>
-        ))}
-        <button
-          className={`opt ${edit.remove_dead_space ? 'opt-on' : ''}`}
-          style={{ marginLeft: 14 }}
-          onClick={() => persist({ ...edit, remove_dead_space: !edit.remove_dead_space })}
-        >
-          ✂ remove dead space
-        </button>
-      </div>
-
-      {/* timeline */}
-      <div
-        className="timeline"
-        ref={railRef}
-        onMouseDown={(e) => {
-          seekTo(fromClientX(e.clientX))
-          dragRef.current = { kind: 'scrub' }
-        }}
-      >
-        <div className="tl-playhead" ref={playheadRef} />
-        {/* waveform */}
-        <svg className="tl-wave" viewBox="0 0 100 30" preserveAspectRatio="none">
-          <path d={wavePath} fill="rgba(255,178,36,0.25)" />
-        </svg>
-
-        {/* out-of-bounds shade */}
-        <div className="tl-shade" style={{ left: 0, width: `${toPx(edit.start)}%` }} />
-        <div className="tl-shade" style={{ left: `${toPx(edit.end)}%`, right: 0 }} />
-
-        {/* dead-space cuts */}
-        {edit.remove_dead_space &&
-          activeCuts.map((c, i) => {
-            const disabled = edit.disabled_cuts.includes(i)
-            const active = !c.kept && !disabled
-            return (
-              <div
-                key={i}
-                className={`tl-cut ${active ? 'tl-cut-on' : 'tl-cut-off'}`}
-                style={{ left: `${toPx(c.start)}%`, width: `${Math.max(0.4, toPx(c.end) - toPx(c.start))}%` }}
-                title={`${c.reason} — click to ${active ? 'keep' : 'cut'}`}
-                onClick={() => {
-                  if (c.kept) return
-                  const next = disabled
-                    ? edit.disabled_cuts.filter((d) => d !== i)
-                    : [...edit.disabled_cuts, i]
-                  persist({ ...edit, disabled_cuts: next })
-                }}
-              />
-            )
-          })}
-
-        {/* word blocks */}
-        <div className="tl-words">
-          {ctx.words.map((w, i) => (
-            <span
-              key={i}
-              className={`tl-word ${w.start >= edit.start && w.start < edit.end ? '' : 'tl-word-out'}`}
-              style={{ left: `${toPx(w.start)}%`, width: `${Math.max(0.3, toPx(w.end) - toPx(w.start))}%` }}
-              title={`${w.word} @ ${fmt(w.start)}`}
-            />
-          ))}
-        </div>
-
-        {/* event badges */}
-        {ctx.events.map((e, i) => (
+          {topBarLeft ?? (
+            <span className="ed-clip-counter">
+              Clip {clipNumber ?? clipIndex + 1}
+              {clipCount ? ` of ${clipCount}` : ''}
+            </span>
+          )}
           <span
-            key={i}
-            className="tl-event"
-            style={{ left: `${toPx(e.start)}%` }}
-            title={`${e.type} ${fmt(e.start)}`}
+            className={`ed-state ed-state-${status.kind}`}
+            data-editor-state={status.kind}
+            role="status"
           >
-            {e.type === 'laugh' ? '😂' : e.type === 'gasp' ? '😮' : '◆'}
+            {stateLabel}
           </span>
-        ))}
-
-        {/* bounds handles */}
-        <div
-          className="tl-handle"
-          style={{ left: `${toPx(edit.start)}%` }}
-          onMouseDown={(e) => {
-            e.stopPropagation()
-            dragRef.current = { kind: 'bound-l' }
-          }}
-        />
-        <div
-          className="tl-handle tl-handle-r"
-          style={{ left: `${toPx(edit.end)}%` }}
-          onMouseDown={(e) => {
-            e.stopPropagation()
-            dragRef.current = { kind: 'bound-r' }
-          }}
-        />
-      </div>
-
-      {/* overlay track */}
-      <div className="ov-track">
-        <span className="opt-label">visuals</span>
-        <div className="ov-rail">
-          {edit.overlays.map((o) => {
-            const absStart = edit.start + o.start
-            const absEnd = edit.start + o.end
-            return (
-              <div
-                key={o.id}
-                className={`ov-item ${selectedOverlay === o.id ? 'ov-on' : ''}`}
-                style={{ left: `${toPx(absStart)}%`, width: `${Math.max(1, toPx(absEnd) - toPx(absStart))}%` }}
-                onMouseDown={() => {
-                  setSelectedOverlay(o.id)
-                  dragRef.current = { kind: 'ov', id: o.id }
-                }}
-                title={`${o.query} (${o.source})`}
-              >
-                <span
-                  className="ov-edge"
-                  onMouseDown={(e) => {
-                    e.stopPropagation()
-                    dragRef.current = { kind: 'ov', id: o.id, edge: 'l' }
-                  }}
-                />
-                <span className="ov-label">{o.query.slice(0, 18)}</span>
-                <span
-                  className="ov-edge ov-edge-r"
-                  onMouseDown={(e) => {
-                    e.stopPropagation()
-                    dragRef.current = { kind: 'ov', id: o.id, edge: 'r' }
-                  }}
-                />
-              </div>
-            )
-          })}
         </div>
-        <div className="ov-actions">
-          <button className="btn-secondary" onClick={() => doSuggest('pexels')} disabled={suggesting}>
-            {suggesting ? 'planning…' : '✚ suggest visuals (stock)'}
-          </button>
-          <button className="btn-secondary" onClick={() => doSuggest('gemini')} disabled={suggesting}>
-            ✚ suggest (AI-generated)
-          </button>
-        </div>
-      </div>
 
-      {/* all visuals, always listed */}
-      {edit.overlays.length > 0 && (
-        <div className="ov-cards">
-          {edit.overlays.map((o) => (
-            <div
-              key={o.id}
-              className={`ov-card ${selectedOverlay === o.id ? 'ov-on' : ''}`}
-              onClick={() => setSelectedOverlay(o.id)}
+        <div className="ed-topbar-right">
+          <div className="ed-icon-group">
+            <button
+              type="button"
+              className="ed-btn ed-btn-sm ed-btn-icon"
+              disabled={past.length === 0 || status.kind === 'rendering'}
+              onClick={handleUndo}
+              aria-label={past.length > 0 ? `Undo (${past.length})` : 'Undo'}
+              title={past.length > 0 ? `Undo (${past.length})` : 'Undo'}
             >
-              <img src={api.fileUrl(o.image_path)} className="ov-card-thumb" alt={o.query} />
-              <div className="ov-card-body">
-                <span className="mono ov-card-title">
-                  {o.query.slice(0, 30)} · {fmt(edit.start + o.start)}–{fmt(edit.start + o.end)}
-                </span>
-                <div className="ov-card-row">
-                  {ANIMS.map((a) => (
-                    <button
-                      key={a}
-                      className={`opt ${o.animation === a ? 'opt-on' : ''}`}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        persist({
-                          ...edit,
-                          overlays: edit.overlays.map((x) => (x.id === o.id ? { ...x, animation: a } : x))
-                        })
-                      }}
-                    >
-                      {a}
-                    </button>
-                  ))}
-                  <button
-                    className="opt"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      persist({
-                        ...edit,
-                        overlays: edit.overlays.map((x) =>
-                          x.id === o.id ? { ...x, scale: Math.max(0.15, x.scale - 0.06) } : x
-                        )
-                      })
-                    }}
-                  >
-                    −
-                  </button>
-                  <span className="mono">{Math.round(o.scale * 100)}%</span>
-                  <button
-                    className="opt"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      persist({
-                        ...edit,
-                        overlays: edit.overlays.map((x) =>
-                          x.id === o.id ? { ...x, scale: Math.min(0.85, x.scale + 0.06) } : x
-                        )
-                      })
-                    }}
-                  >
-                    +
-                  </button>
-                  <button
-                    className="opt ov-delete"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setSelectedOverlay(null)
-                      persist({ ...edit, overlays: edit.overlays.filter((x) => x.id !== o.id) })
-                    }}
-                  >
-                    ✕
-                  </button>
-                </div>
-                <span className="ov-card-hint">drag it on the video to reposition</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+              <Icon name="undo" />
+              <span className="ed-sr-only">Undo</span>
+            </button>
+            <button
+              type="button"
+              className="ed-btn ed-btn-sm ed-btn-icon"
+              disabled={future.length === 0 || status.kind === 'rendering'}
+              onClick={handleRedo}
+              aria-label="Redo"
+              title="Redo"
+            >
+              <EdIcon name="redo" />
+              <span className="ed-sr-only">Redo</span>
+            </button>
+          </div>
 
-      {/* audio track: music/sfx, same interaction model as the overlay track */}
-      <div className="audio-track">
-        <span className="opt-label">audio</span>
-        <div
-          className={`audio-rail ${audioDropHover ? 'audio-rail-drop' : ''}`}
-          onDragOver={(e) => {
-            e.preventDefault()
-            setAudioDropHover(true)
-          }}
-          onDragLeave={() => setAudioDropHover(false)}
-          onDrop={handleAudioDrop}
-        >
-          {edit.audio.map((a) => {
-            const absStart = edit.start + a.start
-            const absEnd = absStart + a.duration
-            const name = libraryIndex[a.library_id]?.name ?? a.library_id.slice(0, 8)
+          {topBarExtra}
+
+          {(effectiveClipId || accounts.length > 0) && (() => {
+            const activeAcct = accounts.find((a) => a.id === queueAccount) ?? accounts[0] ?? null
+            const activeName = activeAcct ? activeAcct.handle || activeAcct.id : null
+            const needsBotSync = Boolean(effectiveClipId && hasSavedEdit)
+            const botSyncCurrent =
+              !needsBotSync ||
+              (botSync.state === 'ok' && botSync.clipId === effectiveClipId && Boolean(currentEditHash) && botSync.editHash === currentEditHash)
+            const canQueue = canExport && botSyncCurrent
+            const queueTitle = !canExport
+              ? 'Render first'
+              : !botSyncCurrent
+                ? (botSync.reason || 'Updating bot clip...')
+                : undefined
             return (
-              <div
-                key={a.id}
-                className={`audio-item audio-item-${a.kind} ${a.suggested ? 'audio-item-suggested' : ''} ${
-                  selectedAudio === a.id ? 'ov-on' : ''
-                }`}
-                style={{ left: `${toPx(absStart)}%`, width: `${Math.max(1, toPx(absEnd) - toPx(absStart))}%` }}
-                onMouseDown={() => {
-                  setSelectedAudio(a.id)
-                  dragRef.current = { kind: 'audio', id: a.id }
-                }}
-                title={`${a.kind} · ${name} · ${a.duration.toFixed(1)}s`}
-              >
-                <span
-                  className="ov-edge"
-                  onMouseDown={(e) => {
-                    e.stopPropagation()
-                    dragRef.current = { kind: 'audio', id: a.id, edge: 'l' }
-                  }}
-                />
-                <span className="audio-label">{a.kind === 'music' ? '♪' : '✦'} {name.slice(0, 16)}</span>
-                <span
-                  className="ov-edge ov-edge-r"
-                  onMouseDown={(e) => {
-                    e.stopPropagation()
-                    dragRef.current = { kind: 'audio', id: a.id, edge: 'r' }
-                  }}
-                />
-                {a.suggested && (
+              <div ref={queueMenuRef} className="ed-queue-split">
+                <button
+                  type="button"
+                  className="ed-btn ed-btn-sm ed-queue-action"
+                  disabled={!activeAcct || !canQueue || queueBusy}
+                  title={queueTitle}
+                  onClick={() => void (effectiveClipId ? handleQueueFor() : handleSendToBot())}
+                >
+                  {activeAcct && <Icon name={platformIcon(activeAcct.platform)} />}
+                  <span>
+                    {queueBusy
+                      ? 'Queueing...'
+                      : botSync.state === 'syncing'
+                        ? 'Updating bot...'
+                        : activeName
+                          ? effectiveClipId
+                            ? `Queue for ${activeName}`
+                            : `Send to ${activeName}`
+                          : 'No connected accounts'}
+                  </span>
+                </button>
+                {accounts.length > 1 && (
                   <button
-                    className="audio-accept"
-                    onMouseDown={(e) => e.stopPropagation()}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      acceptSuggestion(a.id)
-                    }}
-                    title="accept this suggestion"
+                    type="button"
+                    className="ed-btn ed-btn-sm ed-queue-caret"
+                    aria-label="Choose account"
+                    aria-haspopup="listbox"
+                    aria-expanded={accountMenuOpen}
+                    disabled={!canQueue || queueBusy}
+                    title={queueTitle}
+                    onClick={() => setAccountMenuOpen((o) => !o)}
                   >
-                    ✓
+                    <EdIcon name="chevron" />
                   </button>
+                )}
+                {accountMenuOpen && accounts.length > 1 && (
+                  <div className="ed-queue-menu" role="listbox" aria-label="Accounts">
+                    {accounts.map((a) => {
+                      const selected = a.id === activeAcct?.id
+                      return (
+                        <button
+                          key={a.id}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          className={`ed-queue-option ${selected ? 'ed-queue-option-on' : ''}`}
+                          onClick={() => {
+                            setQueueAccount(a.id)
+                            setAccountMenuOpen(false)
+                          }}
+                        >
+                          <Icon name={platformIcon(a.platform)} />
+                          <span>{a.handle || a.id}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
                 )}
               </div>
             )
-          })}
-        </div>
-        <div className="ov-actions">
-          <button className="btn-secondary" onClick={() => setShowLibrary(true)}>♪ library</button>
-          <button className="btn-secondary" onClick={doSuggestAudio} disabled={suggestingAudio}>
-            {suggestingAudio ? 'planning…' : '✚ suggest audio'}
+          })()}
+
+          <button
+            type="button"
+            className="ed-btn ed-btn-sm"
+            disabled={!canExport}
+            title={!canExport ? 'Render first' : 'Save to Downloads'}
+            onClick={() => void handleExport()}
+          >
+            Export
+          </button>
+
+          <button
+            type="button"
+            className="ed-btn ed-btn-primary ed-btn-sm"
+            disabled={status.kind === 'rendering'}
+            onClick={() => void handleRender()}
+          >
+            {status.kind === 'rendering' ? 'Rendering...' : 'Render'}
           </button>
         </div>
+      </header>
+
+      <div className="ed-below-bar">
+        {belowTopBar}
+        {(status.kind === 'failed' ||
+          status.kind === 'rendering' ||
+          botSync.state === 'syncing' ||
+          botSync.state === 'error' ||
+          queueResult ||
+          exportResult) && (
+          <div className="ed-feedback-bar" role="status">
+            {status.kind === 'rendering' && (
+              <span className="ed-feedback-info">{status.detail}</span>
+            )}
+            {status.kind === 'failed' && (
+              <span className="ed-feedback-err" role="alert">
+                Failed: {status.detail}
+              </span>
+            )}
+            {botSync.state === 'syncing' && (
+              <span className="ed-feedback-info">{botSync.reason}</span>
+            )}
+            {botSync.state === 'error' && (
+              <span className="ed-feedback-err" role="alert" data-use-edit-error>
+                Bot rejected edit: {botSync.reason}
+              </span>
+            )}
+            {queueResult && (
+              <span className={queueResult.ok ? 'ed-feedback-ok' : 'ed-feedback-err'}>
+                {queueResult.text}
+              </span>
+            )}
+            {exportResult && (
+              <span className={exportResult.ok ? 'ed-feedback-ok' : 'ed-feedback-err'}>
+                {exportResult.text}{' '}
+                {exportResult.ok && exportResult.path && isTauriRuntime() && (
+                  <button
+                    type="button"
+                    className="ed-btn ed-btn-sm"
+                    onClick={() => void revealItemInDir(exportResult.path!).catch(() => {})}
+                  >
+                    Show in folder
+                  </button>
+                )}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* selected audio item inspector */}
-      {selectedAudio && edit.audio.find((a) => a.id === selectedAudio) && (
-        (() => {
-          const a = edit.audio.find((x) => x.id === selectedAudio)!
-          const name = libraryIndex[a.library_id]?.name ?? a.library_id
-          return (
-            <div className="audio-inspector">
-              <div className="audio-inspector-row">
-                <span className="mono">{a.kind === 'music' ? '♪' : '✦'} {name}</span>
-                {a.suggested && <span className="mono amber">suggested</span>}
-                <button className="opt audio-delete" onClick={() => deleteAudioItem(a.id)}>✕ remove</button>
-              </div>
-              <div className="audio-inspector-row">
-                <label>gain</label>
-                <input
-                  type="range" min={-40} max={6} step={0.5} value={a.gain_db}
-                  onChange={(e) => updateAudioItem(a.id, { gain_db: Number(e.target.value) })}
-                  onMouseUp={() => persist(editRef.current!)}
-                />
-                <span className="mono">{a.gain_db.toFixed(1)} dB</span>
-              </div>
-              <div className="audio-inspector-row">
-                <label>fade in</label>
-                <input
-                  type="range" min={0} max={3} step={0.1} value={a.fade_in}
-                  onChange={(e) => updateAudioItem(a.id, { fade_in: Number(e.target.value) })}
-                  onMouseUp={() => persist(editRef.current!)}
-                />
-                <span className="mono">{a.fade_in.toFixed(1)}s</span>
-              </div>
-              <div className="audio-inspector-row">
-                <label>fade out</label>
-                <input
-                  type="range" min={0} max={3} step={0.1} value={a.fade_out}
-                  onChange={(e) => updateAudioItem(a.id, { fade_out: Number(e.target.value) })}
-                  onMouseUp={() => persist(editRef.current!)}
-                />
-                <span className="mono">{a.fade_out.toFixed(1)}s</span>
-              </div>
-              <div className="audio-inspector-row">
-                <button
-                  className={`opt ${a.loop ? 'opt-on' : ''}`}
-                  onClick={() => persist({ ...edit, audio: edit.audio.map((x) => (x.id === a.id ? { ...x, loop: !x.loop } : x)) })}
-                >
-                  ↻ loop
-                </button>
-                <button
-                  className={`opt ${a.duck ? 'opt-on' : ''}`}
-                  onClick={() => persist({ ...edit, audio: edit.audio.map((x) => (x.id === a.id ? { ...x, duck: !x.duck } : x)) })}
-                >
-                  ⇩ duck under speech
-                </button>
-              </div>
-            </div>
-          )
-        })()
-      )}
+      <div className="ed-workspace">
+        {/* Left: Large 9:16 preview */}
+        <section className="ed-preview-col" aria-label="9:16 preview">
+          <div ref={stageRef} className="ed-stage-frame" onClick={togglePlay}>
+            <video
+              ref={videoRef}
+              key={previewMode === 'rendered' ? renderedUrl : ctx.media_path}
+              className={previewMode === 'rendered' ? 'ed-stage-video-fit' : 'ed-stage-video'}
+              src={previewMode === 'rendered' ? renderedUrl : mediaUrl(ctx.media_path)}
+              playsInline
+              preload="auto"
+              onLoadedMetadata={(e) => {
+                const v = e.currentTarget
+                if (previewMode === 'source') v.currentTime = pieces ? toSourceTime(pieces, relPlayhead) : edit.start
+                updateCropTransform(playhead)
+              }}
+              onEnded={() => setPlaying(false)}
+            />
 
-      {showLibrary && (
+            {showHeadlineNow && label && (() => {
+              const scale = stageSize.w > 0 ? stageSize.w / HEADLINE_PLAY_RES_X : 0.3
+              const px = (n: number) => `${(n * scale).toFixed(2)}px`
+              return (
+                <div
+                  className="ed-stage-label"
+                  data-preview-headline
+                  data-headline-lines={label.lines.length}
+                  style={{ top: `${(label.centerY / 1920) * 100}%`, fontSize: px(label.em), lineHeight: px(label.lineHeight) }}
+                >
+                  {label.lines.map((line, i) => (
+                    <span key={i} style={{ padding: `0 ${px(label.pad)}`, borderRadius: px(label.em * 0.26) }}>
+                      {line}
+                      {i === label.lines.length - 1 &&
+                        label.emoji.map((file, k) => (
+                          <img
+                            key={k}
+                            src={mediaUrl(file)}
+                            alt=""
+                            style={{
+                              width: px(label.emojiSize),
+                              height: px(label.emojiSize),
+                              marginLeft: px(k ? label.emojiNext : label.emojiGap)
+                            }}
+                          />
+                        ))}
+                    </span>
+                  ))}
+                </div>
+              )
+            })()}
+
+            {showHeadlineNow && !label && headlineLayout.lines.length > 0 && (() => {
+              const hlScale = stageSize.w > 0 ? stageSize.w / HEADLINE_PLAY_RES_X : 0.3
+              return (
+                <div
+                  className="ed-stage-headline"
+                  data-preview-headline
+                  data-headline-size={headlineLayout.fontSize}
+                  data-headline-lines={headlineLayout.lines.length}
+                  data-headline-truncated={headlineLayout.truncated ? 'true' : 'false'}
+                  style={{
+                    top: `${HEADLINE_CENTER_Y_PCT}%`,
+                    maxWidth: `${HEADLINE_MAX_WIDTH_PCT}%`,
+                    fontSize: `${(headlineLayout.fontSize * HEADLINE_CSS_FONT_RATIO * hlScale).toFixed(2)}px`,
+                    padding: `${(HEADLINE_BOX_PAD * 0.65 * hlScale).toFixed(1)}px ${(HEADLINE_BOX_PAD * hlScale).toFixed(1)}px`
+                  }}
+                >
+                  {headlineLayout.lines.join('\n')}
+                </div>
+              )
+            })()}
+
+            {visibleOverlays.map((o) => (
+              <img
+                key={o.id}
+                src={mediaUrl(o.image_path)}
+                alt={o.query}
+                className={`ed-stage-ov ${selectedOv === o.id ? 'ed-stage-ov-sel' : ''}`}
+                style={{
+                  left: `${o.x * 100}%`,
+                  top: `${o.y * 100}%`,
+                  width: `${o.scale * 100}%`,
+                  transform: 'translate(-50%, 0)'
+                }}
+                draggable={false}
+                onMouseDown={(e) => dragOverlayOnStage(o, e)}
+              />
+            ))}
+
+            {previewMode === 'source' && liveCaptionWords.words.length > 0 && (
+              <div
+                className="ed-stage-caption"
+                data-preview-caption={activePreset.id}
+                style={{
+                  fontFamily: activePreset.fontFamily,
+                  textTransform: activePreset.uppercase ? 'uppercase' : 'none'
+                }}
+              >
+                {liveCaptionWords.words.map((w, idx) => (
+                  <span
+                    key={`${w.start}-${idx}`}
+                    className="ed-stage-caption-word"
+                    style={{
+                      color:
+                        idx === liveCaptionWords.activeIdx
+                          ? activePreset.activeColor
+                          : activePreset.primaryColor
+                    }}
+                  >
+                    {w.word}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="ed-transport">
+            <button
+              type="button"
+              className="ed-play-btn"
+              onClick={togglePlay}
+              aria-label={playing ? 'Pause' : 'Play'}
+            >
+              <EdIcon name={playing ? 'pause' : 'play'} />
+            </button>
+            <span className="ed-time-readout">
+              {fmt(Math.max(0, relPlayhead))} / {fmt(outputDuration)}
+            </span>
+            {latestRenderedPath && (
+              <div className="ed-mode-toggle">
+                <button
+                  type="button"
+                  className={`ed-chip ${previewMode === 'source' ? 'ed-chip-on' : ''}`}
+                  style={{ height: 26, padding: '0 7px' }}
+                  onClick={() => {
+                    setPlaying(false)
+                    setPreviewMode('source')
+                  }}
+                >
+                  Preview
+                </button>
+                <button
+                  type="button"
+                  className={`ed-chip ${previewMode === 'rendered' ? 'ed-chip-on' : ''}`}
+                  style={{ height: 26, padding: '0 7px' }}
+                  onClick={() => {
+                    setPlaying(false)
+                    setPreviewMode('rendered')
+                  }}
+                >
+                  Rendered
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Right: Single panel with 5 simple tabs */}
+        <section className="ed-panel-col" aria-label="Editor controls">
+          <div className="ed-tabs" role="tablist" aria-label="Editor sections">
+            {[...TABS, ...(effectiveClipId ? [{ id: 'post' as EditorTab, label: 'Post' }] : [])].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                className={`ed-tab ${tab === t.id ? 'ed-tab-on' : ''}`}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="ed-tab-body" role="tabpanel">
+            {tab === 'captions' && (
+              <>
+                <div className="ed-field">
+                  <h2 className="ed-heading">Caption style</h2>
+                  <div className="ed-preset-grid">
+                    {ctx.automatic_ranges && !isSupportedCaptionPreset(ctx.run_caption_preset) && (
+                      <button
+                        type="button"
+                        aria-pressed={!edit.caption_preset}
+                        className={`ed-preset-btn ${edit.caption_preset ? '' : 'ed-preset-on'}`}
+                        onClick={() => commitEdit({ ...edit, caption_preset: null })}
+                      >
+                        <span className="ed-preset-swatch" aria-hidden="true" style={{
+                            fontFamily: HOUSE_CAPTIONS.fontFamily,
+                            fontSize: HOUSE_CAPTIONS.sampleSize,
+                            textTransform: 'uppercase',
+                            textShadow: '0 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000'
+                          }}>
+                          Watch this
+                        </span>
+                        <span className="ed-preset-name">Original</span>
+                      </button>
+                    )}
+                    {ENGINE_CAPTION_PRESETS.map((preset) => {
+                      const active = activePreset.id === preset.id
+                      const strokeShadow =
+                        preset.outlinePx >= 3
+                          ? '0 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000'
+                          : preset.outlinePx === 2
+                            ? '0 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000'
+                            : '0 1px 2px rgba(0,0,0,0.85)'
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          data-caption-preset={preset.id}
+                          aria-pressed={active}
+                          className={`ed-preset-btn ${active ? 'ed-preset-on' : ''}`}
+                          onClick={() => commitEdit({ ...edit, caption_preset: preset.id })}
+                        >
+                          <span
+                            className="ed-preset-swatch"
+                            aria-hidden="true"
+                            style={{
+                              fontFamily: preset.fontFamily,
+                              fontWeight: preset.fontWeight,
+                              fontSize: preset.sampleSize,
+                              textTransform: preset.uppercase ? 'uppercase' : 'none',
+                              textShadow: strokeShadow,
+                              transform: preset.condensed ? 'scaleY(1.12)' : undefined
+                            }}
+                          >
+                            <span style={{ color: preset.primaryColor }}>Watch</span>{' '}
+                            <span style={{ color: preset.activeColor }}>this</span>
+                          </span>
+                          <span className="ed-preset-name">{preset.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {clipWords.length > 0 && (
+                  <div className="ed-field">
+                    <h2 className="ed-heading">Transcript</h2>
+                    <p className="ed-transcript">
+                      {clipWords.map((w, i) => {
+                        const isCurrent =
+                          playhead >= w.start - 0.02 &&
+                          (playhead <= w.end + 0.02 ||
+                            (i < clipWords.length - 1 && playhead < clipWords[i + 1].start))
+                        return (
+                          <span key={`${w.start}-${i}`}>
+                            <button
+                              type="button"
+                              className={`ed-word ${isCurrent ? 'ed-word-now' : ''}`}
+                              onClick={() => seekTo(w.start)}
+                            >
+                              {w.word}
+                            </button>
+                            {i < clipWords.length - 1 ? ' ' : ''}
+                          </span>
+                        )
+                      })}
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+
+            {tab === 'headline' && (
+              <>
+                <div className="ed-field">
+                  <div className="ed-row" style={{ justifyContent: 'space-between' }}>
+                    <h2 className="ed-heading">Opening headline</h2>
+                    <label className="ed-row" style={{ fontSize: 12, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={headline.enabled}
+                        onChange={(e) => updateHeadline({ enabled: e.target.checked })}
+                      />
+                      Show on preview
+                    </label>
+                  </div>
+                  <input
+                    type="text"
+                    className="ed-input"
+                    placeholder="Short hook headline..."
+                    value={headline.text}
+                    onChange={(e) => updateHeadline({ text: e.target.value })}
+                  />
+                  {!headlineLook && headlineLayout.truncated && (
+                    <span
+                      className="ed-feedback-info"
+                      style={{ fontSize: 12 }}
+                      role="status"
+                      data-headline-truncated-notice
+                    >
+                      Cut at 3 lines (56 px) with &quot;...&quot;.
+                    </span>
+                  )}
+                  <div className="ed-row">
+                    <label className="ed-row" style={{ fontSize: 12 }}>
+                      <span className="ed-label">Start (s)</span>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        max={clipDur}
+                        className="ed-input"
+                        style={{ width: 78, height: 30 }}
+                        value={Number(headline.start.toFixed(1))}
+                        onChange={(e) => updateHeadline({ start: Number(e.target.value) || 0 })}
+                      />
+                    </label>
+                    <label className="ed-row" style={{ fontSize: 12 }}>
+                      <span className="ed-label">End (s)</span>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0.5"
+                        max={clipDur}
+                        className="ed-input"
+                        style={{ width: 78, height: 30 }}
+                        value={Number(headline.end.toFixed(1))}
+                        onChange={(e) => updateHeadline({ end: Number(e.target.value) || 3 })}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="ed-field" style={{ paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+                  <div className="ed-row" style={{ justifyContent: 'space-between' }}>
+                    <h2 className="ed-heading">Visual overlays ({edit.overlays.length})</h2>
+                    <div className="ed-row">
+                      <button
+                        type="button"
+                        className="ed-btn ed-btn-sm"
+                        disabled={suggesting}
+                        onClick={() => void handleSuggestVisuals('pexels')}
+                      >
+                        {suggesting ? 'Searching...' : '+ Stock'}
+                      </button>
+                      <button
+                        type="button"
+                        className="ed-btn ed-btn-sm"
+                        disabled={suggesting}
+                        onClick={() => void handleSuggestVisuals('gemini')}
+                      >
+                        + AI card
+                      </button>
+                    </div>
+                  </div>
+
+                  {edit.overlays.length === 0 ? (
+                    <p style={{ fontSize: 12, color: 'var(--dim)' }}>
+                      No overlays yet. Add stock or AI visuals above.
+                    </p>
+                  ) : (
+                    <div className="ed-list">
+                      {edit.overlays.map((o) => (
+                        <div
+                          key={o.id}
+                          className={`ed-list-row ${selectedOv === o.id ? 'ed-list-row-active' : ''}`}
+                          onClick={() => setSelectedOv(o.id)}
+                        >
+                          <span style={{ fontSize: 13 }}>{o.query || o.phrase || 'Overlay'}</span>
+                          <div className="ed-row">
+                            {ENGINE_OVERLAY_ANIMS.map((anim) => (
+                              <button
+                                key={anim}
+                                type="button"
+                                className={`ed-chip ${o.animation === anim ? 'ed-chip-on' : ''}`}
+                                style={{ height: 24, padding: '0 7px' }}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  updateOverlay(o.id, { animation: anim })
+                                }}
+                              >
+                                {anim}
+                              </button>
+                            ))}
+                            <button
+                              type="button"
+                              className="ed-btn ed-btn-sm"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                updateOverlay(o.id, { scale: clamp(o.scale - 0.08, 0.15, 0.85) })
+                              }}
+                              aria-label="Shrink overlay"
+                            >
+                              -
+                            </button>
+                            <span className="ed-num" style={{ fontSize: 12 }}>
+                              {Math.round(o.scale * 100)}%
+                            </span>
+                            <button
+                              type="button"
+                              className="ed-btn ed-btn-sm"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                updateOverlay(o.id, { scale: clamp(o.scale + 0.08, 0.15, 0.85) })
+                              }}
+                              aria-label="Grow overlay"
+                            >
+                              +
+                            </button>
+                            <button
+                              type="button"
+                              className="ed-btn ed-btn-sm ed-btn-danger"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                deleteOverlay(o.id)
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {tab === 'sound' && (
+              <>
+                <div className="ed-row" style={{ justifyContent: 'space-between' }}>
+                  <h2 className="ed-heading">Audio tracks ({edit.audio.length})</h2>
+                  <div className="ed-row">
+                    <button
+                      type="button"
+                      className="ed-btn ed-btn-sm"
+                      disabled={suggestingAudio}
+                      onClick={() => void handleSuggestAudio()}
+                    >
+                      {suggestingAudio ? 'Finding...' : 'Suggest sound'}
+                    </button>
+                    <button
+                      type="button"
+                      className={`ed-btn ed-btn-sm ${showAudioLib ? 'ed-btn-primary' : ''}`}
+                      onClick={() => setShowAudioLib((s) => !s)}
+                    >
+                      {showAudioLib ? 'Hide library' : 'Library'}
+                    </button>
+                  </div>
+                </div>
+
+                {edit.audio.length === 0 ? (
+                  <p style={{ fontSize: 12, color: 'var(--dim)' }}>
+                    No music or SFX added. Open Library or click Suggest sound.
+                  </p>
+                ) : (
+                  <div className="ed-list">
+                    {edit.audio.map((a) => {
+                      const lib = libraryIndex[a.library_id]
+                      return (
+                        <div
+                          key={a.id}
+                          className={`ed-list-row ${selectedAudio === a.id ? 'ed-list-row-active' : ''}`}
+                          onClick={() => setSelectedAudio(a.id)}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div>
+                            <div style={{ fontSize: 13 }}>
+                              {soundName(a.library_id, lib)}
+                              {a.suggested ? ' (suggested)' : ''}
+                            </div>
+                            <div className="ed-num" style={{ fontSize: 12, color: 'var(--dim)' }}>
+                              {a.kind} · <span className="ed-time">{fmt(a.start)}</span> · {a.gain_db} dB
+                            </div>
+                          </div>
+                          <div className="ed-row">
+                            {a.suggested && (
+                              <button
+                                type="button"
+                                className="ed-btn ed-btn-sm"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  updateAudio(a.id, { suggested: false })
+                                }}
+                              >
+                                Keep
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="ed-btn ed-btn-sm ed-btn-danger"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                deleteAudio(a.id)
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+
+                {activeAudio && (
+                  <div className="ed-field" style={{ paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+                    <span className="ed-label">
+                      Track settings: {soundName(activeAudio.library_id, libraryIndex[activeAudio.library_id])}
+                    </span>
+                    <label className="ed-slider-row">
+                      <span>Gain</span>
+                      <input
+                        type="range"
+                        min={-30}
+                        max={6}
+                        step={1}
+                        value={activeAudio.gain_db}
+                        onChange={(e) => updateAudio(activeAudio.id, { gain_db: Number(e.target.value) })}
+                      />
+                      <span className="ed-num">{activeAudio.gain_db} dB</span>
+                    </label>
+                    <label className="ed-slider-row">
+                      <span>Fade in</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={4}
+                        step={0.1}
+                        value={activeAudio.fade_in}
+                        onChange={(e) => updateAudio(activeAudio.id, { fade_in: Number(e.target.value) })}
+                      />
+                      <span className="ed-num">{activeAudio.fade_in.toFixed(1)}s</span>
+                    </label>
+                    <label className="ed-slider-row">
+                      <span>Fade out</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={4}
+                        step={0.1}
+                        value={activeAudio.fade_out}
+                        onChange={(e) => updateAudio(activeAudio.id, { fade_out: Number(e.target.value) })}
+                      />
+                      <span className="ed-num">{activeAudio.fade_out.toFixed(1)}s</span>
+                    </label>
+                    <div className="ed-row">
+                      <label className="ed-row" style={{ fontSize: 12, cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={activeAudio.loop}
+                          onChange={(e) => updateAudio(activeAudio.id, { loop: e.target.checked })}
+                        />
+                        Loop
+                      </label>
+                      <label className="ed-row" style={{ fontSize: 12, cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={activeAudio.duck}
+                          onChange={(e) => updateAudio(activeAudio.id, { duck: e.target.checked })}
+                        />
+                        Duck under speech
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {tab === 'crop' && (
+              <>
+                <div className="ed-field">
+                  <h2 className="ed-heading">Camera framing</h2>
+                  <div className="ed-preset-grid">
+                    {ENGINE_CAMERA_MODES.map((m) => {
+                      const active = (edit.camera_mode ?? ctx.run_camera_mode ?? 'cut') === m.id
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          data-camera-mode={m.id}
+                          aria-pressed={active}
+                          className={`ed-preset-btn ${active ? 'ed-preset-on' : ''}`}
+                          onClick={() => commitEdit({ ...edit, camera_mode: m.id })}
+                        >
+                          <span style={{ fontSize: 13, fontWeight: 700 }}>{m.label}</span>
+                          <span className="ed-preset-meta">{m.note}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="ed-kv-grid">
+                  <div className="ed-kv">
+                    <span className="ed-label">Source</span>
+                    <strong>
+                      {ctx.probe.width}x{ctx.probe.height}
+                    </strong>
+                  </div>
+                  <div className="ed-kv">
+                    <span className="ed-label">Crop window</span>
+                    <strong>
+                      {cropBox ? `${cropBox[2]}x${cropBox[3]}` : '9:16'}
+                    </strong>
+                  </div>
+                  <div className="ed-kv">
+                    <span className="ed-label">Origin (x, y)</span>
+                    <strong>
+                      {cropBox ? `${cropBox[0]}, ${cropBox[1]}` : 'center'}
+                    </strong>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {tab === 'trim' && (
+              <>
+                <div className="ed-kv-grid">
+                  <div className="ed-kv">
+                    <span className="ed-label">Start</span>
+                    <strong data-trim-start>{fmt(edit.start)}</strong>
+                  </div>
+                  <div className="ed-kv">
+                    <span className="ed-label">End</span>
+                    <strong data-trim-end>{fmt(edit.end)}</strong>
+                  </div>
+                  <div className="ed-kv">
+                    <span className="ed-label">Output</span>
+                    <strong data-trim-output>{outputDuration.toFixed(1)}s</strong>
+                  </div>
+                </div>
+
+                <div className="ed-row" style={{ justifyContent: 'space-between' }}>
+                  <div className="ed-row">
+                    <span className="ed-label">In</span>
+                    <button
+                      type="button"
+                      className="ed-btn ed-btn-sm"
+                      onClick={() => nudgeBound('start', -0.5)}
+                    >
+                      -0.5s
+                    </button>
+                    <button
+                      type="button"
+                      className="ed-btn ed-btn-sm"
+                      onClick={() => nudgeBound('start', 0.5)}
+                    >
+                      +0.5s
+                    </button>
+                  </div>
+                  <div className="ed-row">
+                    <span className="ed-label">Out</span>
+                    <button
+                      type="button"
+                      className="ed-btn ed-btn-sm"
+                      onClick={() => nudgeBound('end', -0.5)}
+                    >
+                      -0.5s
+                    </button>
+                    <button
+                      type="button"
+                      className="ed-btn ed-btn-sm"
+                      onClick={() => nudgeBound('end', 0.5)}
+                    >
+                      +0.5s
+                    </button>
+                  </div>
+                </div>
+
+                <div className="ed-field" style={{ paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+                  <label className="ed-row" style={{ fontSize: 13, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={edit.remove_dead_space}
+                      onChange={(e) => commitEdit({ ...edit, remove_dead_space: e.target.checked })}
+                    />
+                    Remove dead space ({ctx.auto_cuts.length} detected)
+                  </label>
+
+                  {edit.remove_dead_space && ctx.auto_cuts.length > 0 && (
+                    <div className="ed-list">
+                      {ctx.auto_cuts.map((c, idx) => {
+                        const kept = edit.disabled_cuts.includes(idx)
+                        return (
+                          <div key={`${c.start}-${idx}`} className="ed-list-row">
+                            <span className="ed-num" style={{ fontSize: 13 }}>
+                              {fmt(c.start)} to {fmt(c.end)} ({c.reason})
+                            </span>
+                            <button
+                              type="button"
+                              className={`ed-chip ${kept ? '' : 'ed-chip-on'}`}
+                              style={{ height: 24 }}
+                              onClick={() => toggleCut(idx)}
+                            >
+                              {kept ? 'Keeping' : 'Cutting'}
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {effectiveClipId && (tab === 'post' || visitedPost === effectiveClipId) && (
+              <div hidden={tab !== 'post'}>
+                <ClipCaptionAndPostPanel
+                  key={effectiveClipId}
+                  clipId={effectiveClipId}
+                  accounts={accounts.map((a) => ({ id: a.id, label: a.handle || a.id, platform: a.platform }))}
+                  defaultAccountId={queueAccount || null}
+                  allowPostNow={true}
+                  preparePost={() => prepareEditorPost(effectiveClipId, true)}
+                  onChanged={onRendered}
+                />
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* Bottom: Interactive timeline */}
+      <section className="ed-timeline-area" aria-label="Timeline">
+        <div
+          ref={tlRef}
+          className="ed-timeline-rail"
+          onClick={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect()
+            const t = ctx.window.start + clamp((e.clientX - rect.left) / rect.width, 0, 1) * winSpan
+            seekTo(t)
+          }}
+        >
+          {wavePath && (
+            <svg className="tl-wave" viewBox="0 0 1000 100" preserveAspectRatio="none">
+              <path d={wavePath} fill="var(--amber)" opacity="0.28" />
+            </svg>
+          )}
+
+          <div className="tl-shade" style={{ left: 0, width: `${pct(edit.start)}%` }} />
+          <div className="tl-shade" style={{ left: `${pct(edit.end)}%`, right: 0 }} />
+
+          {edit.remove_dead_space &&
+            ctx.auto_cuts.map((c, idx) => {
+              const disabled = edit.disabled_cuts.includes(idx)
+              return (
+                <div
+                  key={`${c.start}-${idx}`}
+                  className={`tl-cut ${disabled ? 'tl-cut-off' : 'tl-cut-on'}`}
+                  style={{ left: `${pct(c.start)}%`, width: `${pct(c.end) - pct(c.start)}%` }}
+                  title={disabled ? 'Click to cut pause' : 'Click to keep pause'}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    toggleCut(idx)
+                  }}
+                />
+              )
+            })}
+
+          <div className="tl-words">
+            {ctx.words.map((w, i) => {
+              const inside = w.start >= edit.start && w.end <= edit.end
+              return (
+                <span
+                  key={`${w.start}-${i}`}
+                  className={`tl-word ${inside ? '' : 'tl-word-out'}`}
+                  style={{
+                    left: `${pct(w.start)}%`,
+                    width: `${Math.max(0.25, pct(w.end) - pct(w.start))}%`
+                  }}
+                  title={w.word}
+                />
+              )
+            })}
+          </div>
+
+          <div
+            className="tl-handle tl-handle-l"
+            style={{ left: `${pct(edit.start)}%` }}
+            onMouseDown={(e) => dragBound('start', e)}
+            title="Drag clip start"
+          />
+          <div
+            className="tl-handle tl-handle-r"
+            style={{ left: `${pct(edit.end)}%` }}
+            onMouseDown={(e) => dragBound('end', e)}
+            title="Drag clip end"
+          />
+          <div className="tl-playhead" style={{ left: `${pct(playhead)}%` }} />
+        </div>
+
+        <div className="ed-track-row">
+          <span className="ed-label">Visuals</span>
+          <div ref={ovRailRef} className="ed-track-rail">
+            {edit.overlays.length === 0 ? (
+              <button
+                type="button"
+                className="ed-track-add"
+                onClick={() => setTab('headline')}
+              >
+                <EdIcon name="plus" />
+                <span>Add</span>
+              </button>
+            ) : (
+              edit.overlays.map((o) => {
+                const l = (o.start / clipDur) * 100
+                const w = ((o.end - o.start) / clipDur) * 100
+                return (
+                  <div
+                    key={o.id}
+                    className={`ov-bar ${selectedOv === o.id ? 'ov-bar-sel' : ''}`}
+                    style={{ left: `${l}%`, width: `${Math.max(3, w)}%` }}
+                    title={o.query || 'visual'}
+                    aria-label={o.query || 'visual'}
+                    onMouseDown={(e) => dragOverlayBar(o, 'move', e)}
+                  >
+                    <span className="ov-edge" onMouseDown={(e) => dragOverlayBar(o, 'left', e)} />
+                    <span className="ov-label">{o.query || 'visual'}</span>
+                    <span className="ov-edge" onMouseDown={(e) => dragOverlayBar(o, 'right', e)} />
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </div>
+
+        <div className="ed-track-row">
+          <span className="ed-label">Sound</span>
+          <div
+            ref={audRailRef}
+            className="ed-track-rail"
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes('application/x-publikclip-audio')) {
+                e.preventDefault()
+                e.dataTransfer.dropEffect = 'copy'
+              }
+            }}
+            onDrop={handleAudioRailDrop}
+          >
+            {edit.audio.length === 0 ? (
+              <button
+                type="button"
+                className="ed-track-add"
+                onClick={() => {
+                  setTab('sound')
+                  setShowAudioLib(true)
+                }}
+              >
+                <EdIcon name="plus" />
+                <span>Add</span>
+              </button>
+            ) : (
+              edit.audio.map((a) => {
+                const dur = a.duration ?? clipDur - a.start
+                const l = (a.start / clipDur) * 100
+                const w = (dur / clipDur) * 100
+                const lib = libraryIndex[a.library_id]
+                return (
+                  <div
+                    key={a.id}
+                    className={`aud-bar aud-bar-${a.kind} ${a.suggested ? 'aud-bar-sug' : ''} ${selectedAudio === a.id ? 'aud-bar-sel' : ''}`}
+                    style={{ left: `${l}%`, width: `${Math.max(3, w)}%` }}
+                    title={soundName(a.library_id, lib)}
+                    aria-label={soundName(a.library_id, lib)}
+                    onMouseDown={(e) => dragAudioBar(a, 'move', e)}
+                  >
+                    <span className="ov-edge" onMouseDown={(e) => dragAudioBar(a, 'left', e)} />
+                    <span className="ov-label">{soundName(a.library_id, lib)}</span>
+                    <span className="ov-edge" onMouseDown={(e) => dragAudioBar(a, 'right', e)} />
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </div>
+      </section>
+
+      {showAudioLib && (
         <AudioPanel
-          onClose={() => setShowLibrary(false)}
+          onClose={() => setShowAudioLib(false)}
           onLibraryChanged={reloadLibraryIndex}
+          onAddToClip={(item) => addLibraryItemToClip(item, Math.max(0, relPlayhead))}
         />
       )}
     </div>

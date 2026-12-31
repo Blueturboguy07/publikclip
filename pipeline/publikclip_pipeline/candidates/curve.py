@@ -24,6 +24,7 @@ WEIGHTS = {
     "arousal": 0.09,
     "scenes": 0.05,        # visual change rate
     "lexical": 0.03,
+    "research": 0.12,      # moment hints from the research module, only when present
 }
 
 # Compact power-word list (built-in, license-clean). Lexical is the weakest
@@ -57,6 +58,47 @@ def heatmap_channel(heatmap: list[dict] | None, n: int) -> np.ndarray:
         a, b = int(seg["start_time"]), int(np.ceil(seg["end_time"]))
         out[max(0, a) : min(n, b)] = np.maximum(out[max(0, a) : min(n, b)], seg["value"])
     return out
+
+
+def valid_hints(hints: list | None, duration: float) -> list[tuple[float, float, float]]:
+    """Moment hints that can be used for a media of `duration` seconds, as
+    (start_s, end_s, weight). Invalid hints are dropped: non-dict, non-numeric
+    or non-finite times or weight, end <= start. The weight is clamped to 0..1
+    (a weight of 0 raises nothing, so it is dropped too); times are clamped to
+    0..duration and a hint with nothing left inside the media is dropped."""
+    import math
+
+    out: list[tuple[float, float, float]] = []
+    if not isinstance(hints, (list, tuple)):
+        return out
+    for h in hints:
+        if not isinstance(h, dict):
+            continue
+        try:
+            if any(isinstance(h.get(k), bool) for k in ("start_s", "end_s", "weight")):
+                continue
+            a, b, w = float(h["start_s"]), float(h["end_s"]), float(h["weight"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not (math.isfinite(a) and math.isfinite(b) and math.isfinite(w)):
+            continue
+        if b <= a:
+            continue
+        w = min(1.0, max(0.0, w))
+        a, b = max(0.0, a), min(float(duration), b)
+        if w <= 0.0 or b <= a:
+            continue
+        out.append((a, b, w))
+    return out
+
+
+def hints_channel(hints: list[dict] | None, n: int) -> np.ndarray:
+    """Research moment hints on the 1 s grid: heatmap_channel applied to
+    {start_time: start_s, end_time: end_s, value: weight}, after dropping
+    invalid hints and clamping the rest into the media (n seconds)."""
+    return heatmap_channel(
+        [{"start_time": a, "end_time": b, "value": w} for a, b, w in valid_hints(hints, n)], n
+    )
 
 
 def dynamics_channel(dynamics: list[float], grid_sec: float, n: int) -> np.ndarray:

@@ -20,8 +20,12 @@ import json
 import locale
 import sqlite3
 import time
+import traceback
 import uuid
+from collections.abc import Iterator
+from datetime import datetime, timezone
 from dataclasses import dataclass
+from glob import escape
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator
 
@@ -67,12 +71,17 @@ class Job:
         return config.jobs_dir() / self.id
 
 
-def _connect() -> sqlite3.Connection:
+@contextlib.contextmanager
+def _connect() -> Iterator[sqlite3.Connection]:
     config.ensure_home()
     conn = sqlite3.connect(config.db_path(), timeout=30.0)
-    conn.row_factory = sqlite3.Row
-    conn.executescript(SCHEMA)
-    return conn
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.executescript(SCHEMA)
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def _row_to_job(row: sqlite3.Row) -> Job:
@@ -169,6 +178,51 @@ def _atomic_write_json(path: Path, payload: Any) -> None:
     tmp.replace(path)
 
 
+REPLACE_WAIT_S = 8.0
+
+
+def _swap_open_output(new: Path, dest: Path) -> bool:
+    """Publish when Windows allows renaming an open target, and roll back if publishing fails."""
+    aside = dest.with_name(f".{dest.stem}.{uuid.uuid4().hex}.old{dest.suffix}")
+    try:
+        dest.replace(aside)
+    except OSError:
+        return False
+    try:
+        new.replace(dest)
+    except BaseException as err:
+        aside.replace(dest)
+        if not isinstance(err, PermissionError):
+            raise
+        return False
+    return True
+
+
+def replace_with_retry(new: Path, dest: Path, *, wait_s: float = REPLACE_WAIT_S) -> None:
+    """Retry Windows file sharing failures while keeping the old file in place."""
+    deadline = time.monotonic() + wait_s
+    while True:
+        try:
+            new.replace(dest)
+            break
+        except PermissionError as err:
+            # Access denied can mean the open target allows a rename but cannot be overwritten.
+            win_error = getattr(err, "winerror", None)
+            if err.errno is not None and win_error not in (5, 32, 33):
+                raise
+            if win_error == 5 and _swap_open_output(new, dest):
+                break
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise
+            time.sleep(min(0.25, remaining))
+    for old in dest.parent.glob(f".{escape(dest.stem)}.*.old{escape(dest.suffix)}"):
+        try:
+            old.unlink()
+        except OSError:
+            pass  # The reader still has it open. A later replacement will clean it up.
+
+
 @contextlib.contextmanager
 def whole_file(dest: Path) -> Iterator[Path]:
     """A place to write `dest` that becomes `dest` only when the block ends well. Cancel can
@@ -176,7 +230,14 @@ def whole_file(dest: Path) -> Iterator[Path]:
     half a sound file must never carry the final name."""
     tmp = dest.with_name(f"{dest.stem}.part{dest.suffix}")
     yield tmp
-    tmp.replace(dest)
+    try:
+        replace_with_retry(tmp, dest)
+    except PermissionError as err:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(f"Close {dest.name} in any other app and try again.") from err
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def read_text_compat(path: Path) -> str:
@@ -288,6 +349,20 @@ def describe_error(err: BaseException) -> str:
     return f"{type(err).__name__}: {text}"
 
 
+def _write_error_traceback(job: "Job", stage_name: str) -> None:
+    """Append the active exception's full traceback to <job_dir>/error.txt.
+    Must be called from inside an ``except`` block. Never raises: the caller is
+    already handling a failure and the reported error must stay unchanged."""
+    try:
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        job_dir = job.dir
+        job_dir.mkdir(parents=True, exist_ok=True)
+        with open(job_dir / "error.txt", "a", encoding="utf-8") as fh:
+            fh.write(f"=== {stamp} stage={stage_name} ===\n{traceback.format_exc()}\n")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 ProgressFn = Callable[[str, float, str], None]  # (stage, fraction 0..1 or -1, message)
 
 
@@ -301,8 +376,10 @@ class StageContext:
     def job_dir(self) -> Path:
         return self.job.dir
 
-    def emit(self, fraction: float, message: str, stage: str = "") -> None:
-        self.progress(stage, fraction, message)
+    def emit(self, fraction: float, message: str, stage: str = "", **extra) -> None:
+        # `extra` (e.g. mode="music") rides on the JSONL progress event; callers
+        # that pass none keep the plain three-argument progress call.
+        self.progress(stage, fraction, message, **extra)
 
 
 class Stage:
@@ -323,8 +400,35 @@ class Stage:
         return True
 
 
+def _emit_progress(progress: ProgressFn, stage: str, fraction: float, message: str, **extra: Any) -> None:
+    if extra:
+        try:
+            progress(stage, fraction, message, **extra)
+            return
+        except TypeError:
+            pass
+    progress(stage, fraction, message)
+
+
+def _research_progress_extra(stage_name: str, payload: Any) -> dict[str, Any]:
+    if stage_name != "research" or not isinstance(payload, dict):
+        return {}
+    brief = payload.get("brief")
+    refs = brief.get("references") if isinstance(brief, dict) else None
+    extra: dict[str, Any] = {
+        "status": str(payload.get("status") or "done"),
+        "has_brief": bool(isinstance(brief, dict)),
+        "ref_count": len(refs) if isinstance(refs, list) else 0,
+    }
+    if payload.get("reason"):
+        extra["reason"] = payload["reason"]
+    if payload.get("top_up_url"):
+        extra["top_up_url"] = payload["top_up_url"]
+    return extra
+
+
 def run_stages(job: Job, stages: Iterable[Stage], progress: ProgressFn) -> dict[str, dict]:
-    """Run stages in order, skipping fresh checkpoints. Returns stage→data."""
+    """Run stages in order, skipping fresh checkpoints. Returns stage->data."""
     settings = config.Settings.from_json(json.loads(job.settings_json))
     ctx = StageContext(job=job, settings=settings, progress=progress)
     results: dict[str, dict] = {}
@@ -334,10 +438,11 @@ def run_stages(job: Job, stages: Iterable[Stage], progress: ProgressFn) -> dict[
         cached = read_checkpoint(job, stage.name, stage.schema_version)
         if cached is not None and stage.artifacts_ok(ctx, cached):
             results[stage.name] = cached
-            progress(stage.name, 1.0, "cached")
+            _emit_progress(progress, stage.name, 1.0, "cached", **_research_progress_extra(stage.name, cached))
             continue
         mark_stage(job.id, stage.name, "running", stage.schema_version)
-        progress(stage.name, -1.0, "starting")
+        if not (stage.name == "research" and str(settings.llm_mode or "publik").strip().lower() != "publik"):
+            progress(stage.name, -1.0, "starting")
         # An earlier stage may have imported speechbrain (TRANSCRIBE does,
         # through whisperx). Guard its lazy modules before this stage's code
         # walks sys.modules (compat.py: the Windows SPEAKERS ImportError).
@@ -345,16 +450,22 @@ def run_stages(job: Job, stages: Iterable[Stage], progress: ProgressFn) -> dict[
         try:
             data = stage.run(_ctx_for(ctx, stage.name, results))
         except StageError as err:
+            _write_error_traceback(job, stage.name)
             mark_stage(job.id, stage.name, "failed", stage.schema_version, str(err))
             set_job_status(job.id, "failed", f"{stage.name}: {err}")
             raise
         except Exception as err:  # noqa: BLE001 - record then re-raise
+            _write_error_traceback(job, stage.name)
             mark_stage(job.id, stage.name, "failed", stage.schema_version, describe_error(err))
             set_job_status(job.id, "failed", f"{stage.name}: {describe_error(err)}")
             raise
         write_checkpoint(job, stage.name, stage.schema_version, data)
         results[stage.name] = data
-        progress(stage.name, 1.0, "done")
+        if stage.name == "research" and isinstance(data, dict):
+            r_extra = _research_progress_extra(stage.name, data)
+            _emit_progress(progress, stage.name, 1.0, r_extra.get("status", "done"), **r_extra)
+        else:
+            progress(stage.name, 1.0, "done")
     set_job_status(job.id, "done", None)
     return results
 
@@ -364,8 +475,8 @@ class _StageScopedContext(StageContext):
     stage_name: str = ""
     prior: dict[str, dict] | None = None
 
-    def emit(self, fraction: float, message: str, stage: str = "") -> None:
-        self.progress(stage or self.stage_name, fraction, message)
+    def emit(self, fraction: float, message: str, stage: str = "", **extra) -> None:
+        self.progress(stage or self.stage_name, fraction, message, **extra)
 
 
 def _ctx_for(ctx: StageContext, stage_name: str, prior: dict[str, dict]) -> _StageScopedContext:

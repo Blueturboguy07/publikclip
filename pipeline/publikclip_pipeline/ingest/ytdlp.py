@@ -101,13 +101,16 @@ def _run(
     args: list[str],
     on_line: Callable[[str], None] | None = None,
     inactivity_timeout: float = config.SUBPROCESS_INACTIVITY_TIMEOUT,
+    *,
+    cwd: Path | None = None,
 ) -> str:
     """Run yt-dlp, streaming stdout lines, killing on output inactivity."""
     proc = subprocess.Popen(
-        [str(bin_path), *args],
+        [str(bin_path.absolute()), "--encoding", "utf-8", *args],
+        cwd=cwd,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         bufsize=1,
     )
     stdout_parts: list[str] = []
@@ -261,8 +264,9 @@ def download(url: str, out_path: Path, progress: ProgressFn) -> None:
         "--retries", "3",
     ]
     if ffmpeg:
-        args += ["--ffmpeg-location", ffmpeg]
-    args += ["-o", str(out_path), url]
+        args += ["--ffmpeg-location", str(Path(ffmpeg).absolute())]
+    # Keep the job directory out of yt-dlp's environment expansion and template parsing.
+    args += ["--paths", ".", "--paths", "temp:.", "-o", out_path.name.replace("%", "%%"), url]
 
     at = 0.15
 
@@ -279,7 +283,7 @@ def download(url: str, out_path: Path, progress: ProgressFn) -> None:
             progress(0.96, "Merging streams…")
 
     def _go() -> str:
-        return _run(bin_path, args, on_line=_on_line)
+        return _run(bin_path, args, on_line=_on_line, cwd=out_path.parent)
 
     _with_self_update_retry(bin_path, progress, _go)
     if not out_path.exists():

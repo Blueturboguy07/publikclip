@@ -8,22 +8,39 @@
  * run of a 6-minute video took 22 to 31 minutes) or what one video costs.
  */
 
+import type { JobSummary } from './types'
+
 export const STAGE_ORDER = [
-  'ingest', 'asr', 'diarize', 'events', 'candidates', 'score', 'camera', 'render'
+  'ingest', 'asr', 'research', 'diarize', 'events', 'candidates', 'score', 'autoclip', 'camera', 'render'
 ] as const
 
 export const STAGE_LABELS: Record<string, string> = {
-  ingest: 'INGEST',
-  asr: 'TRANSCRIBE',
-  diarize: 'SPEAKERS',
-  events: 'LISTEN',
-  candidates: 'SCAN',
-  score: 'JUDGE',
-  camera: 'DIRECT',
-  render: 'RENDER'
+  ingest: 'Opening the video',
+  asr: 'Transcribing speech',
+  research: 'Researching what works',
+  diarize: 'Finding speakers',
+  events: 'Listening for key moments',
+  candidates: 'Scanning the video',
+  score: 'Finding the best moments',
+  autoclip: 'Editing',
+  camera: 'Framing the clips',
+  render: 'Finishing'
 }
 
-export type StopKind = 'credit' | 'signin' | 'busy' | 'network' | 'memory' | 'disk' | 'file' | 'audio' | 'other'
+export type StopKind = 'credit' | 'signin' | 'busy' | 'network' | 'memory' | 'disk' | 'file' | 'audio' | 'language' | 'other'
+
+export function jobName(job: Pick<JobSummary, 'source' | 'title'>): string {
+  const title = job.title?.trim()
+  if (title) return title
+  const source = job.source?.trim()
+  if (!source) return 'Untitled video'
+  if (/^https?:/i.test(source)) return source.replace(/^https?:\/\/(www\.)?/i, '')
+  return source.split(/[\\/]/).filter(Boolean).pop() || 'Untitled video'
+}
+
+export function needsDifferentVideo(kind: StopKind): boolean {
+  return kind === 'file' || kind === 'audio' || kind === 'language'
+}
 
 export interface Stop {
   /** pipeline stage name ("diarize"), or null when the error names none */
@@ -51,10 +68,9 @@ const has = (text: string, ...needles: (string | RegExp)[]) =>
 export function explainStop(raw: string, fallbackStage: string | null = null): Stop {
   const [named, text] = splitStage(raw)
   const stage = named ?? fallbackStage
-  const at = stage ? ` at ${STAGE_LABELS[stage] ?? stage.toUpperCase()}` : ''
-  const keep = stage
-    ? ` The finished steps are kept, so Try again starts at ${STAGE_LABELS[stage] ?? stage.toUpperCase()}.`
-    : ' The finished steps are kept.'
+  const label = stage ? STAGE_LABELS[stage] : undefined
+  const at = label ? ` while ${label.toLowerCase()}` : ''
+  const keep = ' The finished steps are kept.'
   const base = { stage, detail: raw.trim() }
 
   if (has(text, 'needs more balance', 'balance is too low', 'insufficient', 'out of credit', ' 402', 'payment required')) {
@@ -62,15 +78,15 @@ export function explainStop(raw: string, fallbackStage: string | null = null): S
       ...base,
       kind: 'credit',
       title: `The run stopped${at}: your publik balance is used up.`,
-      advice: 'Add credit to your publik balance, or use your own Gemini key in brain & keys. Then press Try again.' + keep
+      advice: 'Add Publik credit or set a Gemini key in API keys, then retry.' + keep
     }
   }
   if (has(text, 'not linked', 'sign in', 'signed out', 'install_revoked', 'key_revoked', 'invalid_api_key', 'revoked')) {
     return {
       ...base,
       kind: 'signin',
-      title: `The run stopped${at}: this computer is not signed in to publik any more.`,
-      advice: 'Open brain & keys and sign in again, or use your own key. Then press Try again.' + keep
+      title: `Stopped${at}: signed out of Publik.`,
+      advice: 'Sign in or pick another AI in API keys, then retry.' + keep
     }
   }
   const dl = /model download failed for ([\w.-]+): HTTP (\d{3})/i.exec(text)
@@ -78,16 +94,16 @@ export function explainStop(raw: string, fallbackStage: string | null = null): S
     return {
       ...base,
       kind: 'network',
-      title: `The run stopped${at}: the server that holds a model file refused the download (HTTP ${dl[2]}).`,
-      advice: 'This is not a rate limit. Press Try again. If it fails again, check that your network or VPN allows downloads, then send a bug report.' + keep
+      title: `Model download blocked (HTTP ${dl[2]}).`,
+      advice: 'Retry, or check that your network/VPN allows downloads.' + keep
     }
   }
   if (has(text, 'rate limit', 'too many requests', /\b429\b/, /\b403\b/)) {
     return {
       ...base,
       kind: 'busy',
-      title: `The run stopped${at}: a server refused the request for now (too many requests).`,
-      advice: 'Wait 5 to 10 minutes, then press Try again.' + keep
+      title: `Rate-limited by server${at}.`,
+      advice: 'Wait a few minutes and retry.' + keep
     }
   }
   if (has(text, 'no space left', 'errno 28', 'disk is full', 'not enough space')) {
@@ -95,7 +111,7 @@ export function explainStop(raw: string, fallbackStage: string | null = null): S
       ...base,
       kind: 'disk',
       title: `The run stopped${at}: the disk is full.`,
-      advice: 'Free some disk space (the first run needs about 5 GB), then press Try again.' + keep
+      advice: 'Free 5 GB of disk space, then press Try again.' + keep
     }
   }
   if (has(text, 'memoryerror', 'out of memory', 'cannot allocate', 'bad_alloc', 'not enough memory', 'killed')) {
@@ -106,12 +122,22 @@ export function explainStop(raw: string, fallbackStage: string | null = null): S
       advice: 'Close other apps, then press Try again.' + keep
     }
   }
-  if (has(text, 'file not found', 'no such file')) {
+  if (has(text, 'only understands English')) {
+    return {
+      ...base,
+      kind: 'language',
+      title: 'This speech model only understands English.',
+      advice: 'Choose a video with clear English speech.'
+    }
+  }
+  if (has(text, 'file not found', 'no such file') || (stage === 'ingest' &&
+    has(text, 'moov atom not found', 'invalid data found', /ffprobe(?:\.exe)? failed/i,
+      /ffmpeg(?:\.exe)? failed/i, 'no video stream', 'permission denied', 'error opening input'))) {
     return {
       ...base,
       kind: 'file',
-      title: `The run stopped${at}: the video file is not where it was.`,
-      advice: 'Choose the video again with CHOOSE FILE, then press CUT IT.'
+      title: 'This video file cannot be read.',
+      advice: 'Choose another video file.'
     }
   }
   if (has(text, 'no audio track')) {
@@ -129,16 +155,15 @@ export function explainStop(raw: string, fallbackStage: string | null = null): S
     return {
       ...base,
       kind: 'network',
-      title: `The run stopped${at}: a download or an online call did not finish.`,
-      advice: 'Check that this computer is online, then press Try again.' + keep
+      title: `Network call failed${at}.`,
+      advice: 'Check your internet connection and retry.' + keep
     }
   }
   return {
     ...base,
     kind: 'other',
     title: `The run stopped${at} because of an error in publikclip.`,
-    advice: 'Press Try again.' + keep +
-      ' If it stops at the same step again, press Report a Bug at the top right and paste the details below.'
+    advice: 'Press Try again.' + keep + ' Still failing? Press Report a Bug at the top right and paste the details.'
   }
 }
 
@@ -268,4 +293,17 @@ export function holdLine(nowMs: number): string {
 export function videoCostLine(nowMs: number): string {
   const [lo, hi] = videoCostMicros(nowMs)
   return `about $${cents(lo, false).toFixed(2)} to $${cents(hi, true).toFixed(2)}`
+}
+
+/** Concise duration range for inline status headers: "Est. 5-15 min" */
+export function shortRunTimeLine(videoSec: number): string {
+  const [lo, hi] = runMinutes(videoSec)
+  if (hi < 60) return `Est. ${lo}-${hi} min`
+  return `Est. ${fmtDuration(lo)}-${fmtDuration(hi)}`
+}
+
+/** Concise cost range for inline status headers: "~$0.13-$0.17" */
+export function shortVideoCostLine(nowMs: number): string {
+  const [lo, hi] = videoCostMicros(nowMs)
+  return `~$${cents(lo, false).toFixed(2)}-$${cents(hi, true).toFixed(2)}`
 }

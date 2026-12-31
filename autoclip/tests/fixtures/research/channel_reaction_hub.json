@@ -1,0 +1,475 @@
+{
+ "channel": {
+  "id": "UCabcdefresearch00000014",
+  "handle": "@ReactionHubOfficial",
+  "name": "Reaction Hub",
+  "followers": 1240000
+ },
+ "videos_tab": [
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "NSPRS8YtSVb",
+   "url": "https://www.youtube.com/watch?v=NSPRS8YtSVb",
+   "title": "Reacting to the biggest tour disasters",
+   "duration": 1800,
+   "view_count": 36000,
+   "channel": "Reaction Hub",
+   "channel_id": "UCabcdefresearch00000014",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "S5aHC9Ow8HH",
+   "url": "https://www.youtube.com/watch?v=S5aHC9Ow8HH",
+   "title": "We watched every band meltdown",
+   "duration": 1920,
+   "view_count": 54000,
+   "channel": "Reaction Hub",
+   "channel_id": "UCabcdefresearch00000014",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "Ai8SGntEqO7",
+   "url": "https://www.youtube.com/watch?v=Ai8SGntEqO7",
+   "title": "Reaction Hub x The Tour Podcast: crossover special",
+   "duration": 2400,
+   "view_count": 90000,
+   "channel": "Reaction Hub",
+   "channel_id": "UCabcdefresearch00000014",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "pAOdNuooxum",
+   "url": "https://www.youtube.com/watch?v=pAOdNuooxum",
+   "title": "The worst opening act of all time",
+   "duration": 2040,
+   "view_count": 70000,
+   "channel": "Reaction Hub",
+   "channel_id": "UCabcdefresearch00000014",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "g-UoVzrkWKz",
+   "url": "https://www.youtube.com/watch?v=g-UoVzrkWKz",
+   "title": "Rating stage dives",
+   "duration": 2160,
+   "view_count": 51000,
+   "channel": "Reaction Hub",
+   "channel_id": "UCabcdefresearch00000014",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "No7M_UIwDry",
+   "url": "https://www.youtube.com/watch?v=No7M_UIwDry",
+   "title": "Fans react to cancelled shows",
+   "duration": 2280,
+   "view_count": 40000,
+   "channel": "Reaction Hub",
+   "channel_id": "UCabcdefresearch00000014",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "availability": null,
+   "live_status": null
+  }
+ ],
+ "streams_tab": [],
+ "details": {
+  "NSPRS8YtSVb": {
+   "id": "NSPRS8YtSVb",
+   "title": "Reacting to the biggest tour disasters",
+   "webpage_url": "https://www.youtube.com/watch?v=NSPRS8YtSVb",
+   "duration": 1800,
+   "view_count": 36000,
+   "like_count": 1440,
+   "comment_count": 144,
+   "upload_date": "20261130",
+   "timestamp": 1796054400,
+   "channel_id": "UCabcdefresearch00000014",
+   "channel": "Reaction Hub",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "channel_follower_count": 1240000,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/NSPRS8YtSVb/maxresdefault.jpg",
+   "description": "Reacting to the biggest tour disasters. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=NSPRS8YtSVb"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/NSPRS8YtSVb/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "S5aHC9Ow8HH": {
+   "id": "S5aHC9Ow8HH",
+   "title": "We watched every band meltdown",
+   "webpage_url": "https://www.youtube.com/watch?v=S5aHC9Ow8HH",
+   "duration": 1920,
+   "view_count": 54000,
+   "like_count": 2160,
+   "comment_count": 216,
+   "upload_date": "20261130",
+   "timestamp": 1796018400,
+   "channel_id": "UCabcdefresearch00000014",
+   "channel": "Reaction Hub",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "channel_follower_count": 1240000,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/S5aHC9Ow8HH/maxresdefault.jpg",
+   "description": "We watched every band meltdown. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=S5aHC9Ow8HH"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/S5aHC9Ow8HH/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "Ai8SGntEqO7": {
+   "id": "Ai8SGntEqO7",
+   "title": "Reaction Hub x The Tour Podcast: crossover special",
+   "webpage_url": "https://www.youtube.com/watch?v=Ai8SGntEqO7",
+   "duration": 2400,
+   "view_count": 90000,
+   "like_count": 3600,
+   "comment_count": 360,
+   "upload_date": "20261129",
+   "timestamp": 1795982400,
+   "channel_id": "UCabcdefresearch00000014",
+   "channel": "Reaction Hub",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "channel_follower_count": 1240000,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/Ai8SGntEqO7/maxresdefault.jpg",
+   "description": "Reaction Hub x The Tour Podcast: crossover special. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=Ai8SGntEqO7"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/Ai8SGntEqO7/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "pAOdNuooxum": {
+   "id": "pAOdNuooxum",
+   "title": "The worst opening act of all time",
+   "webpage_url": "https://www.youtube.com/watch?v=pAOdNuooxum",
+   "duration": 2040,
+   "view_count": 70000,
+   "like_count": 2800,
+   "comment_count": 280,
+   "upload_date": "20261129",
+   "timestamp": 1795968000,
+   "channel_id": "UCabcdefresearch00000014",
+   "channel": "Reaction Hub",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "channel_follower_count": 1240000,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/pAOdNuooxum/maxresdefault.jpg",
+   "description": "The worst opening act of all time. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=pAOdNuooxum"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/pAOdNuooxum/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "g-UoVzrkWKz": {
+   "id": "g-UoVzrkWKz",
+   "title": "Rating stage dives",
+   "webpage_url": "https://www.youtube.com/watch?v=g-UoVzrkWKz",
+   "duration": 2160,
+   "view_count": 51000,
+   "like_count": 2040,
+   "comment_count": 204,
+   "upload_date": "20261129",
+   "timestamp": 1795910400,
+   "channel_id": "UCabcdefresearch00000014",
+   "channel": "Reaction Hub",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "channel_follower_count": 1240000,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/g-UoVzrkWKz/maxresdefault.jpg",
+   "description": "Rating stage dives. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=g-UoVzrkWKz"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/g-UoVzrkWKz/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "No7M_UIwDry": {
+   "id": "No7M_UIwDry",
+   "title": "Fans react to cancelled shows",
+   "webpage_url": "https://www.youtube.com/watch?v=No7M_UIwDry",
+   "duration": 2280,
+   "view_count": 40000,
+   "like_count": 1600,
+   "comment_count": 160,
+   "upload_date": "20261127",
+   "timestamp": 1795802400,
+   "channel_id": "UCabcdefresearch00000014",
+   "channel": "Reaction Hub",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "channel_follower_count": 1240000,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/No7M_UIwDry/maxresdefault.jpg",
+   "description": "Fans react to cancelled shows. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=No7M_UIwDry"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/No7M_UIwDry/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  }
+ }
+}

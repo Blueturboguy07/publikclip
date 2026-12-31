@@ -1,5 +1,6 @@
-"""LLM backends: publik API (default), Gemini (your own key) and Ollama
-(local fallback).
+"""LLM backends: publik API (default), Gemini (your own key), Ollama
+(local fallback) and Claude (the locally installed Claude Code CLI on the
+owner's subscription login, no API key).
 
 One interface: generate_json(prompt, schema, images) → dict, with disk
 caching keyed on (backend, model, prompt, schema) so re-runs never re-spend
@@ -15,6 +16,9 @@ earlier wrote it there), then the publik credential file the app's publik
 module writes at Sign in with publik (config.publik_shared_file()).
 Gemini mode: PUBLIKCLIP_GEMINI_API_KEY env var, then secrets.json
 {"gemini_api_key": "..."}. Ollama needs no key — just a running daemon.
+Claude mode: the `claude` binary (PUBLIKCLIP_CLAUDE_BIN, else PATH) logged in
+with a Claude subscription; ANTHROPIC_API_KEY is stripped from the child's
+environment so calls never fall back to API credit.
 """
 
 from __future__ import annotations
@@ -23,6 +27,10 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,6 +89,10 @@ PUBLIK_IMAGE_MODEL = "publik-image"
 GENERATE_PATH = "/v1beta/models/{model}:generateContent"
 OLLAMA_URL = "http://localhost:11434"
 LLM_TIMEOUT = 120.0
+GEMINI_CLI_MODEL_SMALL = "gemini-4-neon"
+GEMINI_CLI_MODEL_LARGE = "gemini-4-neon"
+GEMINI_CLI_FALLBACK_MODEL = "gemini-3.8-flash"
+GEMINI_CLI_TIMEOUT = 180.0
 
 # x-publik-* response header → field in publik-status.json (the UI's balance
 # line). Integer-micros fields are parsed; everything else is kept verbatim.
@@ -94,6 +106,24 @@ PUBLIK_HEADER_FIELDS = {
     "x-publik-week-budget": "week_budget_micros",
     "x-publik-week-resets-at": "week_resets_at",
 }
+
+
+def entries_by_index(answer: object, usable: Callable[[dict], bool] | None = None, key: str = "clips") -> dict[int, dict]:
+    """The entries of `answer[key]` by their `index`. Whatever has the wrong shape is no answer for that entry, never
+    an error and never another entry's (docs/INVARIANTS.md, CARD14). Of two for one index the first usable one counts."""
+    entries = answer.get(key) if isinstance(answer, dict) else None
+    out: dict[int, dict] = {}
+    for entry in entries if isinstance(entries, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        index = entry.get("index")
+        if isinstance(index, str) and re.fullmatch(r"\s*[0-9]{1,9}\s*", index):
+            index = int(index)
+        elif isinstance(index, float) and index.is_integer():
+            index = int(index)
+        if type(index) is int and (usable is None or usable(entry)):  # `type`: True is no index
+            out.setdefault(index, entry)
+    return out
 
 
 class LlmError(Exception):
@@ -132,7 +162,7 @@ def _secrets() -> dict:
     if not path.exists():
         return {}
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -157,7 +187,7 @@ def publik_credential() -> dict | None:
     shared = config.publik_shared_file()
     if shared.exists():
         try:
-            data = json.loads(shared.read_text())
+            data = json.loads(shared.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             return None
         if isinstance(data, dict) and data.get("key"):
@@ -205,7 +235,7 @@ def resolve_endpoint(llm_mode: str) -> Endpoint:
 
 def _read_publik_status() -> dict:
     try:
-        data = json.loads(config.publik_status_path().read_text())
+        data = json.loads(config.publik_status_path().read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -236,7 +266,7 @@ def _record_publik_status(res: httpx.Response, extra: dict | None = None) -> Non
     try:
         path = config.publik_status_path()
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(status))
+        path.write_text(json.dumps(status), encoding="utf-8")
     except OSError:
         pass
 
@@ -496,7 +526,7 @@ class GeminiClient:
         cache_file = _cache_dir() / f"{key}.json"
         if cache_file.exists():
             self.cached_calls += 1
-            return json.loads(cache_file.read_text())
+            return json.loads(cache_file.read_text(encoding="utf-8"))
         # A repeated call is the same call: the gateway can dedupe on it.
         headers = {**headers, "x-publik-idempotency-key": key}
         # publik API settles real usage even after a client gives up, so a
@@ -523,7 +553,7 @@ class GeminiClient:
             raise
         except (httpx.HTTPError, KeyError, json.JSONDecodeError, IndexError) as err:
             raise LlmError(f"publik API call failed: {err}") from err
-        cache_file.write_text(json.dumps(data))
+        cache_file.write_text(json.dumps(data), encoding="utf-8")
         return data
 
     def _gemini_call(
@@ -539,14 +569,14 @@ class GeminiClient:
         for model in dict.fromkeys([*ladder, GEMINI_MODEL, *GEMINI_FALLBACK_MODELS]):
             cached = _cache_dir() / f"{_cache_key(self.backend, model, prompt, schema, images)}.json"
             if cached.exists():
-                return json.loads(cached.read_text())
+                return json.loads(cached.read_text(encoding="utf-8"))
         models = [m for m in ladder if m not in self._day_out]
         failures: list[str] = []
         for idx, model in enumerate(models):
             verdict, payload = self._try_model(model, body, headers)
             if verdict == "ok":
                 key = _cache_key(self.backend, model, prompt, schema, images)
-                (_cache_dir() / f"{key}.json").write_text(json.dumps(payload))
+                (_cache_dir() / f"{key}.json").write_text(json.dumps(payload), encoding="utf-8")
                 self.model = model
                 self._models_left = models[idx + 1 :]
                 return payload
@@ -656,6 +686,8 @@ class GeminiClient:
 class OllamaClient:
     backend = "ollama"
 
+    sees_images = False  # generate_json drops them
+
     def __init__(self, model: str | None = None):
         try:
             res = httpx.get(f"{OLLAMA_URL}/api/tags", timeout=5.0)
@@ -677,7 +709,7 @@ class OllamaClient:
             images = []
         cache_file = _cache_dir() / f"{_cache_key(self.backend, self.model, prompt, schema, [])}.json"
         if cache_file.exists():
-            return json.loads(cache_file.read_text())
+            return json.loads(cache_file.read_text(encoding="utf-8"))
         body = {
             "model": self.model,
             "messages": [{"role": "user", "content": prompt}],
@@ -691,8 +723,505 @@ class OllamaClient:
             data = json.loads(_strip_fences(res.json()["message"]["content"]))
         except (httpx.HTTPError, KeyError, json.JSONDecodeError) as err:
             raise LlmError(f"Ollama call failed: {err}") from err
-        cache_file.write_text(json.dumps(data))
+        cache_file.write_text(json.dumps(data), encoding="utf-8")
         return data
+
+
+# --- Claude Code CLI (subscription login) ---------------------------------
+
+CLAUDE_MODEL_SMALL = "claude-haiku-5-5"
+CLAUDE_MODEL_LARGE = "claude-sonnet-5-6"
+# The headline of a clip (HS2): the two answers that must be right, always the large model.
+CLAUDE_HEADLINE_KEYS = ({"quotes"}, {"lines"})
+CLAUDE_TIMEOUT = 180.0
+# Prompts longer than this (about 2k tokens) go to the large model even when
+# nothing else says so; the main T1/T2 scoring calls always do.
+CLAUDE_SMALL_PROMPT_CHARS = 8000
+# Env vars that would make the CLI bill an API account instead of the
+# subscription login.
+CLAUDE_STRIPPED_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+# Hardening flags older CLIs may not know; dropped (once) on "unknown option".
+CLAUDE_OPTIONAL_FLAGS = ("--safe-mode", "--disable-slash-commands", "--no-session-persistence")
+
+
+def claude_bin() -> str | None:
+    """The claude executable: PUBLIKCLIP_CLAUDE_BIN, else PATH (shutil.which
+    finds claude.cmd on Windows)."""
+    override = os.environ.get("PUBLIKCLIP_CLAUDE_BIN")
+    if override:
+        return shutil.which(override) or (override if Path(override).exists() else None)
+    return shutil.which("claude")
+
+
+def claude_calls_log() -> Path:
+    return config.home_dir() / "logs" / "claude_calls.jsonl"
+
+
+def _log_claude_call(record: dict) -> None:
+    """One JSONL line per call so subscription usage can be watched. Best
+    effort: a log that can't be written never fails a scoring run."""
+    try:
+        path = claude_calls_log()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def _extract_json(text: str) -> Any:
+    """The JSON object a model wrote, even when it wrapped it in prose or
+    fences. Raises ValueError when there is none."""
+    text = _strip_fences(text)
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
+    if fenced:
+        try:
+            return json.loads(fenced.group(1).strip())
+        except json.JSONDecodeError:
+            pass
+    decoder = json.JSONDecoder()
+    for m in re.finditer(r"[{\[]", text):
+        try:
+            value, _ = decoder.raw_decode(text, m.start())
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, (dict, list)):
+            return value
+    raise ValueError("no JSON in the model's answer")
+
+
+def _stop_tree(proc: subprocess.Popen) -> None:
+    """Ends a command and everything it started. The CLIs start themselves again (and on Windows sit behind a .cmd), so
+    ending only the first process leaves one that holds the pipes, and the app would wait on it for good."""
+    if os.name == "nt":
+        try:
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=20)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    else:
+        children: dict[int, list[int]] = {}
+        try:
+            listed = subprocess.run(["ps", "-axo", "pid=,ppid="], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10).stdout
+            for line in listed.splitlines():
+                pid, parent = (int(x) for x in line.split())
+                children.setdefault(parent, []).append(pid)
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+        todo = list(children.get(proc.pid, []))
+        while todo:
+            pid = todo.pop()
+            todo += children.get(pid, [])
+            try:
+                os.kill(pid, 9)
+            except OSError:
+                pass
+    try:
+        proc.kill()
+    except OSError:
+        pass
+    try:
+        proc.communicate(timeout=10)
+    except (subprocess.TimeoutExpired, OSError, ValueError):
+        pass
+
+
+def _run_cli(cmd: list[str], *, input: str, timeout: float, cwd: str, env: dict[str, str]) -> subprocess.CompletedProcess:
+    """subprocess.run for a CLI, that ends all of it when the time is up or the job is stopped."""
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                            encoding="utf-8", errors="replace", cwd=cwd, env=env,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if os.name == "nt":  # the CLI gets the prompt as it is, not with every line end changed to \r\n
+        proc.stdin.reconfigure(newline="")
+    try:
+        out, err = proc.communicate(input, timeout=timeout)
+    except BaseException:
+        _stop_tree(proc)
+        raise
+    return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
+
+
+def gemini_cli_bin() -> str | None:
+    override = os.environ.get("PUBLIKCLIP_GEMINI_BIN")
+    if override is not None:
+        if not override.strip() or override.strip().lower() == "none":
+            return None
+        return shutil.which(override) or (override if Path(override).exists() else None)
+    return shutil.which("gemini")
+
+
+# The prompt carries text from strangers' videos, so the CLI gets one tool: reading files, which it only does inside
+# its working folder (the temp folder with the frames). As an admin policy it also wins over the user's own rules.
+GEMINI_CLI_POLICY = """[[rule]]
+toolName = "*"
+decision = "deny"
+priority = 900
+
+[[rule]]
+toolName = "read_file"
+decision = "allow"
+priority = 950
+"""
+
+
+def _gemini_cli_settings(models: list[str]) -> str:
+    """Settings for the CLI's working folder. The user's own hooks and notes are for their coding work: here they changed
+    the question and cost up to two minutes a call. Without a limit the model thinks for minutes about one line."""
+    thinking = {"generateContentConfig": {"thinkingConfig": {"thinkingLevel": "MEDIUM"}}}
+    return json.dumps({
+        "hooksConfig": {"enabled": False},
+        "context": {"fileName": "no-notes.md"},
+        "modelConfigs": {"customOverrides": [{"match": {"model": m}, "modelConfig": thinking} for m in models]},
+    })
+
+
+def _gemini_cli_problem(payload: Any, stderr: str) -> str:
+    """The reason a Gemini CLI call failed, without the warnings and stack traces around it."""
+    if isinstance(payload, dict):
+        error = payload.get("error")
+        said = error.get("message") if isinstance(error, dict) else error
+        said = said or payload.get("result")
+        if said:
+            return " ".join(str(said).split())[:300]
+    if re.search(r"unknown arguments?:", stderr, re.I):
+        return "this Gemini CLI is too old, update it (npm install -g @google/gemini-cli)"
+    lines = [ln.strip() for ln in stderr.splitlines()]
+    lines = [ln for ln in lines if ln and not re.match(r"(?i)(?:\(node:\d+\) )?\[?warning\b|\[startup\]|at \S", ln)]
+    named = [ln for ln in lines if re.search(r"error\b", ln, re.I)] or [
+        ln for ln in lines if re.search(r"failed|denied|quota|limit|invalid|not found|exhausted", ln, re.I)]
+    reason = re.sub(r"Full report available at: .*?\.json\s*", "", (named or lines or [""])[0])
+    return " ".join(reason.split())[:300] or "Gemini CLI call failed"
+
+
+class GeminiCliClient:
+    backend = "gemini"
+    provider = "gemini-cli"
+    # Models this account turned out not to have; asked once per run of the app, not on every call.
+    _missing: set[str] = set()
+
+    def __init__(self, notify: Callable[[str], None] | None = None):
+        self.bin = gemini_cli_bin()
+        if not self.bin:
+            raise LlmError("Gemini CLI isn't installed (no `gemini` on PATH).")
+        self.notify = notify
+        self.model = os.environ.get("PUBLIKCLIP_GEMINI_CLI_MODEL", "").strip() or GEMINI_CLI_MODEL_LARGE
+
+    def _env(self) -> dict[str, str]:
+        env = dict(os.environ)
+        if os.name == "posix":
+            paths = env.get("PATH", "").split(os.pathsep)
+            for path in ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin"):
+                expanded = str(Path(path).expanduser())
+                if expanded not in paths:
+                    paths.append(expanded)
+            env["PATH"] = os.pathsep.join(paths)
+        # The CLI only takes this folder as its own when it is trusted; it holds nothing but the frames.
+        env["GEMINI_CLI_TRUST_WORKSPACE"] = "true"
+        folder = env.get("PUBLIKCLIP_GEMINI_KEY_DIR", "").strip()
+        if folder and not env.get("GOOGLE_APPLICATION_CREDENTIALS"):
+            root = Path(folder).expanduser()
+            sa = root / "gemini-sa.json"
+            if sa.exists():
+                try:
+                    cap_data = json.loads((root / "gemini_config.json").read_text(encoding="utf-8-sig"))
+                    cap = float(cap_data.get("cap_usd", 995.0))
+                except (OSError, ValueError, TypeError, AttributeError):
+                    cap = 995.0
+                try:
+                    spend_data = json.loads((root / "gemini_spend.json").read_text(encoding="utf-8-sig"))
+                    spent = float(spend_data.get("usd", 0.0))
+                except (OSError, ValueError, TypeError, AttributeError):
+                    spent = 0.0
+                if spent >= cap:
+                    raise LlmError("Gemini Vertex cap_usd reached in gemini_config.json")
+                try:
+                    project = str(json.loads(sa.read_text(encoding="utf-8-sig")).get("project_id") or "")
+                except (OSError, ValueError, AttributeError):
+                    project = ""
+                if not project:
+                    raise LlmError("gemini-sa.json has no project_id")
+                env["GOOGLE_APPLICATION_CREDENTIALS"] = str(sa)
+                env["GOOGLE_GENAI_USE_VERTEXAI"] = "true"
+                env["GOOGLE_CLOUD_PROJECT"] = project
+                env["GOOGLE_CLOUD_LOCATION"] = "global"
+        return env
+
+    def generate_json(self, prompt: str, schema: dict, images: list[bytes] | None = None,
+                      purpose: str | None = None) -> dict:
+        images = images or []
+        models = list(dict.fromkeys((self.model, GEMINI_CLI_FALLBACK_MODEL)))
+        cache_file = _cache_dir() / f"{_cache_key(self.provider, self.model, prompt, schema, images)}.json"
+        if cache_file.exists():
+            return json.loads(cache_file.read_text(encoding="utf-8"))
+        errors: dict[str, str] = {}
+        for model in [m for m in models if m not in self._missing] or models:
+            for attempt in (1, 2):
+                try:
+                    with tempfile.TemporaryDirectory(prefix="publikclip-gemini-") as tmp:
+                        frames = []
+                        for i, img in enumerate(images):
+                            fp = Path(tmp) / f"frame_{i + 1:02d}.jpg"
+                            fp.write_bytes(img)
+                            frames.append(fp)
+                        full = prompt
+                        if frames:
+                            listing = "\n".join(str(p) for p in frames)
+                            full = prompt.strip() + "\n\nThe frames are image files on disk. Use the Read tool to open EACH of these files before answering (they are in time order):\n" + listing
+                        full += "\n\nReply with ONLY one JSON object that matches this JSON schema. No prose, no code fences, no commentary.\nJSON schema:\n" + json.dumps(schema, separators=(",", ":"))
+                        policy = Path(tmp) / "policy.toml"
+                        policy.write_text(GEMINI_CLI_POLICY, encoding="utf-8")
+                        settings = Path(tmp) / ".gemini" / "settings.json"
+                        settings.parent.mkdir()
+                        settings.write_text(_gemini_cli_settings(models), encoding="utf-8")
+                        proc = _run_cli([self.bin, "-p", "", "--output-format", "json", "-m", model,
+                                               "--approval-mode", "default", "--admin-policy", str(policy),
+                                               "--allowed-mcp-server-names", "none", "-e", "none"],
+                                        input=full, timeout=GEMINI_CLI_TIMEOUT, cwd=tmp, env=self._env())
+                    try:
+                        payload = json.loads((proc.stdout or "").strip() or "{}")
+                    except json.JSONDecodeError:
+                        payload = None
+                    if proc.returncode or not isinstance(payload, dict) or payload.get("is_error") or payload.get("error"):
+                        raise LlmError(_gemini_cli_problem(payload, proc.stderr or ""))
+                    text = str(payload.get("response") or "")
+                    data = _extract_json(text)
+                    problem = ClaudeClient._shape_problem(data, schema)
+                    if problem:
+                        raise ValueError(problem)
+                    cache_file.write_text(json.dumps(data), encoding="utf-8")
+                    return data
+                except subprocess.TimeoutExpired:
+                    errors[model] = f"no answer within {GEMINI_CLI_TIMEOUT:.0f} seconds"
+                except (LlmError, ValueError, OSError) as err:
+                    errors[model] = str(err)
+                    if re.search(r"ModelNotFound|model\b.*\bnot found", errors[model], re.I):
+                        self._missing.add(model)
+                        break
+        raise LlmError("Gemini CLI failed: " + "; ".join(f"{model}: {why}" for model, why in errors.items()))
+
+
+def _is_claude_limit_error(msg: str) -> bool:
+    low = msg.lower()
+    return any(term in low for term in ("weekly limit", "usage limit", "rate limit", "hit your", "credit balance", "quota", "resets ", "not logged in", "please run /login"))
+
+
+class ClaudeClient:
+    """Every call goes through the local Claude Code CLI (`claude -p`) on the
+    owner's subscription login. Same interface and return shapes as the other
+    clients; supports the T2 visual pass (frames are written to a temp dir and
+    the model reads them with the Read tool, the only tool ever enabled)."""
+
+    backend = "claude"
+    provider = "claude"
+
+    def __init__(self, notify: Callable[[str], None] | None = None):
+        self.bin = claude_bin()
+        if not self.bin:
+            raise LlmError(
+                "Claude Code isn't installed on this computer (no `claude` on PATH and "
+                "PUBLIKCLIP_CLAUDE_BIN is not set). Install it and log in with your Claude "
+                "subscription, or switch to publik API, your own Gemini key or Ollama."
+            )
+        self.notify = notify
+        self._fallback: Any = None
+        self.small_model = os.environ.get("PUBLIKCLIP_CLAUDE_MODEL_SMALL") or CLAUDE_MODEL_SMALL
+        self.large_model = os.environ.get("PUBLIKCLIP_CLAUDE_MODEL_LARGE") or CLAUDE_MODEL_LARGE
+        # The scoring model; the stage records it in its result.
+        self.model = self.large_model
+
+    # -- model + purpose -------------------------------------------------
+
+    def _purpose(self, schema: dict, images: list[bytes]) -> tuple[str, bool]:
+        """(purpose label for the log, use the large model?)."""
+        from . import rubric
+
+        if images:
+            return "t2_visual" if schema is rubric.T2_SCHEMA else "vision", True
+        if schema is rubric.T1_BATCH_SCHEMA:
+            return "t1_batch", True
+        if schema is rubric.T1_SCHEMA:
+            return "t1", True
+        props = schema.get("properties") if isinstance(schema, dict) else None
+        if props and any(keys <= set(props) for keys in CLAUDE_HEADLINE_KEYS):
+            return "headline:" + ("write" if "quotes" in props else "check"), True
+        label = "small:" + ",".join(sorted(props)[:4]) if props else "small"
+        return label, False
+
+    # -- the call --------------------------------------------------------
+
+    def generate_json(
+        self,
+        prompt: str,
+        schema: dict,
+        images: list[bytes] | None = None,
+        purpose: str | None = None,
+    ) -> dict:
+        images = images or []
+        if self._fallback is not None:
+            return self._fallback.generate_json(prompt, schema, images=images)
+        label, large = self._purpose(schema, images)
+        if len(prompt) > CLAUDE_SMALL_PROMPT_CHARS:
+            large = True
+        model = self.large_model if large else self.small_model
+        cache_file = _cache_dir() / f"{_cache_key(self.backend, model, prompt, schema, images)}.json"
+        if cache_file.exists():
+            return json.loads(cache_file.read_text(encoding="utf-8"))
+        label = purpose or label
+
+        last_err = "no answer"
+        for attempt in (1, 2):
+            reminder = "" if attempt == 1 else (
+                "\n\nYour previous answer was not valid JSON for the schema. "
+                "Reply with ONLY the JSON object, no prose, no code fences."
+            )
+            try:
+                text = self._run(prompt + reminder, schema, images, model, label, attempt)
+            except LlmError as err:
+                if _is_claude_limit_error(str(err)):
+                    fb = self._build_fallback()
+                    if fb is not None:
+                        self._fallback = fb
+                        if self.notify:
+                            self.notify("Claude limit reached; switched to Gemini fallback.")
+                        return fb.generate_json(prompt, schema, images=images)
+                raise
+            try:
+                data = _extract_json(text)
+            except ValueError as err:
+                last_err = str(err)
+                continue
+            problem = self._shape_problem(data, schema)
+            if problem is None:
+                cache_file.write_text(json.dumps(data), encoding="utf-8")
+                return data
+            last_err = problem
+        raise LlmError(f"Claude Code answered with unusable JSON after a retry: {last_err}")
+
+    def _build_fallback(self):
+        if os.environ.get("PUBLIKCLIP_NO_CLAUDE_FALLBACK") == "1":
+            return None
+        if gemini_api_key():
+            return GeminiClient(resolve_endpoint("gemini"), notify=self.notify)
+        if gemini_cli_bin():
+            return GeminiCliClient(notify=self.notify)
+        return None
+
+    @staticmethod
+    def _shape_problem(data: Any, schema: dict) -> str | None:
+        if not isinstance(data, dict):
+            return "the answer was not a JSON object"
+        missing = [k for k in (schema.get("required") or []) if k not in data]
+        return f"missing keys {missing}" if missing else None
+
+    def _full_prompt(self, prompt: str, schema: dict, frame_paths: list[Path]) -> str:
+        parts = [prompt.strip()]
+        if frame_paths:
+            listing = "\n".join(str(p) for p in frame_paths)
+            parts.append(
+                "The frames are image files on disk. Use the Read tool to open EACH of these "
+                "files before answering (they are in time order):\n" + listing
+            )
+        parts.append(
+            "Reply with ONLY one JSON object that matches this JSON schema. No prose, no "
+            "code fences, no commentary.\nJSON schema:\n" + json.dumps(schema, separators=(",", ":"))
+        )
+        return "\n\n".join(parts)
+
+    def _command(self, model: str, with_read: bool, drop_optional: bool) -> list[str]:
+        cmd = [self.bin or "claude", "-p", "--output-format", "json", "--model", model]
+        # Text calls get no tools at all; vision calls get Read and nothing else.
+        if with_read:
+            cmd += ["--tools", "Read", "--allowedTools", "Read"]
+        else:
+            cmd += ["--tools", ""]
+        if not drop_optional:
+            cmd += list(CLAUDE_OPTIONAL_FLAGS)
+        return cmd
+
+    def _env(self) -> dict[str, str]:
+        env = dict(os.environ)
+        for _k in ("GEMINI_CLI_IN_SHELL", "GEMINI_CLI_NESTED_SESSION"):
+            env.pop(_k, None)
+        for name in CLAUDE_STRIPPED_ENV:
+            env.pop(name, None)
+        return env
+
+    def _run(
+        self, prompt: str, schema: dict, images: list[bytes], model: str, label: str, attempt: int
+    ) -> str:
+        """One `claude -p` call; the model's text answer. Logs every call."""
+        started = time.time()
+        record: dict[str, Any] = {
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(started)),
+            "model": model,
+            "purpose": label,
+            "attempt": attempt,
+            "images": len(images),
+        }
+        out_text = ""
+        payload: dict = {}
+        status = "ok"
+        try:
+            with tempfile.TemporaryDirectory(prefix="publikclip-claude-") as tmp:
+                tmp_path = Path(tmp)
+                frames: list[Path] = []
+                for i, img in enumerate(images):
+                    fp = tmp_path / f"frame_{i + 1:02d}.jpg"
+                    fp.write_bytes(img)
+                    frames.append(fp)
+                full = self._full_prompt(prompt, schema, frames)
+                record["in_chars"] = len(full)
+                drop_optional = False
+                for _ in range(2):
+                    cmd = self._command(model, bool(frames), drop_optional)
+                    try:
+                        proc = _run_cli(cmd, input=full, timeout=CLAUDE_TIMEOUT, cwd=tmp, env=self._env())
+                    except subprocess.TimeoutExpired as err:
+                        raise LlmError(
+                            f"Claude Code did not answer within {CLAUDE_TIMEOUT:.0f} s."
+                        ) from err
+                    except OSError as err:
+                        raise LlmError(f"Could not start Claude Code ({self.bin}): {err}") from err
+                    if (
+                        proc.returncode != 0
+                        and not drop_optional
+                        and "unknown option" in (proc.stderr or "").lower()
+                    ):
+                        drop_optional = True  # an older CLI: retry without the hardening flags
+                        continue
+                    break
+            stdout = (proc.stdout or "").strip()
+            try:
+                payload = json.loads(stdout) if stdout else {}
+            except json.JSONDecodeError:
+                payload = {}
+            if not isinstance(payload, dict):
+                payload = {}
+            if proc.returncode != 0 or payload.get("is_error"):
+                detail = str(payload.get("result") or (proc.stderr or stdout) or "no output").strip()
+                raise LlmError(
+                    "Claude Code call failed (is it logged in? try `claude -p \"say ok\"`): "
+                    + detail[:300]
+                )
+            out_text = str(payload.get("result") or "")
+            if not out_text:
+                raise LlmError("Claude Code returned an empty answer.")
+            return out_text
+        except LlmError as err:
+            status = f"error: {str(err)[:160]}"
+            raise
+        finally:
+            record["duration_s"] = round(time.time() - started, 2)
+            record["out_chars"] = len(out_text)
+            record["status"] = status
+            for field in ("total_cost_usd", "usage", "duration_ms", "duration_api_ms", "num_turns", "session_id"):
+                if field in payload:
+                    record[field] = payload[field]
+            _log_claude_call(record)
+
 
 
 def _pick_ollama_model(models: list[str]) -> str:
@@ -718,4 +1247,8 @@ def _pick_ollama_model(models: list[str]) -> str:
 def make_client(llm_mode: str, notify: Callable[[str], None] | None = None):
     if llm_mode == "ollama":
         return OllamaClient()
+    if llm_mode == "claude":
+        return ClaudeClient(notify=notify)
+    if llm_mode == "gemini-cli":
+        return GeminiCliClient(notify=notify)
     return GeminiClient(resolve_endpoint(llm_mode), notify=notify)

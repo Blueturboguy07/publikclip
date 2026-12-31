@@ -30,8 +30,12 @@ from publikclip_pipeline.jobs import queue
 
 GIB = sysinfo.GIB
 MKL = "mkl_malloc: failed to allocate memory"
-BUNDLED_VAD = object()
 TORCH_OOM = "[enforce fail at alloc_cpu.cpp:114] . DefaultCPUAllocator: not enough memory: you tried to allocate 1234567890 bytes."
+
+
+def _bundled_vad(audio):
+    # HS18: this fixture speaks throughout its one-second input.
+    return [types.SimpleNamespace(start=0.0, end=len(audio["waveform"]) / audio["sample_rate"])]
 
 
 @pytest.fixture(autouse=True)
@@ -70,6 +74,9 @@ def _fake_whisperx(load_errors: dict[str, str], transcribe_errors: dict[str, str
     given message. Records every load attempt and batch size."""
     transcribe_errors = transcribe_errors or {}
     mod = types.ModuleType("whisperx")
+    mod.__path__ = []
+    mod.alignment = types.ModuleType("whisperx.alignment")
+    mod.alignment.backtrack = lambda *args, **kwargs: None
     mod.loads: list[str] = []
     mod.batches: list[int] = []
 
@@ -91,7 +98,7 @@ def _fake_whisperx(load_errors: dict[str, str], transcribe_errors: dict[str, str
         return model
 
     def load_align_model(language_code, device):
-        return object(), {"language": language_code}
+        return object(), {"language": language_code, "dictionary": {"[pad]": 0}}
 
     def align(segments, model, meta, audio, device, return_char_alignments, progress_callback=None):
         return {
@@ -117,12 +124,13 @@ def _fake_whisperx(load_errors: dict[str, str], transcribe_errors: dict[str, str
 
 def _run(tmp_path, monkeypatch, whisperx_mod, available):
     monkeypatch.setitem(sys.modules, "whisperx", whisperx_mod)
+    monkeypatch.setitem(sys.modules, "whisperx.alignment", whisperx_mod.alignment)
     monkeypatch.setitem(sys.modules, "torch", types.ModuleType("torch"))  # no .mps attr: short-circuits the cleanup branch
     monkeypatch.setattr(sysinfo, "available_memory_bytes", lambda: available)
     # The real ones import speechbrain / torch.hub; tests of those live in
     # test_speechbrain_lazy_windows.py and test_asr_vad.py.
     monkeypatch.setattr(asr_stage.compat, "harden_speechbrain_lazy_modules", lambda **_: True)
-    monkeypatch.setattr(asr_stage, "bundled_vad", lambda: BUNDLED_VAD)
+    monkeypatch.setattr(asr_stage, "bundled_vad", lambda: _bundled_vad)
     # The models are "here already"; test_transcribe_waits.py downloads them for real.
     monkeypatch.setattr(asr_stage, "_fetch_speech_model", lambda spec, ctx: spec.name)
     monkeypatch.setattr(asr_stage, "_fetch_align_model", lambda language, ctx: None)
@@ -311,7 +319,7 @@ def test_every_load_uses_the_bundled_voice_detector_not_torch_hub(tmp_path, monk
     _run(tmp_path, monkeypatch, wx, available=None)
     assert wx.loads == ["large-v3-turbo", "small"]
     for args in wx.vad_args:
-        assert args["vad_model"] is BUNDLED_VAD
+        assert args["vad_model"] is _bundled_vad
         assert args["vad_method"] is None
         assert args["vad_options"] == asr_stage.VAD_OPTIONS
 

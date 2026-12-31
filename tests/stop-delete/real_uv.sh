@@ -3,6 +3,7 @@
 # `uv sync` (the first-run install) is a slow download here: a parent with a child that never ends.
 world=$(cd "$(dirname "$0")/.." && pwd)
 case " $* " in
+  *"/autoclip "*) exit 0 ;;
   *" sync "*)
     echo x >> "$world/syncs"
     [ -e "$world/slow-sync" ] || exit 0

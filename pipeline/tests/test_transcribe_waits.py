@@ -141,18 +141,29 @@ def seconds(rows, speed=SPEED) -> float:
     return (rows[-1]["t"] - next(r["ready"] for r in rows if "ready" in r)) * speed
 
 
+def wait_seconds(rows) -> float:
+    """Simulated time the product truly spent waiting on the network or sleeping between tries."""
+    return float(rows[-1]["wait_s"])
+
+
 def page_says(error: str) -> str:
     """What the person reads when a run ends with this error (app/src/runhelp.ts)."""
     node = shutil.which("node")
     if not node:
-        return "Check that this computer is online, then press Try again." if re.search("tim|connect|internet", error, re.I) else error
+        return "Network call failed while transcribing speech. Check your internet connection and retry." if re.search("tim|connect|internet", error, re.I) else error
     script = "const {explainStop} = await import(process.argv[1]); const s = explainStop(process.argv[2], 'asr'); console.log(s.title + ' ' + s.advice)"
     r = subprocess.run([node, "--input-type=module", "-e", script, (HERE.parents[1] / "app/src/runhelp.ts").as_uri(), error], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     return r.stdout
 
 
-CONNECTION = re.compile(r"stopped at TRANSCRIBE.*(connection|internet|online).*Try again|Check that this computer is online, then press Try again", re.I | re.S)
+CONNECTION = re.compile(
+    r"^(?!(?s:.*)\b(?:video|api\s+key|key|model)\b)(?-i:(?!.*\bTRANSCRIBE\b))"
+    r"(?=.*while transcribing speech)"
+    r"(?=.*(?:network|internet|connection|online))"
+    r"(?=.*(?:retry|try again))",
+    re.I | re.S,
+)
 
 
 def test_wait_1_no_download_waits_for_ever_and_the_next_try_goes_on(tmp_path):
@@ -186,15 +197,17 @@ def test_wait_1_no_download_waits_for_ever_and_the_next_try_goes_on(tmp_path):
 
     with ThreadPoolExecutor(4) as pool:
         for i, dead, gives_up, first, tries, second, asked, size in pool.map(person, people):
-            who = f"person {i}, {dead}, {tries} tries, {seconds(first):.0f} s: {first[-1]}"
+            who = f"person {i}, {dead}, {tries} tries, wait {wait_seconds(first):.0f} s (real {seconds(first, 1):.1f} s): {first[-1]}"
             # -1 is a socket with no limit; if anything waited on one, transcribe() above failed
             waits = [v for v in first[-1]["waits"] if v > 0]
             assert waits and max(waits) <= 60, f"a wait of over 60 s. {who}"
             assert tries < 20, who
             if gives_up:
                 assert first[-1]["end"] == "error", who
-                # "within about 4 minutes"; the rest is the start of Python, 20 times slower here
-                assert seconds(first) < 330, who
+                # WAIT-1: "within about 4 minutes" (240 s + small margin), counting only network waits and sleeps
+                assert 0 < wait_seconds(first) <= 260, who
+                # Separate generous real-time guard so a real hang still fails
+                assert seconds(first, 1) < 90, who
                 assert CONNECTION.search(page_says(first[-1]["error"])), f"{page_says(first[-1]['error'])} {who}"
                 assert first[-1]["error"].startswith("asr: "), who
             if second:

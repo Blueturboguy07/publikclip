@@ -24,6 +24,7 @@ only when every run passes.
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -115,6 +116,9 @@ else:
     publik_dir = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"), "publik")
 id_file = os.path.join(publik_dir, "telemetry.json")
 credential_file = os.path.join(publik_dir, "apps", slug + ".json")
+# Every run below replaces and removes these files: never do that to a real sign-in.
+if not os.environ.get("CI") and (os.path.exists(credential_file) or os.path.exists(id_file)):
+    sys.exit("publik-gate-smoke: %s holds a real sign-in; run with a throwaway HOME" % publik_dir)
 
 
 def stop(process):
@@ -199,6 +203,8 @@ def run(name, seconds, extra_env, signed_in, wait_for_exit=False, choice="publik
     report = {"run": name, "alive_after_seconds": seconds if alive else None, "exit_code": exit_code,
               "stdout": [line.replace(FAKE_KEY, "<the fake smoke key>") for line in stdout_lines][:20],
               "api_calls": calls[:40], "telemetry_requests": events, "debug_lines": debug_lines}
+    if not problems:  # a clean run leaves nothing behind (about 280 MB each)
+        shutil.rmtree(app_home, ignore_errors=True)
     return report, problems
 
 

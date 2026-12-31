@@ -36,8 +36,8 @@ const heard = async (stage, message = /./) => (await w.events()).some((e) => e.s
 const tool = (name) => w.alive().filter((p) => new RegExp(`(^|/)${name} `).test(p.command))
 const cutIt = async () => {
   await w.source(movie)
-  await until('CUT IT can be pressed', () => w.page(() => window.__button(/CUT IT/i)[0]?.disabled === false))
-  await w.click(/CUT IT/)
+  await until('CUT IT can be pressed', () => w.page(() => window.__button(/Make clips/i)[0]?.disabled === false))
+  await w.click(/Make clips/)
 }
 const cancel = async () => {
   await w.click('CANCEL')
@@ -67,7 +67,7 @@ test('install, INGEST and TRANSCRIBE: each cancel ends every real process, and e
 
   // 3. go on from the rail, to TRANSCRIBE
   await w.forget()
-  await w.page(() => document.querySelector('.rail-job').click())
+  await w.page(() => document.querySelector('.ed-job-row').click())
   await until('TRANSCRIBE works', () => heard('asr'), 180_000)
   for (const f of ['media_cfr.mp4', 'audio16k.wav']) probe(path.join(dir, f))
   const when = () => ['ingest.json', 'media_cfr.mp4', 'audio16k.wav'].map((f) => fs.statSync(path.join(dir, f)).mtimeMs)

@@ -1,5 +1,7 @@
-"""Speaker clustering: cosine affinity → spectral clustering with eigengap
-auto-K → temporal turn building → word assignment.
+"""Who speaks when: voice samples per spoken piece, grouped by how alike they are, then turns, then words (HS12).
+
+A piece is what one person says in one go: it ends at the end of a sentence, at a pause or after a few seconds. Windows that
+slide over the audio without regard to that mix two voices at every change of speaker, and the groups run into each other.
 
 The word-assignment tie-breaking (largest total intersection with a speaker
 turn, midpoint-nearest fallback) follows whisperX diarize.py's algorithm
@@ -8,150 +10,110 @@ turn, midpoint-nearest fallback) follows whisperX diarize.py's algorithm
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+import re
+
 import numpy as np
 
-MAX_SPEAKERS = 8
-SUBSAMPLE_LIMIT = 3000
+PAUSE_S = 0.5              # a pause this long ends a piece, and a turn
+PIECE_S = 4.0              # a longer stretch without either is split
+SURE_S = 1.5               # a piece this long says by itself whose voice it is
+SHORT_S = 0.75             # one shorter than this belongs to the words before it
+APART = 0.42               # cosine distance between the averages of two voices
+VOICE_S = 6.0              # who speaks less than this in the whole source is not a voice of its own (HS12)
+MARGIN = 0.1               # so much closer to one voice than to the next must a short piece be
+INSIDE = 0.7               # share of a window that must lie in the piece
+
+_SENTENCE_END = re.compile(r"[.?!][\"')\]]*$")
 
 
-def _spectral_labels(affinity: np.ndarray, k: int) -> np.ndarray:
-    from scipy.linalg import eigh
-    from sklearn.cluster import KMeans
-
-    # Normalized Laplacian embedding, then k-means — standard recipe.
-    deg = affinity.sum(axis=1)
-    deg[deg == 0] = 1e-9
-    d_inv_sqrt = 1.0 / np.sqrt(deg)
-    lap = np.eye(len(affinity)) - (affinity * d_inv_sqrt[None, :]) * d_inv_sqrt[:, None]
-    vals, vecs = eigh(lap)
-    embedding = vecs[:, :k]
-    norms = np.linalg.norm(embedding, axis=1, keepdims=True)
-    norms[norms == 0] = 1.0
-    embedding = embedding / norms
-    return KMeans(n_clusters=k, n_init=10, random_state=0).fit_predict(embedding)
-
-
-def _eigengap_k(affinity: np.ndarray, max_k: int = MAX_SPEAKERS) -> int:
-    from scipy.linalg import eigh
-
-    deg = affinity.sum(axis=1)
-    deg[deg == 0] = 1e-9
-    d_inv_sqrt = 1.0 / np.sqrt(deg)
-    lap = np.eye(len(affinity)) - (affinity * d_inv_sqrt[None, :]) * d_inv_sqrt[:, None]
-    vals = eigh(lap, eigvals_only=True, subset_by_index=[0, min(max_k, len(lap) - 1)])
-    gaps = np.diff(vals[: max_k + 1])
-    if len(gaps) == 0:
-        return 1
-    # gaps[i] sits between eigenvalues i and i+1; the largest gap after the
-    # first K near-zero eigenvalues means K clusters — so K = argmax + 1.
-    # (A dominant gaps[0] correctly means one cluster.)
-    k = int(np.argmax(gaps)) + 1
-    return max(1, min(k, max_k))
+def pieces_of(segments: Sequence[dict]) -> list[tuple[float, float]]:
+    """(start, end) of everything that is said in one go."""
+    out: list[tuple[float, float]] = []
+    for seg in segments:
+        spoken = [w for w in seg.get("words") or [] if "start" in w and "end" in w]
+        if not spoken:
+            out.append((float(seg["start"]), float(seg["end"])))
+            continue
+        piece: list[float] = []             # start, end
+        for w in spoken:
+            a, b = float(w["start"]), float(w["end"])
+            if piece and (a - piece[1] >= PAUSE_S or b - piece[0] > PIECE_S):
+                out.append((piece[0], piece[1]))
+                piece = []
+            piece = [piece[0] if piece else a, b]
+            if _SENTENCE_END.search(str(w.get("word", "")).strip()):
+                out.append((piece[0], piece[1]))
+                piece = []
+        if piece:
+            out.append((piece[0], piece[1]))
+    return [(a, b) for a, b in out if b > a]
 
 
-def _refine_affinity(affinity: np.ndarray, p: float = 0.7) -> np.ndarray:
-    """Row-percentile pruning + symmetrization (the standard spectral-
-    clustering refinement, per pyannote/3D-Speaker practice).
-
-    Voices from the same recording share channel/room characteristics, so
-    raw cosine similarity sits uniformly high and the eigengap washes out —
-    on a real two-host podcast the unrefined matrix reads as ONE speaker.
-    Zeroing everything below each row's p-quantile keeps only genuinely
-    strong neighbor links, which restores the block structure."""
-    thresholds = np.quantile(affinity, p, axis=1, keepdims=True)
-    pruned = np.where(affinity >= thresholds, affinity, 0.0)
-    return np.maximum(pruned, pruned.T)  # symmetrize
+def _unit(v: np.ndarray) -> np.ndarray:
+    n = np.linalg.norm(v, axis=-1, keepdims=True)
+    return v / np.where(n == 0, 1.0, n)
 
 
-def cluster_windows(embeddings: np.ndarray, num_speakers: int | None = None) -> np.ndarray:
-    """Label each embedding window with a speaker index."""
-    n = len(embeddings)
-    if n == 0:
+def _piece_voices(pieces: Sequence[tuple[float, float]], windows: Sequence[tuple[float, float]], embeddings: np.ndarray) -> np.ndarray:
+    a, b = (np.array([w[k] for w in windows], dtype=float) for k in (0, 1))
+    out = []
+    for start, end in pieces:
+        inside = np.minimum(b, end) - np.maximum(a, start) > INSIDE * (b - a)
+        if not inside.any():
+            inside = np.zeros(len(a), dtype=bool)
+            inside[int(np.argmin(np.abs((a + b) / 2 - (start + end) / 2)))] = True
+        out.append(embeddings[inside].mean(axis=0))
+    return _unit(np.stack(out))
+
+
+def voices(pieces: Sequence[tuple[float, float]], windows: Sequence[tuple[float, float]], embeddings: np.ndarray) -> np.ndarray:
+    """The speaker of every piece, numbered in the order in which they are first heard."""
+    if not pieces:
         return np.zeros(0, dtype=int)
-    if n == 1:
-        return np.zeros(1, dtype=int)
+    voice = _piece_voices(pieces, windows, embeddings)
+    length = np.array([b - a for a, b in pieces])
+    long = np.flatnonzero(length >= SURE_S)
+    if len(long) < 2:
+        return np.zeros(len(pieces), dtype=int)
 
-    idx = np.arange(n)
-    if n > SUBSAMPLE_LIMIT:
-        idx = np.linspace(0, n - 1, SUBSAMPLE_LIMIT).astype(int)
-    sub = embeddings[idx]
-    affinity = _refine_affinity(np.clip(sub @ sub.T, 0.0, None))
+    from scipy.cluster.hierarchy import fcluster, linkage
 
-    k = num_speakers or _eigengap_k(affinity)
-    if k == 1:
-        return np.zeros(n, dtype=int)
-    sub_labels = _spectral_labels(affinity, k)
+    group = fcluster(linkage(voice[long], "average", metric="cosine"), APART, "distance")
+    total = {g: float(length[long][group == g].sum()) for g in np.unique(group)}
+    people = [g for g, s in total.items() if s >= VOICE_S] or [max(total, key=lambda g: total[g])]
+    centre = _unit(np.stack([voice[long][group == g].mean(axis=0) for g in people]))
+    near = voice @ centre.T
+    own = dict(zip(long.tolist(), group.tolist()))
+    labels = np.full(len(pieces), -1, dtype=int)
+    for k in range(len(pieces)):
+        if own.get(k) in people:
+            labels[k] = people.index(own[k])
+        elif k in own or len(people) == 1:
+            labels[k] = int(np.argmax(near[k]))
+        elif length[k] >= SHORT_S:
+            second, first = np.sort(near[k])[-2:]
+            if first - second >= MARGIN:
+                labels[k] = int(np.argmax(near[k]))
+    for k in range(1, len(labels)):             # not sure: it goes with what was said before it
+        if labels[k] < 0:
+            labels[k] = labels[k - 1]
+    for k in range(len(labels) - 2, -1, -1):
+        if labels[k] < 0:
+            labels[k] = labels[k + 1]
+    order = {int(old): new for new, old in enumerate(dict.fromkeys(labels.tolist()))}
+    return np.array([order[int(v)] for v in labels])
 
-    # Centroid assign for every window (covers the subsampled case).
-    centroids = np.stack([sub[sub_labels == c].mean(axis=0) for c in range(k)])
-    norms = np.linalg.norm(centroids, axis=1, keepdims=True)
-    norms[norms == 0] = 1.0
-    centroids = centroids / norms
-    return np.argmax(embeddings @ centroids.T, axis=1)
 
-
-def build_turns(
-    windows: list[tuple[float, float]],
-    labels: np.ndarray,
-    min_turn_sec: float = 1.0,
-) -> list[dict]:
-    """Overlapping-window votes → contiguous speaker turns.
-
-    Median-smooths labels over a 3-window neighborhood, merges adjacent
-    same-speaker windows, then absorbs sub-min_turn_sec islands into their
-    longer neighbor (a 0.4 s 'turn' is a clustering wobble, not a reply)."""
-    if not windows:
-        return []
-    smoothed = labels.copy()
-    for i in range(1, len(labels) - 1):
-        trio = labels[i - 1 : i + 2]
-        vals, counts = np.unique(trio, return_counts=True)
-        smoothed[i] = vals[np.argmax(counts)]
-
-    def _merge(items: list[dict], gap: float = 0.35) -> list[dict]:
-        merged: list[dict] = []
-        for turn in items:
-            if (
-                merged
-                and merged[-1]["speaker"] == turn["speaker"]
-                and turn["start"] <= merged[-1]["end"] + gap
-            ):
-                merged[-1]["end"] = max(merged[-1]["end"], turn["end"])
-            else:
-                merged.append(dict(turn))
-        return merged
-
-    turns = _merge(
-        [
-            {"speaker": int(label), "start": start, "end": end}
-            for (start, end), label in zip(windows, smoothed)
-        ]
-    )
-
-    # Absorb tiny islands into their longer neighbor. Bounded passes, and
-    # `changed` only fires on a REAL relabel — a same-speaker island that
-    # sits across a silence gap is legitimate and simply stays (the
-    # unbounded while-loop version span-locked on exactly that case).
-    for _ in range(3):
-        changed = False
-        for i, turn in enumerate(turns):
-            if turn["end"] - turn["start"] >= min_turn_sec:
-                continue
-            neighbors = [turns[j] for j in (i - 1, i + 1) if 0 <= j < len(turns)]
-            if not neighbors:
-                continue
-            host = max(neighbors, key=lambda t: t["end"] - t["start"])
-            if turn["speaker"] != host["speaker"]:
-                turn["speaker"] = host["speaker"]
-                changed = True
-        turns = _merge(turns)
-        if not changed:
-            break
-
-    for turn in turns:
-        turn["start"] = round(turn["start"], 3)
-        turn["end"] = round(turn["end"], 3)
-    return turns
+def turns_of(pieces: Sequence[tuple[float, float]], labels: Sequence[int]) -> list[dict]:
+    """The pieces of one speaker without a pause between them are one turn."""
+    out: list[dict] = []
+    for (a, b), who in zip(pieces, labels):
+        if out and out[-1]["speaker"] == int(who) and a - out[-1]["end"] < PAUSE_S:
+            out[-1]["end"] = round(max(out[-1]["end"], b), 3)
+        else:
+            out.append({"speaker": int(who), "start": round(a, 3), "end": round(b, 3)})
+    return out
 
 
 def assign_words(segments: list[dict], turns: list[dict]) -> None:

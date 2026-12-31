@@ -16,11 +16,14 @@ const MOVIE = () => w.dir + '/home/Movies/talk.mp4'
 const ID = (n) => `20261201-1010${String(n).padStart(2, '0')}-abc${String(n).padStart(3, '0')}`
 const STAGES = ['ingest', 'asr', 'diarize', 'events', 'candidates', 'score', 'camera', 'render']
 
-const rows = () => w.page(() => [...document.querySelectorAll('.rail-row')].map((r) => ({
-  title: r.querySelector('.rail-job-title')?.innerText,
-  hint: r.querySelector('.rail-job-hint')?.innerText,
-  x: [...r.querySelectorAll('button')].filter((b) => /^delete/i.test(b.getAttribute('aria-label') ?? '')).length
-})))
+const rows = () => w.page(() => {
+  window.__button(/^Show all/i)[0]?.click()
+  return [...document.querySelectorAll('.ed-job-item')].map((r) => ({
+    title: r.querySelector('.ed-job-title')?.innerText,
+    hint: r.querySelector('.ed-state')?.innerText,
+    x: [...r.querySelectorAll('button')].filter((b) => /^delete/i.test(b.getAttribute('aria-label') ?? '')).length
+  }))
+})
 /** The new session shows its id until the rail is read again after INGEST; both are "My talk". */
 const row = async (title) => {
   const all = await rows()
@@ -28,10 +31,12 @@ const row = async (title) => {
     (title === 'My talk' ? all.find((r) => /^\d{8}-\d{6}-/.test(r.title) && !r.title.includes('-abc')) : undefined)
 }
 const openRow = async (title) => w.page((title) => {
-  [...document.querySelectorAll('.rail-row')].find((r) => r.innerText.includes(title)).querySelector('.rail-job').click()
+  window.__button(/^Show all/i)[0]?.click()
+  ;[...document.querySelectorAll('.ed-job-item')].find((r) => r.innerText.includes(title)).querySelector('.ed-job-row').click()
 }, (await row(title)).title)
 const pressX = async (title) => w.page((title) => {
-  const r = [...document.querySelectorAll('.rail-row')].find((r) => r.querySelector('.rail-job-title')?.textContent === title)
+  window.__button(/^Show all/i)[0]?.click()
+  const r = [...document.querySelectorAll('.ed-job-item')].find((r) => r.querySelector('.ed-job-title')?.textContent === title)
   ;[...r.querySelectorAll('button')].find((b) => /^delete/i.test(b.getAttribute('aria-label') ?? '')).click()
 }, (await row(title)).title)
 /** The system's question: remembered, and answered with one of its own buttons. */
@@ -47,10 +52,10 @@ const answerWith = (which) => w.page((which) => {
 const asked = () => w.page(() => window.__asked)
 const cutIt = async (source = MOVIE()) => {
   await w.source(source)
-  await until('CUT IT can be pressed', () => w.page(() => window.__button(/CUT IT/i)[0]?.disabled === false))
-  await w.click(/CUT IT/)
+  await until('CUT IT can be pressed', () => w.page(() => window.__button(/Make clips/i)[0]?.disabled === false))
+  await w.click(/Make clips/)
 }
-const idle = () => until('the page is idle', async () => (await w.has(/CHOOSE FILE/)) && (await w.has(/CUT IT/)) && !(await w.has(/CANCEL/)))
+const idle = () => until('the page is idle', async () => (await w.has(/CHOOSE FILE/)) && (await w.has(/Make clips/)) && !(await w.has(/CANCEL/)))
 
 /** The place of a button in its row: which row, and how many things stand before it. */
 function place$(label) {
@@ -213,10 +218,10 @@ for (const [kind, name, start] of [
     await openPageAgain()
     // the person starts it in the clips of a finished session, goes back, and cuts the next video
     await openRow('Other talk')
-    await until('its clips show', () => w.has(/studio/))
+    await until('its clips show', () => w.has(/back/i))
     await start()
-    await w.click(/studio/)
-    await until('the studio shows', () => w.page(() => !!document.querySelector('.input-row')))
+    await w.click(/back/i)
+    await until('the studio shows', () => w.page(() => !!document.querySelector('.ed-source-row')))
     await cutIt()
     await until('the run works', () => row('My talk'))
     assert.equal(await w.has('CANCEL'), 1)
@@ -225,8 +230,8 @@ for (const [kind, name, start] of [
     await sleep(500)
     assert.equal(w.alive().filter((p) => p.kind === 'run').length, 1, 'the run works on')
     const then = await w.text()
-    if (await w.has(/studio/)) await w.click(/studio/)
-    await until('the studio shows', () => w.page(() => !!document.querySelector('.input-row')))
+    if (await w.has(/back/i)) await w.click(/back/i)
+    await until('the studio shows', () => w.page(() => !!document.querySelector('.ed-source-row')))
     assert.equal(await w.has('CANCEL'), 1, 'no CANCEL for a run that works. The page after the end of the other work: ' + then.slice(0, 300))
     await w.click('CANCEL')
     await idle()
@@ -243,7 +248,7 @@ test('DEL-5: only Delete after a question that names the session deletes', async
   names[40] = ID(40)
   left.add(40)
   const running = 'Running one'
-  w.scenario({ resume: { tree: {}, then: 'asr' } })
+  w.scenario({ resume: { tree: {}, then: 'asr', seconds: 300 } })
   w.session(ID(41), { 'ingest.json': ingest(running, '/r') })
   await openPageAgain()
   await openRow(running)
@@ -279,7 +284,7 @@ test('DEL-5: only Delete after a question that names the session deletes', async
   }
 })
 /** The rail reads the folders at start; a reload is what a person gets from closing and opening. */
-async function openPageAgain(shows = '.studio') {
+async function openPageAgain(shows = '.ed-studio') {
   const before = w.seen.main
   w.page(() => { setTimeout(() => location.reload(), 0) }).catch(() => {})
   await until('the page is new', () => w.seen.main > before, 30_000)
@@ -379,7 +384,7 @@ const noBrowser = () => w.page(() => { window.__answers['plugin:opener|open_url'
 
 test('brain & keys: a signed-in person needs no key, and each key has a button to its page', async () => {
   await noBrowser()
-  await w.click(/brain & keys/)
+  await w.click(/API keys/)
   const text = await until('the keys show', async () => { const t = await w.text(); return /gemini/i.test(t) && /jamendo/i.test(t) && t })
   assert.match(text, /signed in[\s\S]{0,200}(no|nothing|not)[\s\S]{0,60}(key|token)/i)
   const n = await w.has(/GET A FREE KEY/)
@@ -395,9 +400,9 @@ test('set-up: a signed-in person needs no key, and the Gemini key has a button t
   await noBrowser()
   // go through the screens as a person who reads each one
   let all = ''
-  for (let i = 0; i < 8 && !(await w.page(() => !!document.querySelector('.studio'))); i++) {
+  for (let i = 0; i < 8 && !(await w.page(() => !!document.querySelector('.ed-studio'))); i++) {
     all += await w.text()
-    await w.page(() => window.__button(/key|gemini/i).forEach((b) => b.click()))
+    await w.page(() => window.__button(/use my own ai|own gemini key|add key|get a free key|key|gemini/i).forEach((b) => b.click()))
     await sleep(150)
     all += await w.text()
     if ((await opened()).length) break

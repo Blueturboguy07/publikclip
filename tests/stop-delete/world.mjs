@@ -4,6 +4,7 @@
 import { spawn, execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -45,6 +46,80 @@ export function dice(seed) {
   }
 }
 
+const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
+
+function wsFrame(opcode, payload) {
+  const buf = Buffer.isBuffer(payload) ? payload : Buffer.from(payload)
+  const len = buf.length
+  let head
+  if (len < 126) {
+    head = Buffer.from([0x80 | opcode, len])
+  } else if (len < 65536) {
+    head = Buffer.alloc(4)
+    head[0] = 0x80 | opcode; head[1] = 126; head.writeUInt16BE(len, 2)
+  } else {
+    head = Buffer.alloc(10)
+    head[0] = 0x80 | opcode; head[1] = 127; head.writeBigUInt64BE(BigInt(len), 2)
+  }
+  return Buffer.concat([head, buf])
+}
+
+function attachWs(socket, head, onMessage, onClose) {
+  let buf = head?.length ? Buffer.from(head) : Buffer.alloc(0)
+  let chunks = []
+  socket.setNoDelay(true)
+  socket.setTimeout(0)
+  socket.setKeepAlive(true, 10_000)
+  const ping = setInterval(() => {
+    if (!socket.destroyed && socket.writable) {
+      try { socket.write(wsFrame(0x9, 'p')) } catch {}
+    }
+  }, 5_000)
+  ping.unref()
+  const drain = () => {
+    while (buf.length >= 2) {
+      const fin = (buf[0] & 0x80) !== 0
+      const opcode = buf[0] & 0x0f
+      const masked = (buf[1] & 0x80) !== 0
+      let len = buf[1] & 0x7f
+      let off = 2
+      if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4 }
+      else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10 }
+      const maskOff = off
+      if (masked) off += 4
+      if (buf.length < off + len) return
+      const data = Buffer.allocUnsafe(len)
+      buf.copy(data, 0, off, off + len)
+      if (masked) for (let i = 0; i < len; i++) data[i] ^= buf[maskOff + (i & 3)]
+      buf = buf.subarray(off + len)
+      if (opcode === 0x8) { try { socket.end(wsFrame(0x8, Buffer.alloc(0))) } catch {}; return }
+      if (opcode === 0x9) { try { socket.write(wsFrame(0xA, data)) } catch {}; continue }
+      if (opcode === 0xA) continue
+      if (opcode === 0x1 || opcode === 0x0) {
+        if (opcode === 0x1) chunks = [data]
+        else if (chunks.length) chunks.push(data)
+        if (fin && chunks.length) {
+          const text = Buffer.concat(chunks).toString('utf8')
+          chunks = []
+          onMessage(text)
+        }
+      }
+    }
+  }
+  socket.on('data', (chunk) => {
+    buf = Buffer.concat([buf, chunk])
+    drain()
+  })
+  socket.on('close', () => { clearInterval(ping); onClose() })
+  socket.on('error', () => { clearInterval(ping); try { socket.destroy() } catch {} })
+  if (buf.length) queueMicrotask(drain)
+  return {
+    send: (text) => { if (!socket.destroyed) socket.write(wsFrame(0x1, text)) },
+    close: () => { clearInterval(ping); try { socket.destroy() } catch {} },
+    get open() { return !socket.destroyed && socket.writable }
+  }
+}
+
 export class World {
   static async start(opts = {}) {
     const w = new World()
@@ -56,13 +131,15 @@ export class World {
     fs.copyFileSync(opts.uv ?? here + 'fake_uv.py', w.dir + '/bin/uv')
     fs.chmodSync(w.dir + '/bin/uv', 0o755)
     w.scenario({})
-    w.waiting = {}
+    w.sockets = {}
+    w.inFlight = {}
     w.queue = { main: [], gate: [] }
     w.answers = new Map()
     w.seen = { main: 0, gate: 0 }
     w.n = 0
     w.vite = await vite.createServer(config(PORT, (req, res, next) => w.route(req, res, next)))
     await w.vite.listen()
+    w.vite.httpServer.on('upgrade', (req, socket, head) => w.upgrade(req, socket, head))
     w.publik = spawn('python3', [here + '../live-proof/fake-publik.py', String(PORT + 1), 'claimed'], { stdio: 'ignore' })
     w.env = {
       PATH: `${w.dir}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
@@ -81,7 +158,7 @@ export class World {
     // nothing outside this world and the app's own caches can be deleted or moved.
     const own = `(subpath ${JSON.stringify(this.dir)}) (regex #"/Library/(WebKit|Caches|HTTPStorages|Saved Application State)/(com\\.publikhq\\.publikclip\\.stoptest|publikclip-app)")`
     const fence = `(version 1)(allow default)(deny file-write-unlink)(allow file-write-unlink ${own})`
-    this.app = spawn('/usr/bin/sandbox-exec', ['-p', fence, BINARY, '-ApplePersistenceIgnoreState', 'YES'], { env: this.env, stdio: ['ignore', this.log, this.log] })
+    this.app = spawn('/usr/bin/sandbox-exec', ['-p', fence, BINARY, '-ApplePersistenceIgnoreState', 'YES', '-NSAppSleepDisabled', 'YES'], { env: this.env, stdio: ['ignore', this.log, this.log] })
     this.exited = null
     this.gone = new Promise((r) => this.app.on('exit', (code, sig) => { this.exited = { code, sig }; r(this.exited) }))
     const before = this.seen.main
@@ -91,30 +168,55 @@ export class World {
   }
 
   /* ---------- the page ---------- */
-  route(req, res, next) {
+  route(_req, _res, next) { next() }
+
+  upgrade(req, socket, head) {
     const url = new URL(req.url, 'http://x')
-    if (url.pathname !== '/__driver') return next()
-    const page = url.searchParams.get('page')
-    let body = ''
-    req.on('data', (d) => (body += d))
-    req.on('end', () => {
-      if (!body) this.seen[page]++
-      else {
-        const { id, value, error } = JSON.parse(body)
+    if (url.pathname !== '/__driver_ws') return
+    const key = req.headers['sec-websocket-key']
+    if (!key) { socket.destroy(); return }
+    const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64')
+    socket.write(
+      'HTTP/1.1 101 Switching Protocols\r\n' +
+      'Upgrade: websocket\r\n' +
+      'Connection: Upgrade\r\n' +
+      `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
+    )
+    const page = url.searchParams.get('page') ?? 'main'
+    const isBoot = url.searchParams.get('boot') === '1'
+    if (this.sockets[page]) this.sockets[page].close()
+    const conn = attachWs(
+      socket,
+      head,
+      (text) => {
+        const { id, value, error } = JSON.parse(text)
+        if (this.inFlight[page]?.id === id) this.inFlight[page] = null
         const a = this.answers.get(id)
         this.answers.delete(id)
         error === undefined ? a?.yes(value) : a?.no(new Error('in the page: ' + error))
+        this.flush(page)
+      },
+      () => {
+        if (this.sockets[page] === conn) this.sockets[page] = null
       }
-      const give = () => {
-        clearTimeout(timer)
-        this.waiting[page] = null
-        res.setHeader('content-type', 'application/json')
-        res.end(this.queue[page].shift())
-      }
-      const timer = setTimeout(() => { this.waiting[page] = null; res.statusCode = 204; res.end() }, 5000)
-      if (this.queue[page].length) give()
-      else this.waiting[page] = give
-    })
+    )
+    this.sockets[page] = conn
+    if (isBoot) this.seen[page] = (this.seen[page] ?? 0) + 1
+    if (this.inFlight[page]) {
+      const lost = this.inFlight[page]
+      this.inFlight[page] = null
+      if (this.answers.has(lost.id)) this.queue[page].unshift(lost.raw)
+    }
+    this.flush(page)
+  }
+
+  flush(page) {
+    const conn = this.sockets[page]
+    if (!conn || !conn.open || this.inFlight[page] || !this.queue[page].length) return
+    const raw = this.queue[page].shift()
+    const { id } = JSON.parse(raw)
+    this.inFlight[page] = { id, raw }
+    conn.send(raw)
   }
 
   /** Runs a function in the app's page and gives its value. */
@@ -123,11 +225,15 @@ export class World {
     const id = ++this.n
     const code = `(${fn})(...${JSON.stringify(args)})`
     return new Promise((yes, no) => {
-      const timer = setTimeout(() => { this.answers.delete(id); no(new Error('the page did not answer in 60 s: ' + code.slice(0, 200))) }, 60_000)
+      const timer = setTimeout(() => {
+        if (this.inFlight.main?.id === id) this.inFlight.main = null
+        this.answers.delete(id)
+        no(new Error('the page did not answer in 60 s: ' + code.slice(0, 200)))
+      }, 60_000)
       this.answers.set(id, { yes: (v) => { clearTimeout(timer); yes(v) }, no: (e) => { clearTimeout(timer); no(e) } })
       this.gone.then(() => { clearTimeout(timer); no(new Error('the app is gone')) })
       this.queue.main.push(JSON.stringify({ id, code }))
-      this.waiting.main?.()
+      this.flush('main')
     })
   }
 
@@ -160,7 +266,7 @@ export class World {
   /** Types a path or link in the source box, as a person who pastes it. */
   source(value) {
     return this.page((value) => {
-      const box = document.querySelector('.input-row input')
+      const box = document.querySelector('.ed-source-row input, .input-row input')
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, value)
       box.dispatchEvent(new Event('input', { bubbles: true }))
     }, value)

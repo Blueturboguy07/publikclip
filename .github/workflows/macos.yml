@@ -21,6 +21,11 @@ env:
   # No automatic update check while CI drives the app (app/src-tauri/src/updates.rs).
   PUBLIK_NO_AUTO_UPDATE: "1"
 
+# A newer push to the same pull request replaces its older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   macos:
     runs-on: macos-latest
@@ -55,9 +60,10 @@ jobs:
           uv run python -c "from publikclip_pipeline.render import ffmpeg_bin; ok = ffmpeg_bin.ensure_capable(); print('resolved:', ffmpeg_bin.resolve()); assert ok, 'no subtitles-capable ffmpeg on macOS'"
           echo "PUBLIKCLIP_FFMPEG=$PUBLIKCLIP_HOME/bin/ffmpeg" >> "$GITHUB_ENV"
 
-      - name: Pipeline test suite
-        working-directory: pipeline
-        run: uv run pytest -q
+      # The app's wire tests talk to the real bot; its own tests run in the bot-tests job below.
+      - name: Resolve the bot env
+        working-directory: autoclip
+        run: uv sync --frozen
 
       - name: Build the app + dmg
         working-directory: app
@@ -70,6 +76,15 @@ jobs:
       - name: Rust unit tests
         working-directory: app/src-tauri
         run: cargo test --locked
+
+      # The web screens, desk/accounts rules, onboarding and research steps (Vitest).
+      - name: App web tests
+        working-directory: app
+        env:
+          PUBLIKCLIP_BOT_PYTHON: ${{ github.workspace }}/autoclip/.venv/bin/python
+        run: |
+          export PATH="$PATH:$PUBLIKCLIP_HOME/bin"  # the wire tests make their clips with ffmpeg
+          npm test
 
       # The run-stop advice, the time range and the cost line (src/runhelp.ts).
       - name: App text unit tests
@@ -122,3 +137,85 @@ jobs:
           name: publikclip-macos-dmg
           path: app/src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
+
+  # Every engine test runs once, in four parts side by side: in one go the suite took 52 minutes on Windows.
+  engine-tests:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      PUBLIKCLIP_HOME: ${{ github.workspace }}/.publikclip-home
+      # The app starts the engine this way too (app/src-tauri/src/main.rs).
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+
+      - name: Resolve the pipeline env
+        working-directory: pipeline
+        run: uv sync --group dev --group pipeline
+
+      - name: Fetch caption-capable ffmpeg
+        working-directory: pipeline
+        run: |
+          uv run python -c "from publikclip_pipeline.render import ffmpeg_bin; ok = ffmpeg_bin.ensure_capable(); print('resolved:', ffmpeg_bin.resolve()); assert ok, 'no subtitles-capable ffmpeg on macOS'"
+          echo "PUBLIKCLIP_FFMPEG=$PUBLIKCLIP_HOME/bin/ffmpeg" >> "$GITHUB_ENV"
+
+      - name: Pipeline test suite, part ${{ matrix.part }} of 0 to 7
+        working-directory: pipeline
+        shell: bash
+        run: |
+          files="$(LC_ALL=C ls tests/test_*.py | awk -v p="${{ matrix.part }}" 'NR % 8 == p')"
+          test -n "$files"
+          uv run pytest -q --durations=10 $files
+
+  # The chosen bot tests (autoclip/ci-tests.txt), each file once, in parts side by side: one runner took over 40 minutes.
+  bot-tests:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    env:
+      PUBLIKCLIP_HOME: ${{ github.workspace }}/.publikclip-home
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+
+      - name: Resolve the pipeline env
+        working-directory: pipeline
+        run: uv sync --group dev --group pipeline
+
+      - name: Fetch caption-capable ffmpeg
+        working-directory: pipeline
+        run: |
+          uv run python -c "from publikclip_pipeline.render import ffmpeg_bin; ok = ffmpeg_bin.ensure_capable(); print('resolved:', ffmpeg_bin.resolve()); assert ok, 'no subtitles-capable ffmpeg on macOS'"
+          echo "PUBLIKCLIP_FFMPEG=$PUBLIKCLIP_HOME/bin/ffmpeg" >> "$GITHUB_ENV"
+
+      - name: Bot tests, part ${{ matrix.part }} of 0 to 5
+        working-directory: autoclip
+        shell: bash
+        timeout-minutes: 45
+        env:
+          AUTOCLIP_HOME: ${{ runner.temp }}/autoclip-home
+        run: |
+          if [ -n "${PUBLIKCLIP_FFMPEG:-}" ]; then
+            ffmpeg_dir="$(dirname "$PUBLIKCLIP_FFMPEG")"
+            export PATH="$ffmpeg_dir:$PATH"
+          fi
+          uv sync --frozen
+          files="$(grep -v '^#' ci-tests.txt | tr -d '\r' | grep . | awk -v p="${{ matrix.part }}" 'NR % 6 == p')"
+          test -n "$files"
+          uv run --frozen python -m pytest -q -p no:cacheprovider --durations=10 $files

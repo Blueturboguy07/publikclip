@@ -154,13 +154,17 @@ pub fn read_wallet(key: &str) -> Result<(u16, Option<Value>, Option<String>), St
     Ok((code, Some(b), None))
 }
 
+/// Shown after the browser opened. The button then says that it opens the page again.
+const WAITING: &str = "Waiting for you to sign in in your browser. If you closed that page or another one covers it, open it again.";
+
 /// The words of the gate. The same in every publik module.
 pub fn gate_screen(id: &'static str, w: Option<&Value>, note: Option<&'static str>, message: Option<String>) -> Screen {
     if id == "unreachable" {
         return Screen { id, title: "Sign in with publik", body: message.unwrap_or_else(|| "publik is not reachable. Check your connection.".into()), note, buttons: vec![("retry", "Retry")] };
     }
     if id == "sign_in" {
-        return Screen { id, title: "Sign in with publik", note, buttons: vec![("sign_in", "Sign in with publik")],
+        return Screen { id, title: "Sign in with publik", note,
+            buttons: vec![("sign_in", if note == Some(WAITING) { "Open the page again" } else { "Sign in with publik" })],
             body: "This app uses your publik account. Click Sign in with publik, then sign in in your browser. This window continues when you are signed in.".into() };
     }
     let w = w.cloned().unwrap_or(json!({ "plan": { "kind": "none" } }));
@@ -220,7 +224,7 @@ pub fn ensure_signed_in(ui: &mut dyn GateUi) -> (String, Value, Option<String>) 
             let a = ask(ui, &gate_screen("sign_in", Some(&w), sign_note, None), &key, if sign_poll { Some(claimed) } else { None });
             if a == "sign_in" {
                 ui.open_url(w["claim_url"].as_str().or(c["claim_url"].as_str()).unwrap_or(&format!("{}/wallet", origin())));
-                (sign_note, sign_poll) = (Some("Waiting for you to sign in in your browser."), true);
+                (sign_note, sign_poll) = (Some(WAITING), true);
             }
             if a == "timeout" { (sign_note, sign_poll) = (Some("No sign-in after 10 minutes. Click Sign in with publik to try again."), false); }
             continue;

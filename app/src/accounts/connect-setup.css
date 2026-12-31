@@ -1,0 +1,73 @@
+/* Connect setup modal: square corners, 100% tokenized */
+.dk-dialog:has(.connect-setup) { width: min(880px, calc(100vw - 40px)); }
+.dk-dialog:has(.connect-setup[data-single]) { width: min(460px, calc(100vw - 40px)); }
+.connect-setup { display: grid; gap: var(--sp-4); min-width: 0; }
+.connect-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
+  align-items: start;
+  gap: var(--sp-3);
+}
+.connect-card {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel-2);
+}
+.connect-card-title, .connect-options, .connect-markets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.connect-card-title strong { overflow-wrap: anywhere; font-size: var(--t-14); }
+.connect-methods { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2); }
+.connect-methods form { display: grid; min-width: 0; gap: var(--sp-2); flex: 1 1 100%; }
+.connect-methods form label { display: grid; gap: var(--sp-1); color: var(--dim); font-size: var(--t-12); }
+.connect-methods form label.connect-fresh { display: flex; align-items: center; }
+.connect-methods form .connect-fresh input { width: auto; min-height: 0; accent-color: var(--amber); }
+.connect-setup .connect-elsewhere ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.connect-setup .connect-elsewhere li { display: flex; flex-direction: row; align-items: center; gap: var(--sp-1); }
+.connect-methods form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: var(--sp-1) var(--sp-2);
+  color: var(--text);
+  font: inherit;
+  background: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--btn-radius);
+}
+.connect-methods :is(input, button):focus-visible,
+.connect-markets input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.connect-detail, .connect-issues p { margin: 0; color: var(--dim); font-size: var(--t-12); line-height: 1.45; }
+.connect-done { color: var(--green); font-size: var(--t-12); font-weight: 600; }
+.connect-markets { margin: 0; padding: 0; border: 0; font-size: var(--t-12); }
+.connect-markets legend { padding: 0 0 var(--sp-1); color: var(--dim); }
+.connect-markets label { display: flex; align-items: center; gap: var(--sp-1); }
+.connect-markets input[type="checkbox"] { accent-color: var(--amber); }
+.connect-issues { margin: 0; padding: 0; list-style: none; }
+.connect-setup .connect-issues li {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--line);
+}
+.connect-methods .connect-manual, .connect-methods .connect-manual > * { width: 100%; }
