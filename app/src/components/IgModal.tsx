@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 
 /**
- * The Instagram loop, guided. Your OWN Meta app — publikclip never sees
- * your account through anyone's server but Meta's. Steps verified against
- * Meta's Standard Access docs (no App Review needed for self-serving apps).
+ * Meta API (Advanced): connects your own Meta app to compare clip scores
+ * against real Instagram Reels views.
  */
 
 interface Props {
@@ -12,13 +11,12 @@ interface Props {
 }
 
 const STEPS: [string, string][] = [
-  ['Convert your Instagram to a professional account', 'Instagram app → Settings → Account type → switch to Creator (or Business). Free, reversible.'],
-  ['Open developers.facebook.com', 'Log in with the Facebook account you use — it must have two-factor auth enabled.'],
-  ['Create App', 'My Apps → Create App. Pick "Other" use case → type "Business". You can skip connecting a business portfolio.'],
-  ['Add the Instagram product', 'On the app dashboard, find "Instagram" → Set up. Choose "API setup with Instagram login".'],
-  ['Set the redirect URI', 'In Instagram → API setup → Business login settings, add: http://localhost:8137/callback'],
-  ['Copy App ID + App Secret', 'Instagram → API setup shows the Instagram App ID and App Secret. Paste them below.'],
-  ['Connect', 'Hit connect — your browser opens Meta’s consent screen. Approve, and you’re done. The app stays in Development Mode forever; that’s the point.']
+  ['Switch to Creator or Business', 'Instagram Settings -> Account type -> Creator or Business.'],
+  ['Create a Meta app', 'developers.facebook.com -> Create App -> Business.'],
+  ['Add Instagram Business Login', 'On the app dashboard, set up Instagram API login.'],
+  ['Add callback URL', 'In Business login settings, add http://localhost:8137/callback.'],
+  ['Paste App ID and Secret', 'Copy both from Instagram -> API setup into the fields below.'],
+  ['Click Connect to approve', 'Approve in your browser. Development Mode is all you need.']
 ]
 
 export default function IgModal({ onClose }: Props) {
@@ -29,19 +27,21 @@ export default function IgModal({ onClose }: Props) {
   const [message, setMessage] = useState<string | null>(null)
 
   useEffect(() => {
-    invoke<{ connected: boolean; username?: string }>('ig_status').then(setStatus)
+    invoke<{ connected: boolean; username?: string }>('ig_status').then(setStatus).catch(() => undefined)
   }, [])
 
   async function connect() {
     setBusy(true)
-    setMessage('Finish the approval in your browser…')
+    const appSecret = secret
+    setSecret('')
+    setMessage('Finish approval in your browser...')
     try {
-      const result = await invoke<string>('ig_connect', { appId, appSecret: secret })
+      const result = await invoke<string>('ig_connect', { appId, appSecret })
       setMessage(result)
       const s = await invoke<{ connected: boolean; username?: string }>('ig_status')
       setStatus(s)
-    } catch (err) {
-      setMessage(String(err))
+    } catch {
+      setMessage('Could not connect to Instagram. Check your Meta app details and try again.')
     } finally {
       setBusy(false)
     }
@@ -51,8 +51,8 @@ export default function IgModal({ onClose }: Props) {
     <div className="modal-scrim" onClick={onClose}>
       <div className="modal ig-modal" onClick={(e) => e.stopPropagation()}>
         <header className="modal-head">
-          <p className="audit-kicker">THE FEEDBACK LOOP</p>
-          <button className="btn-ghost" onClick={onClose}>close ✕</button>
+          <p className="audit-kicker">Meta API (Advanced)</p>
+          <button className="btn-ghost" onClick={onClose}>Close</button>
         </header>
 
         {status?.connected ? (
@@ -61,20 +61,14 @@ export default function IgModal({ onClose }: Props) {
             <div>
               <p className="ig-user">Connected as @{status.username}</p>
               <p className="ig-hint">
-                You're in. Post exported clips as Reels, and the loop screen
-                syncs them back — thumbnails, views, and the score-vs-reality
-                chart all live there. Syncing also runs by itself while the
-                app is open.
+                Connected. Posted Reels sync views into Score check automatically.
               </p>
             </div>
           </div>
         ) : (
           <>
             <p className="ig-intro">
-              Optional. Connect your Instagram through <em>your own</em> Meta app and
-              publikclip calibrates its virality score against how your clips actually
-              perform. Skip it and everything still works — you just keep the
-              uncalibrated score. ~10 minutes, once.
+              Optional: links your Meta app to compare scores with real Reels views.
             </p>
             <ol className="ig-steps">
               {STEPS.map(([title, body], i) => (
@@ -106,7 +100,7 @@ export default function IgModal({ onClose }: Props) {
                 onClick={connect}
                 disabled={busy || !appId.trim() || !secret.trim()}
               >
-                {busy ? 'WAITING FOR BROWSER…' : 'CONNECT'}
+                {busy ? 'Waiting for browser...' : 'Connect'}
               </button>
             </div>
           </>

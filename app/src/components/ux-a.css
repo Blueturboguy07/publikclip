@@ -1,0 +1,321 @@
+/* Unified Settings sheet (flat hairline sections, zero nested boxes),
+   update bar, bot controls, Needs-you rows, account guide, onboarding polish.
+   100% tokenized from styles.css. */
+
+.ux-update-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) var(--sp-6);
+  background: var(--amber-wash);
+  border-bottom: 1px solid var(--amber-dim);
+  font-size: var(--t-13);
+  color: var(--text);
+}
+.ux-update-bar p { margin: 0; }
+.ux-update-acts { display: flex; align-items: center; gap: var(--sp-2); }
+
+/* Unified Settings Sheet - clean hairline sections, NO box inside box */
+.ux-settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  border-bottom: 1px solid var(--line);
+  margin: 0 0 var(--sp-4);
+}
+.ux-settings-tab {
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  font: 600 var(--t-13) var(--body);
+  color: var(--dim);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--btn-radius);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: var(--t-motion);
+}
+.ux-settings-tab:hover { transform: scale(1.03); }
+.ux-settings-tab:active { transform: scale(0.99); }
+.ux-settings-tab[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--amber);
+  background: var(--amber-wash);
+}
+.ux-settings-body {
+  display: grid;
+  gap: var(--sp-5);
+  max-height: calc(100vh - 240px);
+  overflow-y: auto;
+  padding-right: var(--sp-1);
+}
+.ux-settings-section {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4) 0 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.ux-settings-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.ux-settings-section h3 {
+  margin: 0;
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: var(--t-12);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+.ux-settings-note { margin: 0; font-size: var(--t-13); color: var(--dim); }
+.ux-settings-err { margin: 0; font-size: var(--t-13); color: var(--red); }
+.ux-settings-ok { margin: 0; font-size: var(--t-13); color: var(--green); }
+
+.ux-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sp-3);
+}
+.ux-field { display: grid; gap: var(--sp-1); font-size: var(--t-13); }
+.ux-field label { font-weight: 600; color: var(--text); font-size: var(--t-12); }
+.ux-field small { font-size: var(--t-12); color: var(--dim); }
+.ux-field input[type="number"],
+.ux-field input[type="text"],
+.ux-field textarea {
+  width: 100%;
+  min-height: 36px;
+  padding: var(--sp-2) var(--sp-3);
+  font: 400 var(--t-13) var(--body);
+  color: var(--text);
+  background: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--btn-radius);
+}
+.ux-field textarea { min-height: 76px; resize: vertical; }
+.ux-check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--t-13);
+  color: var(--text);
+  cursor: pointer;
+}
+.ux-check-row input[type="checkbox"] { accent-color: var(--amber); }
+.ux-stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-6);
+  font-size: var(--t-13);
+}
+.ux-stat-row span strong { font-variant-numeric: tabular-nums; }
+.ux-danger {
+  padding: var(--sp-4);
+  background: var(--red-wash);
+  border: 1px solid var(--red-border);
+}
+.ux-danger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ux-danger-row input {
+  flex: 1 1 160px;
+  min-height: 36px;
+  padding: var(--sp-2) var(--sp-3);
+  font: 600 var(--t-13) var(--mono);
+  color: var(--text);
+  background: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--btn-radius);
+}
+.ux-btn-danger {
+  background: var(--gel-danger-bg);
+  border-color: var(--gel-danger-border);
+  color: var(--red-ink);
+  box-shadow: var(--gel-danger-shadow);
+}
+
+/* AI Engine picker gel chips in Settings */
+.ux-engine-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.ux-engine-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 34px;
+  padding: 0 var(--sp-3);
+  font: 600 var(--t-12) var(--body);
+  color: var(--text);
+  background: var(--gel-sec-bg);
+  border: 1px solid var(--gel-sec-border);
+  border-radius: var(--btn-radius);
+  box-shadow: var(--gel-sec-shadow);
+  cursor: pointer;
+  transition: var(--t-motion);
+}
+.ux-engine-pill:hover:not(:disabled) { transform: scale(1.025); }
+.ux-engine-pill:active:not(:disabled) { transform: scale(0.99); }
+.ux-engine-pill[aria-pressed="true"] {
+  color: var(--amber-ink);
+  background: var(--gel-primary-bg);
+  border-color: var(--gel-primary-border);
+  box-shadow: var(--gel-primary-shadow);
+}
+
+/* BotControl cluster */
+.ux-bot-acts { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: nowrap; }
+.ux-paused-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-12);
+  font-weight: 600;
+  color: var(--amber);
+}
+
+/* PostingConfirmDialog checkboxes */
+.ux-confirm-check {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  cursor: pointer;
+}
+.ux-confirm-check input[type="checkbox"] { accent-color: var(--amber); }
+
+/* Needs-you inline action row on Home */
+.ux-need-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+}
+.ux-need-copy { display: grid; gap: 2px; min-width: 0; flex: 1 1 180px; }
+.ux-need-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); flex: none; }
+
+/* Account Creation Guide */
+.ux-guide-box {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.ux-guide-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.ux-guide-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: var(--sp-2);
+  font-size: var(--t-13);
+}
+.ux-guide-steps li strong { display: block; }
+.ux-guide-steps li span { color: var(--dim); }
+.ux-guide-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+/* Home clickable Money block -> Payouts (no color change on hover) */
+.ux-money-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: var(--t-motion);
+}
+.ux-money-btn:hover { transform: scale(1.01); }
+.ux-money-btn:active { transform: scale(0.995); }
+.ux-money-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-top: var(--sp-3);
+  font-size: var(--t-12);
+  font-weight: 600;
+  color: var(--amber);
+}
+
+/* Home empty posts inline links */
+.ux-empty-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: var(--sp-2);
+}
+.ux-link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--amber);
+  font: 600 var(--t-13) var(--body);
+  cursor: pointer;
+  text-decoration: underline;
+  transition: var(--t-motion);
+}
+.ux-link-btn:hover { transform: scale(1.03); }
+
+/* Onboarding compact video hint & agent box */
+.ux-ob-hint { margin: var(--sp-1) 0 0; font-size: var(--t-12); color: var(--dim); }
+.ux-agent-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+@media (min-width: 960px) and (max-height: 860px) {
+  div.ob-shell { padding: var(--sp-3) var(--sp-6); }
+  .ob-shell .ob-card,
+  .ob-shell .ob-single { gap: var(--sp-3); }
+  .ob-shell .ob-top { padding-bottom: var(--sp-2); }
+  .ob-shell .ob-head h1 { font-size: var(--t-20); margin: 0 0 2px; }
+  .ob-shell .ob-head p { margin: 0; font-size: var(--t-13); }
+  .ob-shell .ob-grid { gap: var(--sp-4); }
+  .ob-shell .ob-col-main,
+  .ob-shell .ob-col-biz { gap: var(--sp-3); }
+  .ob-shell .ob-block { padding: var(--sp-3) 0 0; gap: var(--sp-2); }
+  .ob-shell .ob-col-main .ob-drop { min-height: 68px; padding: var(--sp-3); }
+  .ob-shell .ux-ob-hint { margin: 2px 0 0; }
+  .ob-shell .ob-publik-panel { padding: var(--sp-2) var(--sp-3); gap: var(--sp-1); }
+  .ob-shell .acc-connect { gap: var(--sp-2); }
+  .ob-shell .bc-panel { padding: var(--sp-3) 0 0; gap: var(--sp-2); }
+}
+
+.ob-top-acts,
+.ux-settings-head-acts { display: flex; align-items: center; gap: var(--sp-2); }
+.ux-chat-entry { margin-top: var(--sp-3); display: flex; justify-content: center; }
+.ux-home-chat-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--amber);
+  box-shadow: var(--card-shadow);
+  font-size: var(--t-13);
+  color: var(--dim);
+}

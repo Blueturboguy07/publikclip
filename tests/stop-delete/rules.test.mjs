@@ -1,6 +1,6 @@
 // STOP-1 to 4 and 6, DEL-1 to 4 of docs/INVARIANTS.md, each with generated input and a fixed
 // seed, against the real app: its real commands start, stop and delete; `ps` and the disk judge.
-import { test, before, after, afterEach } from 'node:test'
+import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -9,17 +9,8 @@ import path from 'node:path'
 import { World, dice, sleep, until, ingest } from './world.mjs'
 
 let w
-before(async () => { w = await World.start() }, { timeout: 120_000 })
-after(() => w?.stop())
-afterEach(async () => {
-  await w.call('cancel_run')
-  w.sweep()
-  await sleep(150)
-  for (const f of ['pids.jsonl', 'starts.jsonl', 'log.jsonl']) fs.rmSync(path.join(w.dir, f), { force: true })
-  fs.rmSync(w.jobs, { recursive: true, force: true })
-  fs.mkdirSync(w.jobs)
-  await w.forget()
-})
+beforeEach(async () => { w = await World.start() }, { timeout: 120_000 })
+afterEach(async () => { await w?.stop(); w = null })
 
 /** A tree of processes as yt-dlp, ffmpeg and Python workers make them, some of them rude. */
 function tree(d, depth = 0, polite = false) {
@@ -238,6 +229,7 @@ test('DEL-2: a delete takes away nothing outside the session, links or not', asy
 test('DEL-3: a delete that says yes left no file and no process of the session', async () => {
   const d = dice(1003)
   const movie = w.dir + '/home/Movies/talk.mp4'
+  fs.writeFileSync(movie, 'the source video')
   for (let i = 0; i < 16; i++) {
     const id = oldId(i)
     const other = oldId(50 + i)

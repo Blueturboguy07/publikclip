@@ -16,12 +16,15 @@ interface GateScreen {
 
 const titleEl = document.getElementById('title')!
 const bodyEl = document.getElementById('body')!
+const purposeEl = document.getElementById('sign-in-purpose')!
 const noteEl = document.getElementById('note')!
 const buttonsEl = document.getElementById('buttons')!
 
 function render(screen: GateScreen) {
-  document.title = screen.title
+  document.title = `publikclip · ${screen.title}`
   titleEl.textContent = screen.title
+  purposeEl.hidden = screen.id !== 'sign_in'
+  bodyEl.hidden = screen.id === 'sign_in'
   bodyEl.textContent = screen.body
   noteEl.textContent = screen.note ?? ''
   buttonsEl.replaceChildren()

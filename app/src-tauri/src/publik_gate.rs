@@ -73,6 +73,7 @@ fn ensure_gate_window(app: &AppHandle, title: &str) {
     build_on_main_thread(app, move |handle| {
         WebviewWindowBuilder::new(handle, GATE_LABEL, WebviewUrl::App("gate.html".into()))
             .title(&title)
+            .theme(Some(tauri::Theme::Dark))
             // Dark from the first frame: WebView2 takes seconds to paint on a cold
             // Windows start, and a white window read as a broken app (blind test).
             .background_color(GATE_BACKGROUND)
@@ -80,7 +81,7 @@ fn ensure_gate_window(app: &AppHandle, title: &str) {
             .resizable(false)
             .center()
             .build()
-            .map(|_| ())
+            .map(|win| keep_webview_awake(&win))
             .map_err(|e| e.to_string())
     });
 }
@@ -119,15 +120,59 @@ fn open_main_window(app: &AppHandle) {
         let (width, height) = main_window_size(work_area);
         WebviewWindowBuilder::new(handle, MAIN_LABEL, WebviewUrl::App("index.html".into()))
             .title("publikclip")
+            .theme(Some(tauri::Theme::Dark))
             .background_color(MAIN_BACKGROUND)
             .inner_size(width, height)
             .min_inner_size(MAIN_MIN_SIZE.0.min(width), MAIN_MIN_SIZE.1.min(height))
             .center()
             .build()
-            .map(|_| ())
+            .map(|win| keep_webview_awake(&win))
             .map_err(|e| e.to_string())
     });
 }
+
+/// macOS WebKit suspends the WebContent process (running-suspended-NotVisible) a few seconds
+/// after a window is covered or behind another app, which freezes live pipeline events, quit
+/// prompts, and background UI updates. Disable occlusion-based suppression on the WKWebView.
+#[cfg(target_os = "macos")]
+fn keep_webview_awake(win: &tauri::WebviewWindow) {
+    use objc2::runtime::{AnyObject, Bool};
+    use objc2::{msg_send, sel};
+
+    let _ = win.with_webview(|webview| unsafe {
+        let wk: *mut AnyObject = webview.inner().cast();
+        if wk.is_null() {
+            return;
+        }
+        let has_occ: Bool = msg_send![wk, respondsToSelector: sel!(_setWindowOcclusionDetectionEnabled:)];
+        if has_occ.as_bool() {
+            let _: () = msg_send![wk, _setWindowOcclusionDetectionEnabled: Bool::NO];
+        }
+        let config: *mut AnyObject = msg_send![wk, configuration];
+        if config.is_null() {
+            return;
+        }
+        let prefs: *mut AnyObject = msg_send![config, preferences];
+        if prefs.is_null() {
+            return;
+        }
+        let has_supp: Bool = msg_send![prefs, respondsToSelector: sel!(_setPageVisibilityBasedProcessSuppressionEnabled:)];
+        if has_supp.as_bool() {
+            let _: () = msg_send![prefs, _setPageVisibilityBasedProcessSuppressionEnabled: Bool::NO];
+        }
+        let has_throttle: Bool = msg_send![prefs, respondsToSelector: sel!(_setHiddenPageDOMTimerThrottlingEnabled:)];
+        if has_throttle.as_bool() {
+            let _: () = msg_send![prefs, _setHiddenPageDOMTimerThrottlingEnabled: Bool::NO];
+        }
+        let has_nap: Bool = msg_send![prefs, respondsToSelector: sel!(_setAppNapEnabled:)];
+        if has_nap.as_bool() {
+            let _: () = msg_send![prefs, _setAppNapEnabled: Bool::NO];
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn keep_webview_awake(_win: &tauri::WebviewWindow) {}
 
 /// The module's GateUi on a Tauri window: one small window, one screen at a time.
 struct TauriGateUi {
@@ -327,6 +372,12 @@ pub fn publik_set_choice(choice: Option<String>, state: tauri::State<'_, GateSta
     publik::set_choice(choice.as_deref());
     let wallet = state.wallet.lock().unwrap().clone();
     Ok(status_json(wallet.as_ref(), None))
+}
+
+/// The AI choice made in the app, stored the way the publik module reads it: publik API,
+/// or the person's own (Claude Code, a Gemini key or Ollama).
+pub(crate) fn set_engine_choice(engine: &str) {
+    publik::set_choice(Some(if engine == "publik" { "publik" } else { "own_key" }));
 }
 
 /// The backstop behind the run button: a job starts only on a signed-in computer, and

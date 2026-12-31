@@ -63,7 +63,7 @@ def _windows_available() -> int | None:
 
 
 def _macos_available() -> int | None:
-    out = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=5).stdout
+    out = subprocess.run(["vm_stat"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5).stdout
     page = re.search(r"page size of (\d+) bytes", out)
     page_size = int(page.group(1)) if page else 16384
     counts = {}

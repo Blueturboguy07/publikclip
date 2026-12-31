@@ -60,10 +60,12 @@ class IngestStage(Stage):
 
         heatmap = None
         title = None
+        channel = None
         if job.source_type == "url":
             meta = ytdlp.fetch_meta(job.source, prog)
             heatmap = meta.heatmap
             title = meta.title
+            channel = str(meta.raw.get("channel") or meta.raw.get("uploader") or "").strip() or None
             media_path = ctx.job_dir / "media.mp4"
             if not media_path.exists():
                 ytdlp.download(job.source, media_path, prog)
@@ -113,6 +115,7 @@ class IngestStage(Stage):
             "media_path": str(media_path),
             "audio_path": str(audio_path),
             "title": title,
+            "channel": channel,
             "probe": info.to_json(),
             "heatmap": heatmap,
             "source_hash": source_hash,

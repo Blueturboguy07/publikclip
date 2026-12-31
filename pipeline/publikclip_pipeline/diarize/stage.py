@@ -7,13 +7,15 @@ from pathlib import Path
 
 import numpy as np
 
+from .. import _compat
 from ..jobs.queue import Stage, StageContext, StageError, whole_file
 from ..models import registry, specs
+from ..music import mode as music_mode
 
 
 class DiarizeStage(Stage):
     name = "diarize"
-    schema_version = 2  # v2: refined affinity (v1 collapsed real two-host audio to one speaker)
+    schema_version = 3  # 3: voices per spoken piece (2 found one speaker in every real talk)
 
     def run(self, ctx: StageContext) -> dict:
         prior = ctx.prior or {}
@@ -24,9 +26,17 @@ class DiarizeStage(Stage):
         if not audio_path.exists():
             raise StageError("Analysis audio missing — re-run ingest.")
 
+        if asr.get("mode") in music_mode.FALLBACK_MODES:
+            # Non-dialogue footage ("music" or "action"): no speakers to tell apart,
+            # and the speaker model is a download this job does not need.
+            return {"speakers": 0, "turns": [], "segments": asr["segments"], "mode": asr["mode"]}
+
+        _compat.neutralize_broken_lazy_modules()
         import torch
 
         from . import campplus, cluster
+
+        _compat.neutralize_broken_lazy_modules()
 
         ctx.emit(-1, "Loading speaker model…")
         try:
@@ -89,8 +99,9 @@ class DiarizeStage(Stage):
                 np.save(tmp, embeddings)
 
         ctx.emit(0.85, "Clustering speakers…")
-        labels = cluster.cluster_windows(embeddings)
-        turns = cluster.build_turns(windows, labels)
+        pieces = cluster.pieces_of(segments)
+        labels = cluster.voices(pieces, windows, embeddings)
+        turns = cluster.turns_of(pieces, labels)
         cluster.assign_words(segments, turns)
 
         speakers = int(len(np.unique(labels))) if len(labels) else 0

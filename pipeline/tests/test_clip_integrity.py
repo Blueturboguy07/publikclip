@@ -1,6 +1,7 @@
 """FILE-2, FILE-4, FILE-5 and FILE-6 at the CLI and timeline boundaries."""
 
 import json
+import os
 import random
 import shutil
 import subprocess
@@ -9,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from publikclip_pipeline.edits import render_clip
 from publikclip_pipeline.edits.render_clip import context_for_clip
 from test_restyle_cancel import CLIPS, N, Studio
 
@@ -148,6 +150,93 @@ shutil.copyfile(sys.argv[-1], {str(result)!r})
         assert tracks == {stream}
         assert clip.read_bytes() == before, studio.says()
         assert code != 0 and '"ok": false' in studio.says(), studio.says()
+
+
+def test_file_2_short_clip_edit_does_not_replace_the_completed_clip(tmp_path):
+    studio = Studio(tmp_path, "classic", "cut")
+    checkpoint = studio.dir / "render.json"
+    before = checkpoint.read_bytes()
+    clip = Path(json.loads(before)["data"]["outputs"][0]["path"])
+    previous_bytes = clip.read_bytes()
+
+    code = studio.edit(0, how={"clip": 1, "how": "short"})
+
+    assert code != 0, studio.says()
+    assert '"ok": false' in studio.says()
+    assert clip.read_bytes() == previous_bytes
+    assert checkpoint.read_bytes() == before
+    assert not list(clip.parent.glob(".*.tmp.mp4"))
+
+
+def test_ed14_locked_clip_keeps_the_previous_video_and_cleans_up(tmp_path, monkeypatch):
+    studio = Studio(tmp_path, "classic", "cut")
+    checkpoint = studio.dir / "render.json"
+    previous_checkpoint = checkpoint.read_bytes()
+    clip = Path(json.loads(previous_checkpoint)["data"]["outputs"][0]["path"])
+    previous_video = clip.read_bytes()
+    (studio.tools / "stop.json").write_text("{}")
+    monkeypatch.setenv("PUBLIKCLIP_HOME", str(studio.home))
+    monkeypatch.setenv("PUBLIKCLIP_FFMPEG", str(studio.tools / "ffmpeg"))
+    monkeypatch.setenv("PATH", os.environ["PATH"])
+
+    replace = os.replace
+    attempted = []
+
+    def replace_with_locked_clip(source, destination, *args, **kwargs):
+        if clip not in (Path(source), Path(destination)):
+            return replace(source, destination, *args, **kwargs)
+        if Path(destination) == clip:
+            attempted.append(Path(source))
+        assert Path(source).is_file()
+        assert clip.read_bytes() == previous_video
+        raise PermissionError("viewer is holding the clip open")
+
+    from publikclip_pipeline.render import ffmpeg_bin
+
+    ffmpeg_bin.resolve.cache_clear()
+    monkeypatch.setattr(os, "replace", replace_with_locked_clip)
+    monkeypatch.setattr(render_clip, "REPLACE_WAIT_S", 1.0)
+    try:
+        with pytest.raises(RuntimeError, match="player has it open"):
+            render_clip.render_clip_edit(studio.dir, 0, lambda *_args: None)
+    finally:
+        ffmpeg_bin.resolve.cache_clear()
+
+    assert len(attempted) > 1  # a player that lets go in time does not cost the render
+    temporary, = set(attempted)
+    assert not temporary.exists()
+    assert clip.read_bytes() == previous_video
+    assert checkpoint.read_bytes() == previous_checkpoint
+
+
+def test_edited_clip_burns_visible_caption_pixels(tmp_path, monkeypatch):
+    from publikclip_pipeline.render import ffmpeg_bin, renderer
+
+    ffmpeg_bin.resolve.cache_clear()
+    if not ffmpeg_bin.supports_captions():
+        pytest.skip("requires ffmpeg with libass")
+
+    tool = ffmpeg_bin.ffmpeg()
+    studio = Studio(tmp_path, "classic", "cut")
+    source = studio.tmp / "talk.mp4"
+    subprocess.run([
+        tool, "-v", "error", "-y", "-f", "lavfi", "-i", "color=black:s=1920x1080:r=4",
+        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=8000",
+        "-t", "14", "-c:v", "libx264", "-c:a", "aac", str(source),
+    ], check=True, timeout=40)
+    monkeypatch.setenv("PUBLIKCLIP_HOME", str(studio.home))
+    monkeypatch.setenv("PATH", os.environ["PATH"])
+    monkeypatch.setattr(renderer, "OUT_W", 270)
+    monkeypatch.setattr(renderer, "OUT_H", 480)
+    monkeypatch.setattr(renderer, "videotoolbox_available", lambda: False)
+
+    result = render_clip.render_clip_edit(studio.dir, 0, lambda *_args: None)
+    frame = subprocess.check_output([
+        tool, "-v", "error", "-ss", "1", "-i", result["path"],
+        "-frames:v", "1", "-pix_fmt", "gray", "-f", "rawvideo", "pipe:1",
+    ], timeout=30)
+    assert len(frame) == 270 * 480
+    assert sum(pixel > 175 for pixel in frame) >= 25, "caption glyphs should be visible over the black picture"
 
 
 def test_file_4_second_stop_keeps_the_published_camera(tmp_path):

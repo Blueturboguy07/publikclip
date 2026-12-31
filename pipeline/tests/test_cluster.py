@@ -1,4 +1,4 @@
-"""Diarization clustering tests — including the exact shape that span-locked
+"""Diarization clustering tests, including the exact shape that span-locked
 the first implementation into an infinite loop."""
 
 import numpy as np
@@ -6,7 +6,7 @@ import numpy as np
 from publikclip_pipeline.diarize import cluster
 
 
-def test_build_turns_terminates_on_same_speaker_islands():
+def test_turns_of_terminates_on_same_speaker_islands():
     """A short turn sitting across silence gaps from SAME-speaker neighbors
     must not loop forever (the production hang: relabel was a no-op but the
     loop flag fired anyway)."""
@@ -16,22 +16,29 @@ def test_build_turns_terminates_on_same_speaker_islands():
         (40.0, 45.0), (45.0, 50.0),    # speaker 0, long
     ]
     labels = np.array([0, 0, 0, 0, 0])
-    turns = cluster.build_turns(windows, labels)  # must return, not hang
-    assert all(t["speaker"] == 0 for t in turns)
+    turns = cluster.turns_of(windows, labels)  # must return, not hang
+    assert turns == [
+        {"speaker": 0, "start": 0.0, "end": 10.0},
+        {"speaker": 0, "start": 20.0, "end": 20.6},
+        {"speaker": 0, "start": 40.0, "end": 50.0},
+    ]
 
 
-def test_build_turns_absorbs_wrong_speaker_blip():
-    windows = [(float(i), float(i + 1)) for i in range(10)]
-    labels = np.array([0, 0, 0, 0, 1, 0, 0, 0, 0, 0])  # 1s blip of speaker 1
-    turns = cluster.build_turns(windows, labels)
+def test_voices_absorbs_short_voice():
+    windows = [(float(i * 2), float(i * 2 + 2)) for i in range(10)]
+    # HS12: a distinct voice heard for less than 6 seconds goes to the nearest voice.
+    embeddings = np.eye(2)[[0, 0, 0, 0, 1, 0, 0, 0, 0, 0]]
+    labels = cluster.voices(windows, windows, embeddings)
+    assert labels.tolist() == [0] * 10
+    turns = cluster.turns_of(windows, labels)
     assert len(turns) == 1
     assert turns[0]["speaker"] == 0
 
 
-def test_build_turns_keeps_real_turn_taking():
+def test_turns_of_keeps_real_turn_taking():
     windows = [(float(i * 2), float(i * 2 + 2)) for i in range(10)]
     labels = np.array([0] * 5 + [1] * 5)
-    turns = cluster.build_turns(windows, labels)
+    turns = cluster.turns_of(windows, labels)
     assert [t["speaker"] for t in turns] == [0, 1]
 
 
@@ -52,13 +59,17 @@ def test_assign_words_largest_intersection():
     assert words[1]["speaker"] == 1
 
 
-def test_cluster_windows_two_clear_speakers():
+def test_voices_two_clear_speakers():
     rng = np.random.default_rng(0)
     a = rng.normal(0, 0.05, (40, 192)) + np.eye(192)[0]
     b = rng.normal(0, 0.05, (40, 192)) + np.eye(192)[1]
     emb = np.vstack([a, b])
     emb = emb / np.linalg.norm(emb, axis=1, keepdims=True)
-    labels = cluster.cluster_windows(emb)
-    assert len(set(labels[:40])) == 1
-    assert len(set(labels[40:])) == 1
-    assert labels[0] != labels[40]
+    # HS12: a sentence ending and a pause both split speech into pieces.
+    words = [{"word": word, "start": i, "end": i + 1} for i, word in enumerate(["We", "waited.", "They", "came."])]
+    words[3].update(start=5, end=6)
+    assert cluster.pieces_of([{"words": words}]) == [(0, 2), (2, 3), (5, 6)]
+    windows = [(i / 5, (i + 1) / 5) for i in range(80)]
+    pieces = [(0, 4), (4, 8), (8, 12), (12, 16)]
+    labels = cluster.voices(pieces, windows, emb)
+    assert labels.tolist() == [0, 0, 1, 1]

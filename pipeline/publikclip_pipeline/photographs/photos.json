@@ -1,0 +1,5539 @@
+[
+ {
+  "name": "cash",
+  "words": [
+   "cash",
+   "dollar bills",
+   "money",
+   "hundred dollar bills"
+  ],
+  "blocked": [
+   "cash flow",
+   "cash in",
+   "cash out",
+   "cash app",
+   "cash cow",
+   "for the money",
+   "on the money",
+   "money laundering",
+   "easy money",
+   "right on the money",
+   "money can't",
+   "johnny cash",
+   "money heist",
+   "my money's on"
+  ],
+  "file": "cash.jpg",
+  "source": "https://wordpress.org/photos/photo/90866ee523/",
+  "author": "Midhun P",
+  "licence": "CC0 1.0",
+  "agrees": [
+   "coins"
+  ],
+  "more": [
+   {
+    "file": "cash_2.jpg",
+    "source": "https://wordpress.org/photos/photo/799636f689/",
+    "author": "Roy Tanck",
+    "licence": "CC0 1.0"
+   }
+  ]
+ },
+ {
+  "name": "car",
+  "words": [
+   "car",
+   "cars",
+   "sports car"
+  ],
+  "blocked": [
+   "car wash",
+   "car park",
+   "cable car",
+   "car seat"
+  ],
+  "file": "car.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Cyan_car_on_street_in_autumn_(Unsplash).jpg",
+  "author": "paul presnail paulpresnail",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "bmw": [
+    "car",
+    "cars",
+    "engine",
+    "horsepower",
+    "sedan",
+    "suv",
+    "v8"
+   ],
+   "honda": [
+    "car",
+    "cars",
+    "engine",
+    "horsepower",
+    "sedan",
+    "suv",
+    "v8"
+   ],
+   "ford": [
+    "car",
+    "cars",
+    "engine",
+    "horsepower",
+    "sedan",
+    "suv",
+    "v8"
+   ],
+   "mustang": [
+    "car",
+    "cars",
+    "engine",
+    "horsepower",
+    "sedan",
+    "suv",
+    "v8"
+   ],
+   "beetle": [
+    "car",
+    "cars",
+    "engine",
+    "horsepower",
+    "sedan",
+    "suv",
+    "v8"
+   ],
+   "jaguar": [
+    "car",
+    "cars",
+    "engine",
+    "horsepower",
+    "sedan",
+    "suv",
+    "v8"
+   ],
+   "tesla": [
+    "car",
+    "cars",
+    "engine",
+    "horsepower",
+    "sedan",
+    "suv",
+    "v8"
+   ],
+   "jeep": [
+    "car",
+    "cars",
+    "engine",
+    "horsepower",
+    "sedan",
+    "suv",
+    "v8"
+   ]
+  },
+  "brands": [
+   "mercedes",
+   "audi",
+   "porsche",
+   "ferrari",
+   "lamborghini",
+   "tesla",
+   "toyota",
+   "volkswagen",
+   "bentley",
+   "rolls royce",
+   "land rover",
+   "range rover",
+   "jeep",
+   "corvette",
+   "bugatti",
+   "mclaren",
+   "aston martin",
+   "maserati",
+   "nissan",
+   "subaru",
+   "hyundai",
+   "cadillac",
+   "chevrolet",
+   "chevy",
+   "bmw",
+   "honda",
+   "ford",
+   "mustang",
+   "beetle",
+   "jaguar",
+   "mini cooper"
+  ],
+  "more": [
+   {
+    "file": "car_2.jpg",
+    "source": "https://wordpress.org/photos/photo/96969d737d/",
+    "author": "Jackson Monichan",
+    "licence": "CC0 1.0"
+   }
+  ]
+ },
+ {
+  "name": "dog",
+  "words": [
+   "dog",
+   "dogs",
+   "puppy",
+   "puppies"
+  ],
+  "blocked": [
+   "hot dog",
+   "hot dogs",
+   "top dog",
+   "dog days",
+   "dog whistle",
+   "underdog"
+  ],
+  "file": "dog.jpg",
+  "source": "https://wordpress.org/photos/photo/3556b2210c/",
+  "author": "Fabian Umaña Quesada",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "cat",
+  "words": [
+   "cat",
+   "cats",
+   "kitten",
+   "kittens"
+  ],
+  "blocked": [
+   "cat's out",
+   "copy cat",
+   "cool cat",
+   "cat walk"
+  ],
+  "file": "cat.jpg",
+  "source": "https://wordpress.org/photos/photo/2756ae9574/",
+  "author": "Justin Alvarado",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "pizza",
+  "words": [
+   "pizza",
+   "pizzas"
+  ],
+  "blocked": [],
+  "file": "pizza.jpg",
+  "source": "https://wordpress.org/photos/photo/6126b0f2ee/",
+  "author": "genesisoba",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "burger",
+  "words": [
+   "burger",
+   "burgers",
+   "hamburger",
+   "hamburgers",
+   "cheeseburger",
+   "cheeseburgers"
+  ],
+  "blocked": [
+   "burger king"
+  ],
+  "file": "burger.jpg",
+  "source": "https://wordpress.org/photos/photo/9506b12271/",
+  "author": "genesisoba",
+  "licence": "CC0 1.0",
+  "brands": [
+   "big mac",
+   "big macs",
+   "whopper"
+  ]
+ },
+ {
+  "name": "guitar",
+  "words": [
+   "guitar",
+   "guitars"
+  ],
+  "blocked": [
+   "guitar hero",
+   "air guitar"
+  ],
+  "file": "guitar.jpg",
+  "source": "https://wordpress.org/photos/photo/796695b7fe/",
+  "author": "Yam B Chhetri",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "fender": [
+    "guitar",
+    "guitars"
+   ],
+   "gibson": [
+    "guitar",
+    "guitars"
+   ]
+  },
+  "brands": [
+   "stratocaster",
+   "telecaster",
+   "les paul",
+   "fender",
+   "gibson"
+  ]
+ },
+ {
+  "name": "piano",
+  "words": [
+   "piano",
+   "pianos"
+  ],
+  "blocked": [],
+  "file": "piano.jpg",
+  "source": "https://wordpress.org/photos/photo/203621e467/",
+  "author": "Jennifer Bourn",
+  "licence": "CC0 1.0",
+  "brands": [
+   "steinway"
+  ]
+ },
+ {
+  "name": "microphone",
+  "words": [
+   "microphone",
+   "microphones"
+  ],
+  "blocked": [],
+  "file": "microphone.jpg",
+  "source": "https://wordpress.org/photos/photo/22965c09f8/",
+  "author": "vatoyiit",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "gold",
+  "words": [
+   "gold bars"
+  ],
+  "blocked": [
+   "gold medal",
+   "gold standard",
+   "gold rush",
+   "gold digger",
+   "golden",
+   "good as gold",
+   "heart of gold",
+   "gold mine",
+   "old gold"
+  ],
+  "unsure": {
+   "gold": [
+    "bar",
+    "bars",
+    "ounce",
+    "ounces",
+    "silver",
+    "coin",
+    "coins",
+    "necklace",
+    "chain",
+    "jewelry",
+    "karat",
+    "carat",
+    "ring",
+    "watch",
+    "buy",
+    "bought",
+    "sell",
+    "sold",
+    "invest",
+    "investing",
+    "investment",
+    "price",
+    "prices",
+    "mine",
+    "mining",
+    "melt",
+    "melted",
+    "metal",
+    "vault",
+    "bullion",
+    "kilo",
+    "grams",
+    "gram"
+   ]
+  },
+  "file": "gold.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Gold,_the_Latrobe_nugget,_717_grammes,_McIvor_mine,_Victoria,_Australia_-_Natural_History_Museum,_London_-_DSC05301.jpg",
+  "author": "Daderot",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "chess",
+  "words": [
+   "chess",
+   "chessboard"
+  ],
+  "blocked": [],
+  "file": "chess.jpg",
+  "source": "https://wordpress.org/photos/photo/500696ecee/",
+  "author": "appealdahal",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "steak",
+  "words": [
+   "steak",
+   "steaks"
+  ],
+  "blocked": [],
+  "file": "steak.jpg",
+  "source": "https://wordpress.org/photos/photo/4336b0fbfa/",
+  "author": "Keilyn Mariela Zamora Espinoza",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "boat",
+  "words": [
+   "boat",
+   "boats"
+  ],
+  "blocked": [
+   "same boat",
+   "rock the boat",
+   "missed the boat",
+   "u-boat"
+  ],
+  "file": "boat.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Blue_fishing_boat_harbour_Eretria_Euboea_Greece.jpg",
+  "author": "Jebulon",
+  "licence": "CC0 1.0",
+  "agrees": [
+   "sailboat",
+   "ferry",
+   "ship"
+  ]
+ },
+ {
+  "name": "beach",
+  "words": [
+   "beach",
+   "beaches"
+  ],
+  "blocked": [
+   "beach boys",
+   "long beach",
+   "palm beach",
+   "miami beach",
+   "venice beach"
+  ],
+  "file": "beach.jpg",
+  "source": "https://wordpress.org/photos/photo/3296b22aad/",
+  "author": "CHiSA",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "american football",
+  "words": [
+   "football"
+  ],
+  "blocked": [
+   "football club",
+   "football association",
+   "football player in europe"
+  ],
+  "file": "american_football.jpg",
+  "source": "",
+  "author": "",
+  "licence": ""
+ },
+ {
+  "name": "soccer",
+  "words": [
+   "soccer"
+  ],
+  "blocked": [],
+  "file": "soccer.jpg",
+  "source": "https://wordpress.org/photos/photo/349692a83a/",
+  "author": "appealdahal",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "laptop",
+  "words": [
+   "laptop",
+   "laptops",
+   "notebook computer"
+  ],
+  "blocked": [
+   "hunter's laptop",
+   "hunter biden's laptop",
+   "laptop stand",
+   "gaming laptop",
+   "laptop from hell"
+  ],
+  "file": "laptop.jpg",
+  "source": "https://wordpress.org/photos/photo/9866496563/",
+  "author": "azharckra",
+  "licence": "CC0 1.0",
+  "brands": [
+   "macbook",
+   "macbooks",
+   "macbook pro",
+   "macbook air",
+   "thinkpad",
+   "chromebook"
+  ]
+ },
+ {
+  "name": "golf",
+  "words": [
+   "golf",
+   "golfing",
+   "golf course",
+   "putting green"
+  ],
+  "blocked": [
+   "vw golf",
+   "volkswagen golf",
+   "golf club",
+   "golf clubs",
+   "golf cart",
+   "golf carts",
+   "mini golf",
+   "golf swing",
+   "golf ball",
+   "golf balls",
+   "tyler golf",
+   "golf wang"
+  ],
+  "file": "golf.jpg",
+  "source": "https://wordpress.org/photos/photo/4366bf5e2c/",
+  "author": "Jonathan Desrosiers",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "camera",
+  "words": [
+   "cameras",
+   "digital camera",
+   "film camera",
+   "my camera",
+   "his camera",
+   "her camera"
+  ],
+  "blocked": [
+   "on camera",
+   "off camera",
+   "the camera's rolling",
+   "camera man",
+   "camera crew",
+   "security camera",
+   "security cameras",
+   "speed camera",
+   "speed cameras",
+   "camera shy",
+   "hidden camera",
+   "hidden cameras",
+   "webcam",
+   "trail camera",
+   "thermal camera",
+   "phone camera",
+   "body camera",
+   "dash camera",
+   "the cameras",
+   "tv cameras"
+  ],
+  "file": "camera.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Olympus_E-3_top_(no_lens)_01.jpg",
+  "author": "Retired electrician",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "canon": [
+    "camera",
+    "cameras",
+    "lens"
+   ],
+   "camera": [
+    "lens",
+    "photo",
+    "photos",
+    "picture",
+    "pictures",
+    "photography",
+    "photographer",
+    "shutter",
+    "film"
+   ]
+  },
+  "brands": [
+   "nikon",
+   "gopro",
+   "leica",
+   "polaroid",
+   "canon"
+  ]
+ },
+ {
+  "name": "cow",
+  "words": [
+   "cow",
+   "cows"
+  ],
+  "blocked": [
+   "holy cow",
+   "cash cow",
+   "sacred cow"
+  ],
+  "file": "cow.jpg",
+  "source": "https://wordpress.org/photos/photo/4796b09d5f/",
+  "author": "lolodango",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "chicken",
+  "words": [
+   "chicken",
+   "chickens",
+   "hen",
+   "hens"
+  ],
+  "blocked": [
+   "chicken out",
+   "chickened",
+   "chicken nuggets",
+   "fried chicken",
+   "chicken breast",
+   "chicken wings",
+   "chicken sandwich",
+   "chicken soup",
+   "chicken salad",
+   "grilled chicken"
+  ],
+  "file": "chicken.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Dominique_chicken.JPG",
+  "author": "gunthercox",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "eggs",
+  "words": [
+   "egg",
+   "eggs",
+   "scrambled eggs"
+  ],
+  "blocked": [
+   "egg on my face",
+   "egg on his face",
+   "egg on her face",
+   "walking on eggs",
+   "easter egg",
+   "easter eggs",
+   "nest egg",
+   "egg shells",
+   "egg shell",
+   "egg hunt",
+   "fried egg",
+   "fried eggs",
+   "boiled egg",
+   "boiled eggs",
+   "hard boiled eggs",
+   "egg drop soup",
+   "bad egg",
+   "good egg",
+   "freeze her eggs",
+   "freeze my eggs",
+   "egg freezing",
+   "frozen eggs",
+   "chicken and egg",
+   "chicken or the egg"
+  ],
+  "file": "eggs.jpg",
+  "source": "https://wordpress.org/photos/photo/8406b1b927/",
+  "author": "Keilyn Mariela Zamora Espinoza",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "sushi",
+  "words": [
+   "sushi"
+  ],
+  "blocked": [],
+  "file": "sushi.jpg",
+  "source": "https://wordpress.org/photos/photo/1736b25577/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "lion",
+  "words": [
+   "lion",
+   "lions",
+   "lioness"
+  ],
+  "blocked": [
+   "lion king",
+   "lion's share",
+   "detroit lions",
+   "sea lion",
+   "sea lions",
+   "mountain lion",
+   "mountain lions",
+   "the lions",
+   "lion's den"
+  ],
+  "file": "lion.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:African_Lion_(40307117333).jpg",
+  "author": "Mathias Appel",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "bicycle",
+  "words": [
+   "bicycle",
+   "bicycles",
+   "mountain bike",
+   "mountain bikes",
+   "push bike"
+  ],
+  "blocked": [
+   "motor bike",
+   "dirt bike",
+   "dirt bikes",
+   "motor bikes"
+  ],
+  "file": "bicycle.jpg",
+  "source": "https://wordpress.org/photos/photo/6766ab68f5/",
+  "author": "Nilo Velez",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "bike": [
+    "bicycle",
+    "bicycles",
+    "cycling",
+    "cyclist",
+    "pedal",
+    "pedals",
+    "pedaling",
+    "bike lane",
+    "bike lanes",
+    "helmet and pedals",
+    "tour de france"
+   ],
+   "bikes": [
+    "bicycle",
+    "bicycles",
+    "cycling",
+    "cyclist",
+    "pedal",
+    "pedals",
+    "pedaling",
+    "bike lane",
+    "bike lanes",
+    "helmet and pedals",
+    "tour de france"
+   ]
+  }
+ },
+ {
+  "name": "fish",
+  "words": [
+   "fish",
+   "fishes",
+   "tropical fish"
+  ],
+  "blocked": [
+   "big fish",
+   "fish out",
+   "other fish",
+   "fish sticks",
+   "fish and chips",
+   "fried fish",
+   "grilled fish",
+   "fish tacos",
+   "swedish fish",
+   "fish for",
+   "sleeps with the fishes",
+   "cat fish",
+   "fish sauce",
+   "raw fish"
+  ],
+  "file": "fish.jpg",
+  "source": "https://wordpress.org/photos/photo/706b04d708/",
+  "author": "Monica Vargas",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "house",
+  "words": [
+   "house",
+   "houses",
+   "cottage",
+   "cottages"
+  ],
+  "blocked": [
+   "white house",
+   "full house",
+   "in house",
+   "house of",
+   "house music",
+   "on the house",
+   "house arrest",
+   "house party",
+   "open house",
+   "auction house",
+   "house cat",
+   "tree house",
+   "doll house",
+   "light house",
+   "green house",
+   "ware house",
+   "dog house",
+   "haunted house",
+   "cottage cheese",
+   "house speaker",
+   "house democrats",
+   "house republicans",
+   "the house voted",
+   "house committee",
+   "speaker of the house",
+   "crack house",
+   "mad house",
+   "coffee house",
+   "power house",
+   "opera house",
+   "bring the house down",
+   "publishing house",
+   "house style",
+   "fashion house",
+   "house always wins",
+   "the house always"
+  ],
+  "file": "house.jpg",
+  "source": "https://wordpress.org/photos/photo/86968b17df/",
+  "author": "Sadie-Michaela Harris",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "motorcycle",
+  "words": [
+   "motorcycle",
+   "motorcycles",
+   "motorbike",
+   "motorbikes",
+   "motor bike",
+   "motor bikes",
+   "dirt bike",
+   "dirt bikes"
+  ],
+  "blocked": [
+   "mountain bike",
+   "mountain bikes",
+   "exercise bike",
+   "push bike"
+  ],
+  "file": "motorcycle.jpg",
+  "source": "https://wordpress.org/photos/photo/7096aee980/",
+  "author": "lolodango",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "bmw": [
+    "motorcycle",
+    "motorcycles",
+    "motorbike",
+    "motorbikes",
+    "bike",
+    "bikes",
+    "riding",
+    "rider"
+   ],
+   "honda": [
+    "motorcycle",
+    "motorcycles",
+    "motorbike",
+    "motorbikes",
+    "bike",
+    "bikes",
+    "riding",
+    "rider"
+   ],
+   "suzuki": [
+    "motorcycle",
+    "motorcycles",
+    "motorbike",
+    "motorbikes",
+    "bike",
+    "bikes",
+    "riding",
+    "rider"
+   ],
+   "triumph": [
+    "motorcycle",
+    "motorcycles",
+    "motorbike",
+    "motorbikes",
+    "bike",
+    "bikes",
+    "riding",
+    "rider"
+   ],
+   "gs": [
+    "motorcycle",
+    "motorcycles",
+    "motorbike",
+    "motorbikes",
+    "bike",
+    "bikes",
+    "riding",
+    "rider"
+   ],
+   "bike": [
+    "motorcycle",
+    "motorcycles",
+    "motorbike",
+    "motorbikes",
+    "riding",
+    "rider",
+    "riders",
+    "ride",
+    "rode",
+    "engine",
+    "throttle",
+    "helmet",
+    "kawasaki",
+    "kdx",
+    "bmw",
+    "gs",
+    "ktm",
+    "yamaha",
+    "ducati",
+    "harley",
+    "dirt bike"
+   ],
+   "bikes": [
+    "motorcycle",
+    "motorcycles",
+    "motorbike",
+    "motorbikes",
+    "riding",
+    "rider",
+    "riders",
+    "ride",
+    "rode",
+    "engine",
+    "throttle",
+    "helmet",
+    "kawasaki",
+    "kdx",
+    "bmw",
+    "gs",
+    "ktm",
+    "yamaha",
+    "ducati",
+    "harley",
+    "dirt bike"
+   ]
+  },
+  "brands": [
+   "kawasaki",
+   "kdx",
+   "bmw r80",
+   "r80",
+   "r80 gs",
+   "r80gs",
+   "bmw gs",
+   "ktm",
+   "ducati",
+   "harley",
+   "harleys",
+   "harley davidson",
+   "yamaha",
+   "triumph bonneville",
+   "royal enfield",
+   "kawasaki kdx",
+   "bmw",
+   "honda",
+   "suzuki",
+   "triumph",
+   "gs",
+   "africa twin",
+   "honda africa twin",
+   "gold wing"
+  ],
+  "agrees": [
+   "helmet"
+  ],
+  "more": [
+   {
+    "file": "motorcycle_2.jpg",
+    "source": "https://wordpress.org/photos/photo/8106ad0642/",
+    "author": "ashimkarki",
+    "licence": "CC0 1.0"
+   }
+  ]
+ },
+ {
+  "name": "coffee",
+  "words": [
+   "coffee",
+   "coffees",
+   "espresso",
+   "cappuccino",
+   "latte"
+  ],
+  "blocked": [
+   "coffee table",
+   "coffee shop"
+  ],
+  "file": "coffee.jpg",
+  "source": "https://wordpress.org/photos/photo/2166b0e958/",
+  "author": "WPKitchen",
+  "licence": "CC0 1.0",
+  "brands": [
+   "starbucks",
+   "nespresso"
+  ],
+  "agrees": [
+   "coffee beans"
+  ],
+  "more": [
+   {
+    "file": "coffee_2.jpg",
+    "source": "https://wordpress.org/photos/photo/1626aa27b5/",
+    "author": "Swetha B Chandran",
+    "licence": "CC0 1.0"
+   },
+   {
+    "file": "coffee_3.jpg",
+    "source": "https://wordpress.org/photos/photo/188696652d/",
+    "author": "Tilak Bahadur Karki",
+    "licence": "CC0 1.0"
+   },
+   {
+    "file": "coffee_4.jpg",
+    "source": "https://wordpress.org/photos/photo/763694bf9f/",
+    "author": "Ludwig You",
+    "licence": "CC0 1.0"
+   },
+   {
+    "file": "coffee_5.jpg",
+    "source": "https://wordpress.org/photos/photo/7236a11d2f/",
+    "author": "Bibek KC",
+    "licence": "CC0 1.0"
+   },
+   {
+    "file": "coffee_6.jpg",
+    "source": "https://wordpress.org/photos/photo/3596795c8a/",
+    "author": "Yam B Chhetri",
+    "licence": "CC0 1.0"
+   }
+  ]
+ },
+ {
+  "name": "horse",
+  "words": [
+   "horse",
+   "horses",
+   "pony",
+   "ponies"
+  ],
+  "blocked": [
+   "high horse",
+   "dark horse",
+   "trojan horse",
+   "horse power",
+   "dead horse",
+   "hold your horses"
+  ],
+  "file": "horse.jpg",
+  "source": "https://wordpress.org/photos/photo/6286a90f5d/",
+  "author": "spvale0613",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "mountain",
+  "words": [
+   "mountain",
+   "mountains"
+  ],
+  "blocked": [
+   "mountain dew",
+   "mountain bike",
+   "mountain bikes",
+   "mountain of",
+   "mountains of",
+   "mountain view"
+  ],
+  "file": "mountain.jpg",
+  "source": "https://wordpress.org/photos/photo/8466b1ce02/",
+  "author": "sarthakdhonchak",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "shark",
+  "words": [],
+  "blocked": [
+   "shark tank",
+   "loan shark",
+   "card shark",
+   "san jose sharks",
+   "pool shark"
+  ],
+  "unsure": {
+   "shark": [
+    "bite",
+    "bit",
+    "bitten",
+    "zoo",
+    "wild",
+    "cage",
+    "animal",
+    "animals",
+    "ocean",
+    "sea",
+    "water",
+    "surf",
+    "surfing",
+    "surfer",
+    "swim",
+    "swimming",
+    "fin",
+    "fins",
+    "teeth",
+    "aquarium",
+    "dive",
+    "diving",
+    "diver",
+    "beach",
+    "fish",
+    "attack",
+    "attacks"
+   ],
+   "sharks": [
+    "bite",
+    "bit",
+    "bitten",
+    "zoo",
+    "wild",
+    "cage",
+    "animal",
+    "animals",
+    "ocean",
+    "sea",
+    "water",
+    "surf",
+    "surfing",
+    "surfer",
+    "swim",
+    "swimming",
+    "fin",
+    "fins",
+    "teeth",
+    "aquarium",
+    "dive",
+    "diving",
+    "diver",
+    "beach",
+    "fish",
+    "attack",
+    "attacks"
+   ]
+  },
+  "file": "shark.jpg",
+  "source": "https://wordpress.org/photos/photo/316969b33f/",
+  "author": "Faisal Ahammad",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "sandwich",
+  "words": [
+   "sandwich",
+   "sandwiches"
+  ],
+  "blocked": [
+   "sandwich between"
+  ],
+  "file": "sandwich.jpg",
+  "source": "https://wordpress.org/photos/photo/2256b1fa2d/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "snake",
+  "words": [],
+  "blocked": [
+   "snake oil"
+  ],
+  "unsure": {
+   "snake": [
+    "bite",
+    "bit",
+    "bitten",
+    "zoo",
+    "wild",
+    "cage",
+    "animal",
+    "animals",
+    "venom",
+    "venomous",
+    "poisonous",
+    "reptile",
+    "reptiles",
+    "slither",
+    "scales",
+    "grass",
+    "python",
+    "cobra",
+    "pet",
+    "fangs"
+   ],
+   "snakes": [
+    "bite",
+    "bit",
+    "bitten",
+    "zoo",
+    "wild",
+    "cage",
+    "animal",
+    "animals",
+    "venom",
+    "venomous",
+    "poisonous",
+    "reptile",
+    "reptiles",
+    "slither",
+    "scales",
+    "grass",
+    "python",
+    "cobra",
+    "pet",
+    "fangs"
+   ]
+  },
+  "file": "snake.jpg",
+  "source": "https://wordpress.org/photos/photo/556ae3ab37/",
+  "author": "Francinny Campos Valverde",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "beer",
+  "words": [
+   "beer",
+   "beers",
+   "pint",
+   "pints"
+  ],
+  "blocked": [
+   "root beer",
+   "ginger beer"
+  ],
+  "file": "beer.jpg",
+  "source": "https://wordpress.org/photos/photo/250679fab0/",
+  "author": "Nilo Velez",
+  "licence": "CC0 1.0",
+  "brands": [
+   "guinness",
+   "heineken",
+   "budweiser"
+  ]
+ },
+ {
+  "name": "wine",
+  "words": [
+   "wine",
+   "wines",
+   "champagne",
+   "prosecco"
+  ],
+  "blocked": [
+   "wine and dine"
+  ],
+  "file": "wine.jpg",
+  "source": "https://wordpress.org/photos/photo/255643931f/",
+  "author": "Niels Oneglio",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "bread",
+  "words": [
+   "loaf",
+   "baguette"
+  ],
+  "unsure": {
+   "bread": [
+    "bake",
+    "baked",
+    "baking",
+    "dough",
+    "yeast",
+    "loaf",
+    "bakery",
+    "toast",
+    "sandwich",
+    "slice",
+    "slices",
+    "sourdough",
+    "eat",
+    "eating",
+    "butter",
+    "flour"
+   ]
+  },
+  "blocked": [
+   "bread and butter",
+   "gingerbread",
+   "bread winner"
+  ],
+  "file": "bread.jpg",
+  "source": "https://wordpress.org/photos/photo/7406a28fc9/",
+  "author": "Jackson Monichan",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "plane",
+  "words": [
+   "plane",
+   "planes",
+   "airplane",
+   "airplanes",
+   "aeroplane",
+   "jet plane",
+   "passenger jet"
+  ],
+  "blocked": [
+   "astral plane",
+   "higher plane",
+   "water plane",
+   "plane crash",
+   "plane crashed",
+   "paper plane",
+   "paper airplane"
+  ],
+  "file": "plane.jpg",
+  "source": "https://wordpress.org/photos/photo/19769ada5a/",
+  "author": "Nilo Velez",
+  "licence": "CC0 1.0",
+  "brands": [
+   "boeing",
+   "airbus",
+   "cessna",
+   "spitfire",
+   "concorde",
+   "gulfstream"
+  ]
+ },
+ {
+  "name": "basketball",
+  "words": [
+   "basketball",
+   "basketballs",
+   "hoops"
+  ],
+  "blocked": [
+   "basketball shorts"
+  ],
+  "file": "basketball.jpg",
+  "source": "https://wordpress.org/photos/photo/3986893186/",
+  "author": "Nilo Velez",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "gym",
+  "words": [
+   "gym",
+   "gyms",
+   "weights",
+   "barbell",
+   "dumbbell",
+   "dumbbells"
+  ],
+  "blocked": [
+   "jungle gym"
+  ],
+  "file": "gym.jpg",
+  "source": "https://wordpress.org/photos/photo/274649227f/",
+  "author": "Topher",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "africa",
+  "words": [
+   "africa",
+   "african",
+   "africans"
+  ],
+  "blocked": [
+   "african american",
+   "african americans",
+   "south africa",
+   "south african",
+   "south africans",
+   "africa twin"
+  ],
+  "file": "africa.jpg",
+  "source": "https://wordpress.org/photos/photo/86161f6a8e/",
+  "author": "cedarcottage",
+  "licence": "CC0 1.0",
+  "place": true,
+  "agrees": [
+   "kenya",
+   "nigeria",
+   "ghana",
+   "senegal",
+   "ivory coast",
+   "south africa",
+   "egypt",
+   "morocco",
+   "algeria",
+   "tunisia",
+   "libya",
+   "sudan",
+   "ethiopia",
+   "tanzania",
+   "uganda",
+   "rwanda",
+   "congo",
+   "cameroon",
+   "angola",
+   "zambia",
+   "zimbabwe",
+   "namibia",
+   "botswana",
+   "mozambique",
+   "madagascar",
+   "mali",
+   "chad",
+   "somalia",
+   "nairobi",
+   "mombasa",
+   "ivory_coast",
+   "south_africa"
+  ],
+  "more": [
+   {
+    "file": "africa_2.jpg",
+    "source": "https://wordpress.org/photos/photo/2206a3d5f8/",
+    "author": "thebosskenya",
+    "licence": "CC0 1.0"
+   },
+   {
+    "file": "africa_3.jpg",
+    "source": "https://wordpress.org/photos/photo/3246acf7b5/",
+    "author": "Mohammed Kateregga",
+    "licence": "CC0 1.0"
+   },
+   {
+    "file": "africa_4.jpg",
+    "source": "https://wordpress.org/photos/photo/3926a28506/",
+    "author": "vgnavada",
+    "licence": "CC0 1.0"
+   }
+  ]
+ },
+ {
+  "name": "dirt road",
+  "words": [
+   "dirt road",
+   "dirt roads",
+   "gravel road",
+   "gravel roads",
+   "dirt track",
+   "dirt tracks",
+   "unpaved road",
+   "unpaved roads"
+  ],
+  "blocked": [],
+  "file": "dirt_road.jpg",
+  "source": "https://wordpress.org/photos/photo/8816af8291/",
+  "author": "Daniel Wanyaga",
+  "licence": "CC0 1.0",
+  "more": [
+   {
+    "file": "dirt_road_2.jpg",
+    "source": "https://wordpress.org/photos/photo/843688894b/",
+    "author": "Kanyike Simon Peter Kiviiri",
+    "licence": "CC0 1.0"
+   },
+   {
+    "file": "dirt_road_3.jpg",
+    "source": "https://wordpress.org/photos/photo/8256af639c/",
+    "author": "Marco Hernández Amador",
+    "licence": "CC0 1.0"
+   }
+  ]
+ },
+ {
+  "name": "ferry",
+  "words": [
+   "ferry",
+   "ferries"
+  ],
+  "blocked": [
+   "ferry corsten",
+   "bryan ferry"
+  ],
+  "file": "ferry.jpg",
+  "source": "https://wordpress.org/photos/photo/9986a91102/",
+  "author": "Lyn Noquez",
+  "licence": "CC0 1.0",
+  "agrees": [
+   "boat"
+  ]
+ },
+ {
+  "name": "winter road",
+  "words": [
+   "snow",
+   "snowy",
+   "blizzard",
+   "snowstorm",
+   "winter road"
+  ],
+  "blocked": [
+   "snow white",
+   "jon snow",
+   "snow job",
+   "snow leopard",
+   "snow day"
+  ],
+  "file": "winter_road.jpg",
+  "source": "https://wordpress.org/photos/photo/11867f9149/",
+  "author": "Topher",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "winter": [
+    "snow",
+    "snowy",
+    "ice",
+    "winter",
+    "freezing",
+    "frozen",
+    "degrees",
+    "cold"
+   ],
+   "february": [
+    "cold",
+    "freezing",
+    "snow",
+    "winter",
+    "ice"
+   ],
+   "january": [
+    "cold",
+    "freezing",
+    "snow",
+    "winter",
+    "ice"
+   ],
+   "december": [
+    "cold",
+    "freezing",
+    "snow",
+    "winter",
+    "ice"
+   ],
+   "freezing": [
+    "snow",
+    "winter",
+    "ice",
+    "february",
+    "january",
+    "december",
+    "weather",
+    "outside",
+    "degrees"
+   ],
+   "cold": [
+    "snow",
+    "winter",
+    "ice",
+    "february",
+    "january",
+    "december",
+    "weather",
+    "outside",
+    "degrees",
+    "freezing"
+   ]
+  }
+ },
+ {
+  "name": "giraffe",
+  "words": [
+   "giraffe",
+   "giraffes"
+  ],
+  "blocked": [],
+  "file": "giraffe.jpg",
+  "source": "https://wordpress.org/photos/photo/1946a72e0e/",
+  "author": "nicolaskankrini",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "monkey",
+  "words": [
+   "monkey",
+   "monkeys"
+  ],
+  "blocked": [
+   "monkey business",
+   "monkey wrench",
+   "monkey around",
+   "monkey bars",
+   "arctic monkeys",
+   "monkey pox",
+   "code monkey",
+   "survey monkey",
+   "gas monkey"
+  ],
+  "file": "monkey.jpg",
+  "source": "https://wordpress.org/photos/photo/5076b22511/",
+  "author": "Andy González Jiménez",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "bird",
+  "words": [
+   "bird",
+   "birds",
+   "songbird"
+  ],
+  "blocked": [
+   "early bird",
+   "flip the bird",
+   "flipped the bird",
+   "big bird",
+   "angry birds",
+   "birds of a feather",
+   "bird's eye",
+   "bird eye",
+   "larry bird",
+   "bird flu",
+   "free bird",
+   "two birds",
+   "flappy bird",
+   "kill a mockingbird"
+  ],
+  "file": "bird.jpg",
+  "source": "https://wordpress.org/photos/photo/4716b2bd30/",
+  "author": "Brandon Zhang",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "eagle",
+  "words": [
+   "eagle",
+   "eagles",
+   "bald eagle",
+   "bald eagles"
+  ],
+  "blocked": [
+   "the eagles",
+   "philadelphia eagles",
+   "legal eagle",
+   "desert eagle",
+   "eagle eye",
+   "eagle eyed",
+   "eagle scout"
+  ],
+  "file": "eagle.jpg",
+  "source": "https://wordpress.org/photos/photo/57369e1813/",
+  "author": "David Chaves Delgado",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "parrot",
+  "words": [
+   "parrot",
+   "parrots",
+   "macaw"
+  ],
+  "blocked": [],
+  "file": "parrot.jpg",
+  "source": "https://wordpress.org/photos/photo/9516a2a718/",
+  "author": "bezils",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "duck",
+  "words": [
+   "ducks",
+   "duckling",
+   "ducklings",
+   "mallard"
+  ],
+  "blocked": [
+   "anaheim ducks",
+   "mighty ducks",
+   "ducks in a row",
+   "the ducks won"
+  ],
+  "file": "duck.jpg",
+  "source": "https://wordpress.org/photos/photo/686b1feff7/",
+  "author": "kemblystefy",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "duck": [
+    "ducks",
+    "pond",
+    "quack",
+    "quacks",
+    "feathers",
+    "bird",
+    "birds"
+   ]
+  }
+ },
+ {
+  "name": "pig",
+  "words": [
+   "pig",
+   "pigs",
+   "piglet",
+   "piglets"
+  ],
+  "blocked": [
+   "guinea pig",
+   "guinea pigs",
+   "pig out",
+   "pigs in a blanket",
+   "when pigs fly",
+   "pigs fly",
+   "lipstick on a pig",
+   "peppa pig"
+  ],
+  "file": "pig.jpg",
+  "source": "https://wordpress.org/photos/photo/64861dfd7b/",
+  "author": "Martin Sauter",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "goat",
+  "words": [
+   "goats"
+  ],
+  "blocked": [
+   "men who stare at goats"
+  ],
+  "file": "goat.jpg",
+  "source": "https://wordpress.org/photos/photo/616aa7abce/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "goat": [
+    "goats",
+    "farm",
+    "farmer",
+    "sheep",
+    "milk",
+    "cheese",
+    "horns",
+    "herd",
+    "animal",
+    "animals"
+   ]
+  }
+ },
+ {
+  "name": "sheep",
+  "words": [
+   "sheep",
+   "lamb and sheep",
+   "flock of sheep"
+  ],
+  "blocked": [
+   "black sheep",
+   "counting sheep",
+   "sheep in wolf's"
+  ],
+  "file": "sheep.jpg",
+  "source": "https://wordpress.org/photos/photo/9946b0f992/",
+  "author": "spinkay17",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "rabbit",
+  "words": [
+   "rabbit",
+   "rabbits",
+   "bunny",
+   "bunnies"
+  ],
+  "blocked": [
+   "rabbit hole",
+   "rabbit holes",
+   "bugs bunny",
+   "easter bunny",
+   "playboy bunny",
+   "bad bunny",
+   "roger rabbit",
+   "peter rabbit",
+   "bunny hop",
+   "bunny hill",
+   "white rabbit"
+  ],
+  "file": "rabbit.jpg",
+  "source": "https://wordpress.org/photos/photo/5586afa0bc/",
+  "author": "Justin Alvarado",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "frog",
+  "words": [
+   "frog",
+   "frogs",
+   "tree frog"
+  ],
+  "blocked": [
+   "frog in my throat",
+   "kermit the frog",
+   "frog in your throat",
+   "boiling frog",
+   "princess and the frog"
+  ],
+  "file": "frog.jpg",
+  "source": "https://wordpress.org/photos/photo/8066b0886e/",
+  "author": "Antonio López Chacón",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "turtle",
+  "words": [
+   "turtle",
+   "turtles"
+  ],
+  "blocked": [
+   "ninja turtles",
+   "ninja turtle",
+   "turtle neck",
+   "turtle beach",
+   "turtle wax"
+  ],
+  "file": "turtle.jpg",
+  "source": "https://wordpress.org/photos/photo/9516aed552/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "spider",
+  "words": [
+   "spider",
+   "spiders"
+  ],
+  "blocked": [
+   "spider man",
+   "spider men",
+   "spider verse",
+   "spider web",
+   "web spider",
+   "itsy bitsy spider",
+   "black widow"
+  ],
+  "file": "spider.jpg",
+  "source": "https://wordpress.org/photos/photo/3636afb57b/",
+  "author": "jussanchezr",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "butterfly",
+  "words": [
+   "butterfly",
+   "butterflies"
+  ],
+  "blocked": [
+   "butterfly effect",
+   "butterflies in",
+   "butterfly stroke",
+   "butterfly kick",
+   "butterfly knife",
+   "iron butterfly",
+   "butterfly valve"
+  ],
+  "file": "butterfly.jpg",
+  "source": "https://wordpress.org/photos/photo/1976b26f7d/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "crocodile",
+  "words": [
+   "crocodile",
+   "crocodiles",
+   "croc"
+  ],
+  "blocked": [
+   "crocodile tears",
+   "crocodile dundee",
+   "crocodile hunter",
+   "crocodile rock"
+  ],
+  "file": "crocodile.jpg",
+  "source": "https://wordpress.org/photos/photo/9246ae77f0/",
+  "author": "jose3001",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "dolphin",
+  "words": [
+   "dolphin",
+   "dolphins"
+  ],
+  "blocked": [
+   "miami dolphins",
+   "the dolphins"
+  ],
+  "file": "dolphin.jpg",
+  "source": "https://wordpress.org/photos/photo/33462150d3/",
+  "author": "mdburnette",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "crab",
+  "words": [
+   "crab",
+   "crabs"
+  ],
+  "blocked": [
+   "crab cake",
+   "crab cakes",
+   "crab rangoon",
+   "king crab",
+   "crab legs",
+   "hermit crab",
+   "mr crabs",
+   "mr krabs"
+  ],
+  "file": "crab.jpg",
+  "source": "https://wordpress.org/photos/photo/3706ae05d9/",
+  "author": "Sakshyam Sapkota",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "octopus",
+  "words": [
+   "octopus",
+   "octopuses"
+  ],
+  "blocked": [
+   "doctor octopus",
+   "doc octopus"
+  ],
+  "file": "octopus.jpg",
+  "source": "https://wordpress.org/photos/photo/8086a2144b/",
+  "author": "Nahuai Badiola",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "elephant",
+  "words": [
+   "elephant",
+   "elephants"
+  ],
+  "blocked": [
+   "elephant in the room",
+   "white elephant",
+   "elephant man"
+  ],
+  "file": "elephant.jpg",
+  "source": "https://wordpress.org/photos/photo/14969c52a7/",
+  "author": "Mutebi Ivan Junior",
+  "licence": "CC0 1.0",
+  "more": [
+   {
+    "file": "elephant_2.jpg",
+    "source": "https://wordpress.org/photos/photo/526acb0605/",
+    "author": "mriduljp",
+    "licence": "CC0 1.0"
+   },
+   {
+    "file": "elephant_3.jpg",
+    "source": "https://wordpress.org/photos/photo/85465c4ceb/",
+    "author": "Sarath AR",
+    "licence": "CC0 1.0"
+   }
+  ]
+ },
+ {
+  "name": "zebra",
+  "words": [
+   "zebra",
+   "zebras"
+  ],
+  "blocked": [
+   "zebra crossing",
+   "zebra stripes"
+  ],
+  "file": "zebra.jpg",
+  "source": "https://wordpress.org/photos/photo/1726aceb78/",
+  "author": "Mohammed Kateregga",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "pasta",
+  "words": [
+   "pasta",
+   "spaghetti",
+   "meatballs",
+   "spaghetti and meatballs"
+  ],
+  "blocked": [
+   "spaghetti western",
+   "spaghetti code",
+   "copy pasta",
+   "mom's spaghetti"
+  ],
+  "file": "pasta.jpg",
+  "source": "https://wordpress.org/photos/photo/9476b0e967/",
+  "author": "genesisoba",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "salad",
+  "words": [
+   "salad",
+   "salads",
+   "greek salad"
+  ],
+  "blocked": [
+   "word salad",
+   "chicken salad",
+   "fruit salad",
+   "potato salad",
+   "tuna salad",
+   "salad days",
+   "egg salad",
+   "pasta salad"
+  ],
+  "file": "salad.jpg",
+  "source": "https://wordpress.org/photos/photo/5046ae4791/",
+  "author": "Moses Cursor Ssebunya",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "fries",
+  "words": [
+   "fries",
+   "french fries"
+  ],
+  "blocked": [
+   "curly fries",
+   "sweet potato fries"
+  ],
+  "file": "fries.jpg",
+  "source": "https://wordpress.org/photos/photo/7236ad2260/",
+  "author": "Mohammed Kateregga",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "cake",
+  "words": [
+   "cake",
+   "cakes",
+   "carrot cake"
+  ],
+  "blocked": [
+   "piece of cake",
+   "takes the cake",
+   "take the cake",
+   "icing on the cake",
+   "have your cake",
+   "eat it too",
+   "cup cake",
+   "crab cake",
+   "crab cakes",
+   "pound cake",
+   "cake pop",
+   "cake pops",
+   "birthday cake",
+   "wedding cake",
+   "chocolate cake",
+   "let them eat cake",
+   "pancake",
+   "rice cake",
+   "rice cakes",
+   "funnel cake"
+  ],
+  "file": "cake.jpg",
+  "source": "https://wordpress.org/photos/photo/226b0989c2/",
+  "author": "Mariel Altamirano Castillo",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "donut",
+  "words": [
+   "donut",
+   "donuts",
+   "doughnut",
+   "doughnuts"
+  ],
+  "blocked": [
+   "dunkin donuts",
+   "doing donuts",
+   "do donuts",
+   "donut hole",
+   "donut county"
+  ],
+  "file": "donut.jpg",
+  "source": "https://wordpress.org/photos/photo/806ad23468/",
+  "author": "Mohammed Kateregga",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "pancakes",
+  "words": [
+   "pancake",
+   "pancakes"
+  ],
+  "blocked": [
+   "flat as a pancake",
+   "potato pancakes"
+  ],
+  "file": "pancakes.jpg",
+  "source": "https://wordpress.org/photos/photo/10365be772/",
+  "author": "Swetha B Chandran",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "ice cream",
+  "words": [
+   "ice cream",
+   "ice creams",
+   "sundae",
+   "gelato"
+  ],
+  "blocked": [
+   "ice cream truck",
+   "ice cream man",
+   "ice cream van"
+  ],
+  "file": "ice_cream.jpg",
+  "source": "https://wordpress.org/photos/photo/6506ab56db/",
+  "author": "Moses Cursor Ssebunya",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "orange",
+  "words": [
+   "oranges",
+   "tangerine",
+   "tangerines"
+  ],
+  "blocked": [
+   "apples and oranges"
+  ],
+  "file": "orange.jpg",
+  "source": "https://wordpress.org/photos/photo/766690e74b/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "orange": [
+    "fruit",
+    "peel",
+    "peeled",
+    "oranges",
+    "citrus"
+   ]
+  }
+ },
+ {
+  "name": "tomatoes",
+  "words": [
+   "tomato",
+   "tomatoes"
+  ],
+  "blocked": [
+   "rotten tomatoes",
+   "tomato sauce",
+   "tomato soup",
+   "tomato paste"
+  ],
+  "file": "tomatoes.jpg",
+  "source": "https://wordpress.org/photos/photo/737690ece5/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "pineapple",
+  "words": [
+   "pineapple",
+   "pineapples"
+  ],
+  "blocked": [
+   "pineapple express",
+   "pineapple juice"
+  ],
+  "file": "pineapple.jpg",
+  "source": "https://wordpress.org/photos/photo/8786a43e2b/",
+  "author": "Shaddam Hossain",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "strawberries",
+  "words": [
+   "strawberry",
+   "strawberries"
+  ],
+  "blocked": [
+   "strawberry fields",
+   "strawberry jam",
+   "strawberry shortcake",
+   "strawberry milkshake",
+   "strawberry ice cream",
+   "strawberry milk"
+  ],
+  "file": "strawberries.jpg",
+  "source": "https://wordpress.org/photos/photo/4806b17fd2/",
+  "author": "Swetha B Chandran",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "potatoes",
+  "words": [
+   "potato",
+   "potatoes"
+  ],
+  "blocked": [
+   "hot potato",
+   "couch potato",
+   "couch potatoes",
+   "potato chip",
+   "potato chips",
+   "sweet potato",
+   "sweet potatoes",
+   "mashed potatoes",
+   "mashed potato",
+   "potato salad",
+   "potato head",
+   "small potatoes",
+   "baked potato",
+   "potato quality"
+  ],
+  "file": "potatoes.jpg",
+  "source": "https://wordpress.org/photos/photo/2876ad7bbb/",
+  "author": "Roberto Mora",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "bananas",
+  "words": [
+   "banana",
+   "bananas"
+  ],
+  "blocked": [
+   "banana republic",
+   "go bananas",
+   "going bananas",
+   "went bananas",
+   "banana split",
+   "banana bread",
+   "banana peel",
+   "joe and the banana",
+   "banana pudding",
+   "this is bananas"
+  ],
+  "file": "bananas.jpg",
+  "source": "https://wordpress.org/photos/photo/646abf51fc/",
+  "author": "Yam B Chhetri",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "apple",
+  "words": [
+   "apples"
+  ],
+  "blocked": [
+   "apples to apples",
+   "apples and oranges",
+   "bad apples",
+   "candy apples",
+   "how do you like them apples",
+   "caramel apples"
+  ],
+  "file": "apple.jpg",
+  "source": "https://wordpress.org/photos/photo/8986a78c55/",
+  "author": "Fiza Adil",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "apple": [
+    "fruit",
+    "orchard",
+    "apples",
+    "tree",
+    "trees",
+    "bite",
+    "peel",
+    "banana",
+    "bananas",
+    "pear"
+   ]
+  }
+ },
+ {
+  "name": "limes",
+  "words": [
+   "limes",
+   "key limes",
+   "citrus fruit"
+  ],
+  "blocked": [],
+  "file": "limes.jpg",
+  "source": "https://wordpress.org/photos/photo/3636b224ee/",
+  "author": "Rashed Hossain",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "lime": [
+    "tequila",
+    "salt",
+    "juice",
+    "squeeze",
+    "wedge",
+    "limes"
+   ]
+  }
+ },
+ {
+  "name": "fruit",
+  "words": [
+   "fruit",
+   "fruits",
+   "grapes"
+  ],
+  "blocked": [
+   "bear fruit",
+   "bears fruit",
+   "low hanging fruit",
+   "forbidden fruit",
+   "fruit ninja",
+   "passion fruit",
+   "fruits of",
+   "fruit of the",
+   "fruit loops",
+   "fruit fly",
+   "fruit flies",
+   "grapes of wrath",
+   "dried fruit",
+   "fruit salad",
+   "sour grapes",
+   "fruit punch",
+   "strange fruit"
+  ],
+  "file": "fruit.jpg",
+  "source": "https://wordpress.org/photos/photo/3606b0c78e/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "cocktail",
+  "words": [
+   "cocktail",
+   "cocktails",
+   "martini",
+   "martinis",
+   "cosmopolitan cocktail"
+  ],
+  "blocked": [
+   "cocktail party",
+   "cocktail parties",
+   "molotov cocktail",
+   "molotov cocktails",
+   "cocktail dress",
+   "shrimp cocktail",
+   "aston martini",
+   "cocktail of drugs",
+   "cocktail of"
+  ],
+  "file": "cocktail.jpg",
+  "source": "https://wordpress.org/photos/photo/86168d2758/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "whiskey",
+  "words": [
+   "whiskey",
+   "whisky",
+   "bourbon",
+   "old fashioned cocktail",
+   "scotch whisky"
+  ],
+  "blocked": [
+   "bourbon street",
+   "whiskey tango",
+   "whiskey business"
+  ],
+  "file": "whiskey.jpg",
+  "source": "https://wordpress.org/photos/photo/863634fffa/",
+  "author": "Topher",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "jameson": [
+    "whiskey",
+    "whisky"
+   ]
+  },
+  "brands": [
+   "jack daniel",
+   "jack daniels",
+   "jameson",
+   "johnnie walker"
+  ]
+ },
+ {
+  "name": "juice",
+  "words": [
+   "orange juice",
+   "fruit juice",
+   "glass of juice"
+  ],
+  "blocked": [
+   "juice wrld",
+   "oj simpson"
+  ],
+  "file": "juice.jpg",
+  "source": "https://wordpress.org/photos/photo/1996a70dcc/",
+  "author": "Dilip Modhavadiya",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "juice": [
+    "orange",
+    "oranges",
+    "fruit",
+    "squeezed",
+    "glass"
+   ]
+  }
+ },
+ {
+  "name": "soup",
+  "words": [
+   "soup",
+   "soups",
+   "chicken soup",
+   "egg drop soup"
+  ],
+  "blocked": [
+   "tomato soup",
+   "soup up",
+   "souped up",
+   "alphabet soup",
+   "soup kitchen",
+   "primordial soup",
+   "soup nazi"
+  ],
+  "file": "soup.jpg",
+  "source": "https://wordpress.org/photos/photo/4026aed4b2/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "tacos",
+  "words": [
+   "taco",
+   "tacos",
+   "taquitos"
+  ],
+  "blocked": [
+   "taco bell",
+   "taco tuesday",
+   "fish tacos"
+  ],
+  "file": "tacos.jpg",
+  "source": "https://wordpress.org/photos/photo/5566aceb7c/",
+  "author": "Mohammed Kateregga",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "noodles",
+  "words": [
+   "noodle",
+   "noodles",
+   "ramen",
+   "ramen noodles"
+  ],
+  "blocked": [
+   "use your noodle",
+   "pool noodle",
+   "pool noodles",
+   "noodle around",
+   "wet noodle"
+  ],
+  "file": "noodles.jpg",
+  "source": "https://wordpress.org/photos/photo/7046afff80/",
+  "author": "jdaraya",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "nuts",
+  "words": [
+   "almond",
+   "almonds",
+   "walnut",
+   "walnuts",
+   "mixed nuts"
+  ],
+  "blocked": [
+   "almond milk",
+   "almond butter",
+   "walnut creek"
+  ],
+  "file": "nuts.jpg",
+  "source": "https://wordpress.org/photos/photo/7936ab673f/",
+  "author": "Dilip Modhavadiya",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "coffee beans",
+  "words": [
+   "coffee bean",
+   "coffee beans",
+   "roasted beans",
+   "espresso beans"
+  ],
+  "blocked": [
+   "the coffee bean and",
+   "coffee bean and tea"
+  ],
+  "file": "coffee_beans.jpg",
+  "source": "https://wordpress.org/photos/photo/766958710a/",
+  "author": "大澤一志",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "beans": [
+    "coffee",
+    "roast",
+    "roasted",
+    "roaster",
+    "roasting",
+    "espresso",
+    "grind",
+    "grinder",
+    "grinding"
+   ]
+  },
+  "agrees": [
+   "coffee"
+  ]
+ },
+ {
+  "name": "tea",
+  "words": [
+   "tea",
+   "cup of tea",
+   "black tea",
+   "teacup"
+  ],
+  "blocked": [
+   "spill the tea",
+   "spilled the tea",
+   "the tea is",
+   "my cup of tea",
+   "your cup of tea",
+   "his cup of tea",
+   "her cup of tea",
+   "tea party",
+   "tea bag",
+   "tea bags",
+   "tea leaves",
+   "the tea on",
+   "bubble tea",
+   "iced tea",
+   "ice tea",
+   "sweet tea",
+   "tea tree",
+   "green tea",
+   "boston tea party",
+   "long island iced tea",
+   "high tea",
+   "tea time"
+  ],
+  "file": "tea.jpg",
+  "source": "https://wordpress.org/photos/photo/4226a36cdb/",
+  "author": "Saifullah Nakih",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "cheesecake",
+  "words": [
+   "cheesecake",
+   "cheesecakes",
+   "strawberry cheesecake"
+  ],
+  "blocked": [
+   "cheesecake factory"
+  ],
+  "file": "cheesecake.jpg",
+  "source": "https://wordpress.org/photos/photo/99469496e2/",
+  "author": "Alina Kakshapati",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "milkshake",
+  "words": [
+   "milkshake",
+   "milkshakes",
+   "chocolate milkshake"
+  ],
+  "blocked": [
+   "my milkshake brings",
+   "strawberry milkshake"
+  ],
+  "file": "milkshake.jpg",
+  "source": "https://wordpress.org/photos/photo/3956ac607c/",
+  "author": "Swetha B Chandran",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "onions",
+  "words": [
+   "onion",
+   "onions"
+  ],
+  "blocked": [
+   "the onion",
+   "onion rings",
+   "onion ring",
+   "green onion",
+   "green onions",
+   "onion routing",
+   "glass onion"
+  ],
+  "file": "onions.jpg",
+  "source": "https://wordpress.org/photos/photo/5036a16ae2/",
+  "author": "Binod Gurung",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "bell peppers",
+  "words": [
+   "bell pepper",
+   "bell peppers",
+   "red pepper",
+   "red peppers",
+   "paprika"
+  ],
+  "blocked": [
+   "red hot chili peppers",
+   "red pepper flakes",
+   "crushed red pepper"
+  ],
+  "file": "bell_peppers.jpg",
+  "source": "https://wordpress.org/photos/photo/9526adb3d6/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "chili peppers",
+  "words": [
+   "chili pepper",
+   "chili peppers",
+   "chilies",
+   "chillies",
+   "jalapeno",
+   "jalapenos",
+   "hot peppers"
+  ],
+  "blocked": [
+   "hot chili peppers"
+  ],
+  "file": "chili_peppers.jpg",
+  "source": "https://wordpress.org/photos/photo/8786a5ba36/",
+  "author": "Vishnu Chandra",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "tractor",
+  "words": [
+   "tractor",
+   "tractors"
+  ],
+  "blocked": [
+   "tractor beam",
+   "tractor trailer",
+   "tractor trailers",
+   "tractor supply"
+  ],
+  "file": "tractor.jpg",
+  "source": "https://wordpress.org/photos/photo/37268ef8d8/",
+  "author": "laiamzzaman",
+  "licence": "CC0 1.0",
+  "brands": [
+   "john deere"
+  ]
+ },
+ {
+  "name": "scooter",
+  "words": [
+   "scooters",
+   "moped",
+   "mopeds",
+   "motor scooter"
+  ],
+  "blocked": [
+   "electric scooter",
+   "electric scooters",
+   "kick scooter",
+   "scooter braun",
+   "mobility scooter",
+   "razor scooter"
+  ],
+  "file": "scooter.jpg",
+  "source": "https://wordpress.org/photos/photo/6536a16dff/",
+  "author": "Vishnu Chandra",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "scooter": [
+    "ride",
+    "riding",
+    "rode",
+    "helmet",
+    "moped",
+    "gas",
+    "engine",
+    "parked"
+   ]
+  },
+  "brands": [
+   "vespa",
+   "vespa scooter",
+   "vespas"
+  ]
+ },
+ {
+  "name": "helicopter",
+  "words": [
+   "helicopter",
+   "helicopters"
+  ],
+  "blocked": [
+   "helicopter parent",
+   "helicopter parents",
+   "helicopter parenting",
+   "attack helicopter",
+   "helicopter crash",
+   "military helicopter",
+   "military helicopters"
+  ],
+  "file": "helicopter.jpg",
+  "source": "https://wordpress.org/photos/photo/8686a72673/",
+  "author": "wbadilla",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "sailboat",
+  "words": [
+   "sailboat",
+   "sailboats",
+   "sailing boat",
+   "sailing boats",
+   "sail boat",
+   "sail boats"
+  ],
+  "blocked": [],
+  "file": "sailboat.jpg",
+  "source": "https://wordpress.org/photos/photo/1196a216f3/",
+  "author": "tangensywakcji",
+  "licence": "CC0 1.0",
+  "agrees": [
+   "boat"
+  ]
+ },
+ {
+  "name": "ship",
+  "words": [
+   "cruise ship",
+   "cruise ships",
+   "ocean liner",
+   "cruise liner"
+  ],
+  "blocked": [],
+  "file": "ship.jpg",
+  "source": "https://wordpress.org/photos/photo/42569e0dab/",
+  "author": "Amanda Valverde Mora",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "ship": [
+    "ocean",
+    "sea",
+    "cruise",
+    "captain",
+    "port",
+    "harbor",
+    "harbour",
+    "sail",
+    "sailing",
+    "sailed",
+    "aboard",
+    "deck",
+    "passengers"
+   ],
+   "ships": [
+    "ocean",
+    "sea",
+    "cruise",
+    "captain",
+    "port",
+    "harbor",
+    "harbour",
+    "sail",
+    "sailing",
+    "sailed",
+    "aboard",
+    "passengers"
+   ]
+  },
+  "agrees": [
+   "boat"
+  ]
+ },
+ {
+  "name": "rocket",
+  "words": [
+   "rocket",
+   "rockets",
+   "rocket launch"
+  ],
+  "blocked": [
+   "rocket science",
+   "rocket scientist",
+   "rocket scientists",
+   "rocket league",
+   "houston rockets",
+   "the rockets",
+   "rocket launcher",
+   "rocket launchers",
+   "rocket attack",
+   "rocket attacks",
+   "rocket fire",
+   "rocket man",
+   "rocket raccoon",
+   "rocket money",
+   "rocket mortgage",
+   "pocket rocket",
+   "fired rockets",
+   "rocket fuel",
+   "rocket ship emoji",
+   "red rocket"
+  ],
+  "file": "rocket.jpg",
+  "source": "https://wordpress.org/photos/photo/78693d19ee/",
+  "author": "Nattanon Dungsunenarn",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "hot air balloon",
+  "words": [
+   "hot air balloon",
+   "hot air balloons"
+  ],
+  "blocked": [],
+  "file": "hot_air_balloon.jpg",
+  "source": "https://wordpress.org/photos/photo/57969ecf27/",
+  "author": "Rita Robles Loaiza",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "balloons",
+  "words": [
+   "balloon",
+   "balloons",
+   "party balloons"
+  ],
+  "blocked": [
+   "spy balloon",
+   "weather balloon",
+   "balloon payment",
+   "balloon mortgage",
+   "trial balloon",
+   "water balloon",
+   "water balloons",
+   "lead balloon",
+   "chinese balloon",
+   "hot air balloon",
+   "hot air balloons",
+   "gastric balloon"
+  ],
+  "file": "balloons.jpg",
+  "source": "https://wordpress.org/photos/photo/98869f886e/",
+  "author": "Awais Asghar",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "desert",
+  "words": [
+   "desert",
+   "deserts",
+   "sand dune",
+   "sand dunes"
+  ],
+  "blocked": [
+   "desert eagle",
+   "desert storm",
+   "deserted",
+   "just deserts",
+   "desert island",
+   "food desert",
+   "food deserts",
+   "desert rose"
+  ],
+  "file": "desert.jpg",
+  "source": "https://wordpress.org/photos/photo/3246ae2512/",
+  "author": "Faisal Ahammad",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "forest",
+  "words": [
+   "forest",
+   "forests",
+   "woodland"
+  ],
+  "blocked": [
+   "forest gump",
+   "forrest gump",
+   "nottingham forest",
+   "rain forest",
+   "rain forests",
+   "black forest",
+   "forest fire",
+   "forest fires",
+   "forest whitaker"
+  ],
+  "file": "forest.jpg",
+  "source": "https://wordpress.org/photos/photo/444661f900/",
+  "author": "Rámon van Raaij",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "jungle",
+  "words": [
+   "jungle",
+   "jungles",
+   "rainforest",
+   "rain forest",
+   "rainforests"
+  ],
+  "blocked": [
+   "concrete jungle",
+   "jungle book",
+   "welcome to the jungle",
+   "jungle gym",
+   "king of the jungle",
+   "it's a jungle",
+   "jungle cruise",
+   "law of the jungle",
+   "jungle fever"
+  ],
+  "file": "jungle.jpg",
+  "source": "https://wordpress.org/photos/photo/3356b15abe/",
+  "author": "Sebastian Ortega Di Capua",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "river",
+  "words": [
+   "river",
+   "rivers",
+   "rapids"
+  ],
+  "blocked": [
+   "river phoenix",
+   "river plate",
+   "cry me a river",
+   "joan rivers",
+   "doc rivers",
+   "grand rapids",
+   "river dance",
+   "sold down the river",
+   "east river",
+   "hudson river"
+  ],
+  "file": "river.jpg",
+  "source": "https://wordpress.org/photos/photo/116b1a3766/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "lake",
+  "words": [
+   "lake",
+   "lakes"
+  ],
+  "blocked": [
+   "salt lake",
+   "salt lake city",
+   "lake placid",
+   "lake forest",
+   "great lakes",
+   "lake como",
+   "lake tahoe",
+   "lake michigan",
+   "ricki lake",
+   "veronica lake",
+   "the lakers",
+   "data lake"
+  ],
+  "file": "lake.jpg",
+  "source": "https://wordpress.org/photos/photo/726b0e4fae/",
+  "author": "Diana Brenes",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "ocean",
+  "words": [
+   "ocean",
+   "oceans"
+  ],
+  "blocked": [
+   "frank ocean",
+   "billy ocean",
+   "drop in the ocean",
+   "ocean's",
+   "oceans eleven",
+   "pacific ocean",
+   "atlantic ocean",
+   "ocean city",
+   "ocean drive",
+   "ocean spray"
+  ],
+  "file": "ocean.jpg",
+  "source": "https://wordpress.org/photos/photo/1706b216d6/",
+  "author": "CHiSA",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "island",
+  "words": [
+   "island",
+   "islands",
+   "tropical island"
+  ],
+  "blocked": [
+   "island boys",
+   "long island",
+   "staten island",
+   "rhode island",
+   "coney island",
+   "love island",
+   "treasure island",
+   "island records",
+   "kitchen island",
+   "cayman islands",
+   "canary islands",
+   "falkland islands",
+   "desert island",
+   "ellis island",
+   "epstein island",
+   "hawaiian islands",
+   "channel islands",
+   "channel island",
+   "fantasy island"
+  ],
+  "file": "island.jpg",
+  "source": "https://wordpress.org/photos/photo/4766b135a0/",
+  "author": "dmoreno2003",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "volcano",
+  "words": [
+   "volcano",
+   "volcanoes",
+   "volcanic"
+  ],
+  "blocked": [],
+  "file": "volcano.jpg",
+  "source": "https://wordpress.org/photos/photo/6556b067c9/",
+  "author": "sserrano2005",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "church",
+  "words": [
+   "church",
+   "churches"
+  ],
+  "blocked": [
+   "church of",
+   "church bells",
+   "loyd church",
+   "planet of the church",
+   "charlotte church",
+   "separation of church"
+  ],
+  "file": "church.jpg",
+  "source": "https://wordpress.org/photos/photo/9386b07844/",
+  "author": "jbarquero90228",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "castle",
+  "words": [
+   "castle",
+   "castles",
+   "fortress"
+  ],
+  "blocked": [
+   "castle rock",
+   "new castle",
+   "white castle",
+   "frank castle",
+   "bouncy castle",
+   "bouncy castles",
+   "sand castle",
+   "sand castles",
+   "castle in the sky",
+   "howl's moving castle",
+   "king of the castle",
+   "team fortress",
+   "fortress of solitude",
+   "castle doctrine",
+   "hearst castle"
+  ],
+  "file": "castle.jpg",
+  "source": "https://wordpress.org/photos/photo/2506aad088/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "city skyline",
+  "words": [
+   "skyline",
+   "skyscraper",
+   "skyscrapers",
+   "high rise",
+   "high rises"
+  ],
+  "blocked": [
+   "nissan skyline",
+   "skyline gtr",
+   "skyline chili",
+   "skyline gt"
+  ],
+  "file": "city_skyline.jpg",
+  "source": "https://wordpress.org/photos/photo/8766a7044c/",
+  "author": "Joel Peralta",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "bridge",
+  "words": [
+   "bridge",
+   "bridges"
+  ],
+  "blocked": [
+   "bridge the gap",
+   "bridge loan",
+   "brooklyn bridge",
+   "golden gate bridge",
+   "london bridge",
+   "tower bridge",
+   "george washington bridge",
+   "burn bridges",
+   "burned bridges",
+   "burning bridges",
+   "bridge to nowhere",
+   "bridge that gap",
+   "cross that bridge",
+   "jeff bridges",
+   "land bridge",
+   "bridge of the nose",
+   "water under the bridge",
+   "bridge collapse",
+   "jump off a bridge",
+   "jumped off a bridge",
+   "off a bridge",
+   "off the bridge",
+   "bridge troll"
+  ],
+  "file": "bridge.jpg",
+  "source": "https://wordpress.org/photos/photo/2716b0e4e2/",
+  "author": "Diana Brenes",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "road",
+  "words": [
+   "highway",
+   "highways",
+   "open road",
+   "country road",
+   "paved road",
+   "mountain road"
+  ],
+  "blocked": [
+   "information highway",
+   "highway robbery",
+   "highway patrol",
+   "highway to hell",
+   "highway man",
+   "my way or the highway",
+   "country road take me home"
+  ],
+  "file": "road.jpg",
+  "source": "https://wordpress.org/photos/photo/4716affab8/",
+  "author": "Fabian Vargas",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "road": [
+    "drive",
+    "driving",
+    "drove",
+    "highway",
+    "ride",
+    "riding",
+    "car",
+    "truck",
+    "trip",
+    "miles"
+   ]
+  }
+ },
+ {
+  "name": "farm",
+  "words": [
+   "farm",
+   "farms",
+   "farmland",
+   "crops"
+  ],
+  "blocked": [
+   "server farm",
+   "wind farm",
+   "farm team",
+   "click farm",
+   "state farm",
+   "animal farm",
+   "bot farm",
+   "solar farm",
+   "farm out",
+   "funny farm",
+   "farm aid",
+   "pepperidge farm",
+   "farm xp",
+   "crop tops",
+   "bought the farm",
+   "fish farm"
+  ],
+  "file": "farm.jpg",
+  "source": "https://wordpress.org/photos/photo/3756b0da19/",
+  "author": "gjimenez00",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "classroom",
+  "words": [
+   "classroom",
+   "classrooms"
+  ],
+  "blocked": [
+   "google classroom"
+  ],
+  "file": "classroom.jpg",
+  "source": "https://wordpress.org/photos/photo/8676a6e6e5/",
+  "author": "gabrielloayza",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "bedroom",
+  "words": [
+   "bedroom",
+   "bedrooms"
+  ],
+  "blocked": [
+   "bedroom eyes",
+   "two bedroom",
+   "one bedroom",
+   "three bedroom",
+   "four bedroom",
+   "in the bedroom"
+  ],
+  "file": "bedroom.jpg",
+  "source": "https://wordpress.org/photos/photo/1276a00258/",
+  "author": "Pritam Sonone",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "library",
+  "words": [
+   "library",
+   "libraries"
+  ],
+  "blocked": [
+   "library card",
+   "music library",
+   "photo library",
+   "sound library",
+   "steam library",
+   "game library",
+   "audio library",
+   "library of code",
+   "python library",
+   "code library",
+   "software library",
+   "library of alexandria",
+   "library of congress",
+   "your library",
+   "template library",
+   "asset library",
+   "media library",
+   "content library"
+  ],
+  "file": "library.jpg",
+  "source": "https://wordpress.org/photos/photo/7956b25083/",
+  "author": "Sumi Subedi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "theater",
+  "words": [
+   "theater",
+   "theaters",
+   "theatre",
+   "theatres",
+   "cinema",
+   "cinemas",
+   "movie theater",
+   "movie theaters"
+  ],
+  "blocked": [
+   "operating theater",
+   "operating theatre",
+   "theater of war",
+   "security theater",
+   "home theater",
+   "musical theater",
+   "theater kid",
+   "theater kids",
+   "cinema verite",
+   "absolute cinema",
+   "cinema camera"
+  ],
+  "file": "theater.jpg",
+  "source": "https://wordpress.org/photos/photo/47268d2242/",
+  "author": "Alina Kakshapati",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "stadium",
+  "words": [
+   "stadium",
+   "stadiums",
+   "stands of the stadium"
+  ],
+  "blocked": [
+   "stadium tour"
+  ],
+  "file": "stadium.jpg",
+  "source": "https://wordpress.org/photos/photo/8436a454e0/",
+  "author": "Brian Haas",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "flowers",
+  "words": [
+   "flower",
+   "flowers",
+   "bouquet",
+   "garden flowers"
+  ],
+  "blocked": [
+   "flower shop",
+   "his flowers",
+   "her flowers",
+   "my flowers",
+   "their flowers",
+   "your flowers",
+   "our flowers",
+   "flower boy",
+   "flower girl",
+   "wall flower",
+   "corn flower",
+   "cauliflower",
+   "sun flower",
+   "flower power",
+   "flowers for algernon",
+   "the flower of"
+  ],
+  "file": "flowers.jpg",
+  "source": "https://wordpress.org/photos/photo/46b2501177/",
+  "author": "Sumi Subedi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "sunflower",
+  "words": [
+   "sunflower",
+   "sunflowers"
+  ],
+  "blocked": [
+   "sunflower seeds",
+   "sunflower oil",
+   "sunflower seed",
+   "sunflower post malone"
+  ],
+  "file": "sunflower.jpg",
+  "source": "https://wordpress.org/photos/photo/3506a2beea/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0",
+  "agrees": [
+   "flowers"
+  ]
+ },
+ {
+  "name": "tent",
+  "words": [
+   "tent",
+   "tents",
+   "camping",
+   "campsite",
+   "campground"
+  ],
+  "blocked": [
+   "camping out",
+   "pitch a tent",
+   "camping the",
+   "revival tent",
+   "spawn camping",
+   "pitching a tent"
+  ],
+  "file": "tent.jpg",
+  "source": "https://wordpress.org/photos/photo/3006ae8d55/",
+  "author": "jose3001",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "swimming pool",
+  "words": [
+   "swimming pool",
+   "swimming pools",
+   "poolside"
+  ],
+  "blocked": [],
+  "file": "swimming_pool.jpg",
+  "source": "https://wordpress.org/photos/photo/6436b11157/",
+  "author": "渡邉厚夫(たいちょ渡邉)",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "pool": [
+    "swim",
+    "swimming",
+    "swam",
+    "dive",
+    "diving",
+    "dove",
+    "backyard",
+    "lifeguard",
+    "chlorine",
+    "water"
+   ]
+  }
+ },
+ {
+  "name": "waterfall",
+  "words": [
+   "waterfall",
+   "waterfalls"
+  ],
+  "blocked": [
+   "waterfall method",
+   "waterfall chart",
+   "waterfall model",
+   "don't go chasing waterfalls"
+  ],
+  "file": "waterfall.jpg",
+  "source": "https://wordpress.org/photos/photo/4316b0e54b/",
+  "author": "Diana Brenes",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "cave",
+  "words": [
+   "cave",
+   "caves",
+   "cavern",
+   "caverns"
+  ],
+  "blocked": [
+   "cave in",
+   "caved",
+   "man cave",
+   "man caves",
+   "nick cave",
+   "cave man",
+   "cave men",
+   "cave johnson",
+   "cave diving accident",
+   "the cavern club",
+   "bat cave"
+  ],
+  "file": "cave.jpg",
+  "source": "https://wordpress.org/photos/photo/6216b0da5f/",
+  "author": "sorozco2006",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "sunset",
+  "words": [
+   "sunset",
+   "sunsets"
+  ],
+  "blocked": [
+   "sunset boulevard",
+   "sunset strip",
+   "sunset the",
+   "sunset overdrive",
+   "sunset clause",
+   "sunset blvd",
+   "sunset this"
+  ],
+  "file": "sunset.jpg",
+  "source": "https://wordpress.org/photos/photo/8276a7ab04/",
+  "author": "Ariana Nuñez",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "rainbow",
+  "words": [
+   "rainbow",
+   "rainbows"
+  ],
+  "blocked": [
+   "rainbow six",
+   "rainbow road",
+   "rainbow flag",
+   "rainbow trout",
+   "rainbow room",
+   "rainbow dash",
+   "pot of gold",
+   "rainbow brite"
+  ],
+  "file": "rainbow.jpg",
+  "source": "https://wordpress.org/photos/photo/3606ac68df/",
+  "author": "Nicole Steysi Quirós Ramirez",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "fog",
+  "words": [
+   "fog",
+   "foggy"
+  ],
+  "blocked": [
+   "brain fog",
+   "fog of war",
+   "foggy idea",
+   "foggiest",
+   "foggy brain",
+   "fog machine",
+   "san fog"
+  ],
+  "file": "fog.jpg",
+  "source": "https://wordpress.org/photos/photo/5466aacf9d/",
+  "author": "Laxman Bhattarai",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "rain",
+  "words": [
+   "rain",
+   "raining",
+   "rainy",
+   "raindrops",
+   "downpour"
+  ],
+  "blocked": [
+   "rain check",
+   "rain on my parade",
+   "purple rain",
+   "rain man",
+   "make it rain",
+   "making it rain",
+   "right as rain",
+   "acid rain",
+   "rain forest",
+   "rain forests",
+   "rain or shine",
+   "singing in the rain",
+   "chocolate rain",
+   "raining cats and dogs",
+   "raining men",
+   "raining bullets",
+   "november rain",
+   "rain down"
+  ],
+  "file": "rain.jpg",
+  "source": "https://wordpress.org/photos/photo/6696aeaa87/",
+  "author": "Indira Rodríguez Guzmán",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "storm",
+  "words": [
+   "storm",
+   "storms",
+   "thunderstorm",
+   "thunderstorms",
+   "stormy"
+  ],
+  "blocked": [
+   "storm out",
+   "perfect storm",
+   "brain storm",
+   "by storm",
+   "desert storm",
+   "storm the",
+   "stormy daniels",
+   "calm before the storm",
+   "storm trooper",
+   "storm troopers",
+   "weather the storm",
+   "storm area",
+   "dust storm",
+   "ice storm",
+   "snow storm",
+   "up a storm",
+   "storm chaser",
+   "lightning storm",
+   "dany storm",
+   "stormy waters",
+   "fire storm",
+   "storm off"
+  ],
+  "file": "storm.jpg",
+  "source": "https://wordpress.org/photos/photo/8106ae8b99/",
+  "author": "Francisco Mora Hernández",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "moon",
+  "words": [
+   "moon",
+   "full moon",
+   "moonlight"
+  ],
+  "blocked": [
+   "to the moon",
+   "over the moon",
+   "moon shine",
+   "keith moon",
+   "blue moon",
+   "ban ki moon",
+   "honey moon",
+   "moon knight",
+   "moon landing",
+   "on the moon",
+   "moon boots",
+   "sailor moon",
+   "moonlight sonata",
+   "new moon",
+   "moon walk",
+   "moon base",
+   "bad moon",
+   "moon river",
+   "half moon bay",
+   "moon pie",
+   "moon of"
+  ],
+  "file": "moon.jpg",
+  "source": "https://wordpress.org/photos/photo/4906a5fcf9/",
+  "author": "fiolss",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "northern lights",
+  "words": [
+   "northern lights",
+   "aurora borealis"
+  ],
+  "blocked": [],
+  "file": "northern_lights.jpg",
+  "source": "https://wordpress.org/photos/photo/1976a214b6/",
+  "author": "tangensywakcji",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "campfire",
+  "words": [
+   "campfire",
+   "campfires",
+   "bonfire",
+   "bonfires",
+   "camp fire"
+  ],
+  "blocked": [
+   "bonfire of the vanities",
+   "camp fire victims",
+   "the camp fire"
+  ],
+  "file": "campfire.jpg",
+  "source": "https://wordpress.org/photos/photo/1016aacbed/",
+  "author": "Utsav Singh Rathour",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "fire": [
+    "campfire",
+    "bonfire",
+    "firewood",
+    "marshmallow",
+    "marshmallows",
+    "camping",
+    "logs",
+    "fireplace"
+   ]
+  }
+ },
+ {
+  "name": "headphones",
+  "words": [
+   "headphones",
+   "headset",
+   "headphone"
+  ],
+  "blocked": [
+   "headphone jack"
+  ],
+  "file": "headphones.jpg",
+  "source": "https://wordpress.org/photos/photo/42765c12eb/",
+  "author": "Sharankrishna VP",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "tennis",
+  "words": [
+   "tennis",
+   "tennis racket",
+   "tennis rackets"
+  ],
+  "blocked": [
+   "table tennis",
+   "tennis shoes",
+   "tennis elbow",
+   "tennis shoe",
+   "tennis bracelet",
+   "tennis ball",
+   "tennis balls"
+  ],
+  "file": "tennis.jpg",
+  "source": "https://wordpress.org/photos/photo/59469807b8/",
+  "author": "Rashed Hossain",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "baseball",
+  "words": [
+   "baseball",
+   "baseballs"
+  ],
+  "blocked": [
+   "baseball cap",
+   "baseball caps",
+   "baseball bat",
+   "baseball card",
+   "baseball cards",
+   "baseball hat",
+   "baseball player",
+   "baseball field",
+   "baseball stadium"
+  ],
+  "file": "baseball.jpg",
+  "source": "https://wordpress.org/photos/photo/37466907d7/",
+  "author": "Jonathan Desrosiers",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "surfing",
+  "words": [
+   "surfing",
+   "surfboard",
+   "surfboards",
+   "surfer",
+   "surfers"
+  ],
+  "blocked": [
+   "web surfing",
+   "couch surfing",
+   "surfing the web",
+   "surfing the internet",
+   "crowd surfing",
+   "silver surfer",
+   "channel surfing",
+   "wind surfing",
+   "subway surfers",
+   "surfing the"
+  ],
+  "file": "surfing.jpg",
+  "source": "https://wordpress.org/photos/photo/7056b1eebc/",
+  "author": "CHiSA",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "skateboard",
+  "words": [
+   "skateboard",
+   "skateboards",
+   "skateboarding",
+   "skateboarder"
+  ],
+  "blocked": [],
+  "file": "skateboard.jpg",
+  "source": "https://wordpress.org/photos/photo/226672a9df/",
+  "author": "Nilo Velez",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "bowling",
+  "words": [
+   "bowling",
+   "bowling ball",
+   "bowling balls",
+   "bowling alley"
+  ],
+  "blocked": [
+   "bowling green",
+   "bowling for columbine",
+   "bowling for soup",
+   "bowling shoes",
+   "bowling pin",
+   "bowling pins"
+  ],
+  "file": "bowling.jpg",
+  "source": "https://wordpress.org/photos/photo/62565c605e/",
+  "author": "Nilo Velez",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "puzzle",
+  "words": [
+   "jigsaw",
+   "jigsaw puzzle",
+   "jigsaw puzzles",
+   "puzzle piece",
+   "puzzle pieces"
+  ],
+  "blocked": [
+   "jigsaw killer",
+   "crossword puzzle"
+  ],
+  "file": "puzzle.jpg",
+  "source": "https://wordpress.org/photos/photo/14761d4dd9/",
+  "author": "Jennifer Bourn",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "puzzle": [
+    "pieces",
+    "piece",
+    "jigsaw",
+    "picture"
+   ],
+   "puzzles": [
+    "pieces",
+    "piece",
+    "jigsaw"
+   ]
+  }
+ },
+ {
+  "name": "coins",
+  "words": [
+   "coins",
+   "loose change",
+   "pocket change",
+   "pennies"
+  ],
+  "blocked": [
+   "meme coins",
+   "stable coins",
+   "alt coins",
+   "crypto coins",
+   "bit coins",
+   "shit coins",
+   "v coins",
+   "gold coins",
+   "sides of the same coin",
+   "pennies on the dollar",
+   "gold coin",
+   "chump change",
+   "privacy coins",
+   "coins like",
+   "these coins"
+  ],
+  "file": "coins.jpg",
+  "source": "https://wordpress.org/photos/photo/9396a7988b/",
+  "author": "Tommaso G. Scibilia",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "coin": [
+    "flip",
+    "flipped",
+    "toss",
+    "tossed",
+    "pocket",
+    "heads",
+    "tails",
+    "quarter",
+    "penny"
+   ]
+  }
+ },
+ {
+  "name": "wallet",
+  "words": [
+   "wallet",
+   "wallets",
+   "leather wallet"
+  ],
+  "blocked": [
+   "crypto wallet",
+   "crypto wallets",
+   "bitcoin wallet",
+   "apple wallet",
+   "google wallet",
+   "digital wallet",
+   "digital wallets",
+   "hardware wallet",
+   "cold wallet",
+   "hot wallet",
+   "wallet address",
+   "vote with your wallet",
+   "vote with their wallets",
+   "phantom wallet",
+   "wallet drainer"
+  ],
+  "file": "wallet.jpg",
+  "source": "https://wordpress.org/photos/photo/2036a1d3e5/",
+  "author": "Rashed Hossain",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "hammer",
+  "words": [
+   "hammer",
+   "hammers",
+   "mallet"
+  ],
+  "blocked": [
+   "hammer home",
+   "mc hammer",
+   "hammer time",
+   "war hammer",
+   "armie hammer",
+   "hammer it",
+   "hammer out",
+   "jack hammer",
+   "thor's hammer",
+   "hammer and sickle",
+   "hammer throw",
+   "ban hammer",
+   "drop the hammer",
+   "hammer this",
+   "hammer that",
+   "hammer the",
+   "hammer curl",
+   "hammer curls",
+   "sledge hammer",
+   "hammer attack"
+  ],
+  "file": "hammer.jpg",
+  "source": "https://wordpress.org/photos/photo/51263ef278/",
+  "author": "Sam Alderson",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "scissors",
+  "words": [
+   "scissors",
+   "pair of scissors",
+   "shears"
+  ],
+  "blocked": [
+   "rock paper scissors",
+   "paper scissors",
+   "scissors kick",
+   "edward scissor hands"
+  ],
+  "file": "scissors.jpg",
+  "source": "https://wordpress.org/photos/photo/95867eadaa/",
+  "author": "Nilo Velez",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "construction site",
+  "words": [
+   "construction site",
+   "construction sites",
+   "building site",
+   "building sites"
+  ],
+  "blocked": [],
+  "file": "construction_site.jpg",
+  "source": "https://wordpress.org/photos/photo/4916b0d38e/",
+  "author": "Dilip Modhavadiya",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "construction": [
+    "building",
+    "buildings",
+    "crane",
+    "cranes",
+    "concrete",
+    "workers",
+    "worker",
+    "scaffolding"
+   ]
+  }
+ },
+ {
+  "name": "books",
+  "words": [
+   "books",
+   "stack of books",
+   "bookshelf",
+   "textbooks"
+  ],
+  "blocked": [
+   "the books",
+   "cook the books",
+   "cooking the books",
+   "off the books",
+   "on the books",
+   "hit the books",
+   "record books",
+   "comic books",
+   "history books",
+   "audio books",
+   "by the books",
+   "one for the books",
+   "harry potter books",
+   "coloring books",
+   "google books",
+   "books a",
+   "books it"
+  ],
+  "file": "books.jpg",
+  "source": "https://wordpress.org/photos/photo/436ae93293/",
+  "author": "Francisco Mora Hernández",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "book": [
+    "read",
+    "reading",
+    "wrote",
+    "author",
+    "pages",
+    "page",
+    "chapter",
+    "chapters",
+    "novel",
+    "library",
+    "publisher"
+   ]
+  }
+ },
+ {
+  "name": "clock",
+  "words": [
+   "clock",
+   "clocks",
+   "wall clock"
+  ],
+  "blocked": [
+   "around the clock",
+   "clock in",
+   "clock out",
+   "shot clock",
+   "clock it",
+   "clock app",
+   "on the clock",
+   "o clock",
+   "biological clock",
+   "clock tower",
+   "clockwork orange",
+   "off the clock",
+   "against the clock",
+   "alarm clock",
+   "clock is ticking",
+   "doomsday clock",
+   "turn back the clock",
+   "clock speed",
+   "clocks go",
+   "clocked",
+   "clock that",
+   "race against the clock",
+   "the clock's ticking"
+  ],
+  "file": "clock.jpg",
+  "source": "https://wordpress.org/photos/photo/7226af3b6d/",
+  "author": "Francisco Mora Hernández",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "phone",
+  "words": [
+   "phone",
+   "phones",
+   "smartphone",
+   "smartphones",
+   "cell phone",
+   "cell phones",
+   "cellphone",
+   "cellphones",
+   "mobile phone",
+   "mobile phones"
+  ],
+  "blocked": [
+   "phone call",
+   "phone calls",
+   "phone number",
+   "phone numbers",
+   "on the phone",
+   "over the phone",
+   "phone book",
+   "phone company",
+   "phone case",
+   "phone booth",
+   "phone line",
+   "phone lines",
+   "pay phone",
+   "phone interview",
+   "by phone",
+   "hang up the phone",
+   "off the phone",
+   "phone sex",
+   "hung up the phone",
+   "pick up the phone",
+   "picked up the phone",
+   "flip phone",
+   "burner phone",
+   "phone screen interview",
+   "hold the phone"
+  ],
+  "file": "phone.jpg",
+  "source": "https://wordpress.org/photos/photo/2086a2ac94/",
+  "author": "Sakin Shrestha",
+  "licence": "CC0 1.0",
+  "brands": [
+   "iphone",
+   "iphones",
+   "samsung galaxy",
+   "galaxy s",
+   "google pixel",
+   "nokia",
+   "blackberry"
+  ]
+ },
+ {
+  "name": "light bulb",
+  "words": [
+   "light bulb",
+   "light bulbs",
+   "lightbulb",
+   "lightbulbs",
+   "edison bulb"
+  ],
+  "blocked": [
+   "light bulb moment",
+   "lightbulb moment",
+   "light bulb went off",
+   "lightbulb went off",
+   "how many"
+  ],
+  "file": "light_bulb.jpg",
+  "source": "https://wordpress.org/photos/photo/2766ade588/",
+  "author": "gerschacon",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "candle",
+  "words": [
+   "candle",
+   "candles",
+   "candlelight"
+  ],
+  "blocked": [
+   "hold a candle",
+   "green candle",
+   "red candle",
+   "green candles",
+   "red candles",
+   "daily candle",
+   "candle stick",
+   "candle sticks",
+   "scented candle",
+   "birthday candles",
+   "candle at both ends",
+   "candlelight vigil",
+   "minute candle",
+   "hour candle"
+  ],
+  "file": "candle.jpg",
+  "source": "https://wordpress.org/photos/photo/6486aa50ad/",
+  "author": "Swetha B Chandran",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "christmas tree",
+  "words": [
+   "christmas tree",
+   "christmas trees",
+   "christmas decorations"
+  ],
+  "blocked": [
+   "charlie brown christmas tree"
+  ],
+  "file": "christmas_tree.jpg",
+  "source": "https://wordpress.org/photos/photo/4296b2502c/",
+  "author": "Sumi Subedi",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "wedding",
+  "words": [
+   "wedding ring",
+   "wedding rings",
+   "engagement ring"
+  ],
+  "blocked": [
+   "wedding ring stolen"
+  ],
+  "file": "wedding.jpg",
+  "source": "https://wordpress.org/photos/photo/45865bf090/",
+  "author": "Anis",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "wedding": [
+    "married",
+    "marry",
+    "bride",
+    "groom",
+    "ring",
+    "rings",
+    "vows",
+    "husband",
+    "wife"
+   ],
+   "weddings": [
+    "married",
+    "marry",
+    "bride",
+    "groom",
+    "bridesmaid"
+   ]
+  }
+ },
+ {
+  "name": "gift",
+  "words": [
+   "gifts",
+   "birthday present",
+   "birthday presents",
+   "christmas present",
+   "christmas presents",
+   "christmas gift",
+   "christmas gifts",
+   "birthday gift",
+   "birthday gifts"
+  ],
+  "blocked": [
+   "bearing gifts",
+   "spiritual gifts",
+   "gifts of the"
+  ],
+  "file": "gift.jpg",
+  "source": "https://wordpress.org/photos/photo/120694383a/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "gift": [
+    "wrapped",
+    "unwrap",
+    "unwrapped",
+    "birthday",
+    "christmas",
+    "box",
+    "bow",
+    "wrapping"
+   ]
+  }
+ },
+ {
+  "name": "birthday",
+  "words": [
+   "birthday",
+   "birthdays",
+   "birthday cake",
+   "birthday candles",
+   "birthday party"
+  ],
+  "blocked": [
+   "birthday suit",
+   "birthday present",
+   "birthday presents",
+   "birthday gift",
+   "birthday gifts",
+   "birthday attack"
+  ],
+  "file": "birthday.jpg",
+  "source": "https://wordpress.org/photos/photo/6236b10f15/",
+  "author": "Anushila Basnet",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "elevator",
+  "words": [
+   "elevator",
+   "elevators"
+  ],
+  "blocked": [
+   "elevator pitch",
+   "elevator music",
+   "space elevator",
+   "elevator fell",
+   "elevator shaft"
+  ],
+  "file": "elevator.jpg",
+  "source": "https://wordpress.org/photos/photo/21644eefb3/",
+  "author": "Topher",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "stairs",
+  "words": [
+   "stairs",
+   "staircase",
+   "stairway",
+   "stairwell"
+  ],
+  "blocked": [
+   "stairway to heaven",
+   "fell down the stairs",
+   "fall down the stairs",
+   "stair master",
+   "pushed down the stairs"
+  ],
+  "file": "stairs.jpg",
+  "source": "https://wordpress.org/photos/photo/6116ad2814/",
+  "author": "Mohammed Kateregga",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "traffic",
+  "words": [
+   "traffic jam",
+   "traffic jams",
+   "heavy traffic",
+   "rush hour",
+   "gridlock"
+  ],
+  "blocked": [
+   "rush hour two",
+   "rush hour three"
+  ],
+  "file": "traffic.jpg",
+  "source": "https://wordpress.org/photos/photo/545693d18c/",
+  "author": "oonjira chantanupa",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "traffic": [
+    "car",
+    "cars",
+    "jam",
+    "stuck",
+    "driving",
+    "drive",
+    "highway",
+    "freeway",
+    "commute",
+    "road"
+   ]
+  }
+ },
+ {
+  "name": "office",
+  "words": [
+   "office",
+   "offices",
+   "office job",
+   "cubicle",
+   "cubicles",
+   "office building"
+  ],
+  "blocked": [
+   "the office",
+   "box office",
+   "oval office",
+   "office hours",
+   "post office",
+   "microsoft office",
+   "office depot",
+   "run for office",
+   "in office",
+   "took office",
+   "take office",
+   "office of",
+   "ran for office",
+   "head office",
+   "holding office",
+   "term in office",
+   "doctor's office",
+   "left office",
+   "leave office",
+   "running for office",
+   "office space",
+   "office lady",
+   "public office",
+   "hold office",
+   "office chair",
+   "law office",
+   "ticket office",
+   "ds office",
+   "principal's office"
+  ],
+  "file": "office.jpg",
+  "source": "https://wordpress.org/photos/photo/2226a1fcdb/",
+  "author": "Rashed Hossain",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "office": [
+    "desk",
+    "desks",
+    "coworkers",
+    "coworker",
+    "cubicle",
+    "boss",
+    "commute",
+    "meeting",
+    "remote"
+   ]
+  }
+ },
+ {
+  "name": "cooking",
+  "words": [
+   "stove",
+   "stovetop",
+   "saucepan",
+   "cooking pot",
+   "boiling water"
+  ],
+  "blocked": [
+   "crock pot"
+  ],
+  "file": "cooking.jpg",
+  "source": "https://wordpress.org/photos/photo/1106adfe7f/",
+  "author": "Carlos Moreno",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "cooking": [
+    "kitchen",
+    "food",
+    "dinner",
+    "recipe",
+    "recipes",
+    "meal",
+    "meals",
+    "stove",
+    "pan",
+    "pot",
+    "chef"
+   ],
+   "cook": [
+    "kitchen",
+    "dinner",
+    "recipe",
+    "meal",
+    "stove",
+    "pan",
+    "pot",
+    "chef"
+   ]
+  }
+ },
+ {
+  "name": "restaurant",
+  "words": [
+   "restaurant",
+   "restaurants",
+   "diner",
+   "cafe",
+   "coffee shop",
+   "coffee shops"
+  ],
+  "blocked": [
+   "restaurant impossible",
+   "hard rock cafe",
+   "chinese restaurant syndrome",
+   "fine diner",
+   "internet cafe"
+  ],
+  "file": "restaurant.jpg",
+  "source": "https://wordpress.org/photos/photo/5386a30566/",
+  "author": "Iyundhu Kennedy",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "umbrella",
+  "words": [
+   "umbrella",
+   "umbrellas"
+  ],
+  "blocked": [
+   "umbrella term",
+   "umbrella company",
+   "umbrella academy",
+   "umbrella corporation",
+   "umbrella organization",
+   "umbrella insurance",
+   "under the umbrella",
+   "under one umbrella",
+   "under that umbrella",
+   "under this umbrella",
+   "under my umbrella"
+  ],
+  "file": "umbrella.jpg",
+  "source": "https://wordpress.org/photos/photo/6656a1868f/",
+  "author": "Manjil Aryal",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "shoes",
+  "words": [
+   "shoes",
+   "leather shoes",
+   "dress shoes",
+   "leather boots"
+  ],
+  "blocked": [
+   "in my shoes",
+   "in his shoes",
+   "in her shoes",
+   "in their shoes",
+   "in your shoes",
+   "fill his shoes",
+   "fill her shoes",
+   "fill those shoes",
+   "tennis shoes",
+   "running shoes",
+   "big shoes",
+   "basketball shoes",
+   "bowling shoes",
+   "ballet shoes",
+   "gym shoes",
+   "horse shoes",
+   "golf shoes",
+   "jordan shoes",
+   "nike shoes",
+   "snow shoes",
+   "brake shoes",
+   "high heel shoes",
+   "person's shoes",
+   "in his shoes",
+   "in her shoes",
+   "in my shoes",
+   "in your shoes",
+   "in their shoes",
+   "in our shoes",
+   "else's shoes",
+   "big shoes to fill",
+   "on the shoes of",
+   "fill the shoes"
+  ],
+  "file": "shoes.jpg",
+  "source": "https://wordpress.org/photos/photo/7096a25b51/",
+  "author": "Topher",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "converse": [
+    "shoes",
+    "sneakers"
+   ],
+   "boots": [
+    "leather",
+    "wearing",
+    "wear",
+    "shoes",
+    "laces",
+    "pair",
+    "hiking",
+    "polished",
+    "muddy"
+   ],
+   "shoe": [
+    "laces",
+    "shoes",
+    "foot",
+    "feet",
+    "leather",
+    "sole"
+   ]
+  },
+  "brands": [
+   "nike",
+   "nikes",
+   "adidas",
+   "jordans",
+   "crocs",
+   "converse"
+  ]
+ },
+ {
+  "name": "backpack",
+  "words": [
+   "backpack",
+   "backpacks",
+   "rucksack",
+   "backpacking"
+  ],
+  "blocked": [
+   "backpack kid",
+   "dora backpack"
+  ],
+  "file": "backpack.jpg",
+  "source": "https://wordpress.org/photos/photo/6206a73222/",
+  "author": "Iyundhu Kennedy",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "train tracks",
+  "words": [
+   "train tracks",
+   "railroad tracks",
+   "railway tracks",
+   "train track",
+   "railway",
+   "railroad"
+  ],
+  "blocked": [
+   "underground railroad",
+   "pacific railroad",
+   "railroad crossing accident",
+   "railway gun"
+  ],
+  "file": "train_tracks.jpg",
+  "source": "https://wordpress.org/photos/photo/2096ae493c/",
+  "author": "Robama Khanam Lamia",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "glasses",
+  "words": [
+   "eyeglasses",
+   "reading glasses",
+   "pair of glasses",
+   "spectacles",
+   "prescription glasses"
+  ],
+  "blocked": [
+   "glasses of",
+   "wine glasses",
+   "beer glasses",
+   "sun glasses",
+   "three d glasses",
+   "ar glasses",
+   "smart glasses",
+   "meta glasses",
+   "shot glasses",
+   "champagne glasses",
+   "safety glasses",
+   "night vision glasses",
+   "vr glasses"
+  ],
+  "file": "glasses.jpg",
+  "source": "https://wordpress.org/photos/photo/4876ad09c1/",
+  "author": "Mehul Dabgar",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "glasses": [
+    "wear",
+    "wearing",
+    "wore",
+    "lenses",
+    "lens",
+    "eyes",
+    "vision",
+    "see",
+    "prescription"
+   ]
+  }
+ },
+ {
+  "name": "helmet",
+  "words": [
+   "crash helmet",
+   "motorcycle helmet",
+   "motorbike helmet"
+  ],
+  "blocked": [],
+  "file": "helmet.jpg",
+  "source": "https://wordpress.org/photos/photo/1856a1fca0/",
+  "author": "Midhun P",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "helmet": [
+    "motorcycle",
+    "motorbike",
+    "bike",
+    "riding",
+    "rider",
+    "ride"
+   ]
+  },
+  "agrees": [
+   "motorcycle"
+  ]
+ },
+ {
+  "name": "robot",
+  "words": [
+   "robot",
+   "robots",
+   "robotic arm",
+   "robot arm",
+   "robotic",
+   "robotics"
+  ],
+  "blocked": [
+   "mr robot",
+   "i robot",
+   "robot vacuum",
+   "robot vacuums",
+   "robot chicken",
+   "not a robot",
+   "robot voice",
+   "robot taxi",
+   "robot dog",
+   "robot dogs",
+   "like a robot",
+   "humanoid robot",
+   "humanoid robots",
+   "robotic voice"
+  ],
+  "file": "robot.jpg",
+  "source": "https://wordpress.org/photos/photo/6906a11323/",
+  "author": "Manjil Aryal",
+  "licence": "CC0 1.0",
+  "brands": [
+   "roomba"
+  ]
+ },
+ {
+  "name": "tiger",
+  "words": [
+   "tiger",
+   "tigers",
+   "siberian tiger",
+   "bengal tiger"
+  ],
+  "blocked": [
+   "tiger woods",
+   "tiger king",
+   "tiger mom",
+   "tiger shark",
+   "detroit tigers",
+   "eye of the tiger",
+   "paper tiger",
+   "easy tiger",
+   "tiger stripes",
+   "tiger prawns",
+   "crouching tiger",
+   "tiger balm",
+   "tiger tank",
+   "tiger global",
+   "the tigers"
+  ],
+  "file": "tiger.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Tiger_-_Flickr_-_Mathias_Appel.jpg",
+  "author": "Mathias Appel",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "bear",
+  "words": [
+   "grizzly",
+   "grizzly bear",
+   "grizzly bears",
+   "brown bear",
+   "brown bears",
+   "bears"
+  ],
+  "blocked": [
+   "teddy bear",
+   "teddy bears",
+   "bear market",
+   "bear in mind",
+   "bear with me",
+   "bear with",
+   "gummy bear",
+   "gummy bears",
+   "chicago bears",
+   "the bears",
+   "bears repeating",
+   "polar bear",
+   "polar bears",
+   "panda bear",
+   "bulls and bears",
+   "care bears",
+   "memphis grizzlies",
+   "bear hug",
+   "bear grylls",
+   "bear arms",
+   "bear fruit",
+   "bear the",
+   "black bear",
+   "black bears",
+   "koala bear"
+  ],
+  "file": "bear.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Bear_Sanctuary_Prishtina_Bear_3_(OSCAL19_trip).jpg",
+  "author": "albinfo",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "bear": [
+    "woods",
+    "wild",
+    "attack",
+    "attacked",
+    "forest",
+    "animal",
+    "cub",
+    "cubs",
+    "claws",
+    "hibernate",
+    "camping",
+    "hunting"
+   ]
+  }
+ },
+ {
+  "name": "rice",
+  "words": [
+   "white rice",
+   "fried rice",
+   "bowl of rice",
+   "rice cooker",
+   "brown rice",
+   "cooked rice"
+  ],
+  "blocked": [
+   "rice krispies",
+   "condoleezza rice",
+   "jerry rice",
+   "rice university",
+   "anne rice",
+   "rice paper"
+  ],
+  "file": "rice.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Rice_In_A_Bowl.jpg",
+  "author": "safaritravelplus",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "rice": [
+    "eat",
+    "eats",
+    "eating",
+    "ate",
+    "chicken",
+    "beans",
+    "cook",
+    "cooking",
+    "cooked",
+    "bowl",
+    "food",
+    "sushi",
+    "meal"
+   ]
+  }
+ },
+ {
+  "name": "water",
+  "words": [
+   "glass of water",
+   "drinking water",
+   "tap water",
+   "bottled water",
+   "drink water",
+   "cup of water"
+  ],
+  "blocked": [
+   "under water",
+   "water polo",
+   "hot water",
+   "water park",
+   "water gun",
+   "watergate",
+   "water bill",
+   "water down",
+   "dead in the water",
+   "water under the bridge",
+   "fresh water",
+   "salt water",
+   "body of water",
+   "body of water",
+   "water damage",
+   "water pressure",
+   "water slide",
+   "fire water",
+   "in the water",
+   "the water's"
+  ],
+  "file": "water.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Glass_of_Water_(50838445027).jpg",
+  "author": "Alabama Extension",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "water": [
+    "drink",
+    "drinks",
+    "drinking",
+    "drank",
+    "thirsty",
+    "glass",
+    "hydrated",
+    "hydrate",
+    "sip"
+   ]
+  }
+ },
+ {
+  "name": "bathroom",
+  "words": [
+   "bathroom",
+   "bathrooms",
+   "bathtub",
+   "bath tub"
+  ],
+  "blocked": [
+   "bathroom break",
+   "bathroom breaks",
+   "go to the bathroom",
+   "went to the bathroom",
+   "going to the bathroom",
+   "use the bathroom",
+   "used the bathroom"
+  ],
+  "file": "bathroom.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Moss_Mansion,_Bathtub,_2025.jpg",
+  "author": "Chevsapher",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "vegetables",
+  "words": [
+   "vegetables",
+   "veggies",
+   "produce aisle"
+  ],
+  "blocked": [
+   "vegetable oil",
+   "couch vegetable"
+  ],
+  "file": "vegetables.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Vegetables_in_supermarket_-_DSC04975-001.JPG",
+  "author": "Daderot",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "lightning",
+  "words": [
+   "lightning",
+   "lightning bolt",
+   "lightning strike",
+   "struck by lightning",
+   "thunder and lightning"
+  ],
+  "blocked": [
+   "lightning round",
+   "tampa bay lightning",
+   "lightning cable",
+   "lightning network",
+   "lightning mcqueen",
+   "lightning fast",
+   "white lightning",
+   "lightning port",
+   "greased lightning",
+   "lightning deal",
+   "lightning thief",
+   "lightning speed"
+  ],
+  "file": "lightning.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Lightning_Ground_Storm_(Unsplash).jpg",
+  "author": "Brandon Morgan littleppl85",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "stars",
+  "words": [
+   "milky way",
+   "starry sky",
+   "shooting star",
+   "night sky"
+  ],
+  "blocked": [
+   "milky way bar",
+   "under the stars hotel"
+  ],
+  "file": "stars.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Stars_and_Milky_Way_over_%C3%85byfjorden_4.jpg",
+  "author": "W.carter",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "stars": [
+    "sky",
+    "night",
+    "galaxy",
+    "universe",
+    "telescope",
+    "space",
+    "astronomy"
+   ]
+  }
+ },
+ {
+  "name": "controller",
+  "words": [
+   "game controller",
+   "gamepad",
+   "video game controller"
+  ],
+  "blocked": [
+   "air traffic controller",
+   "financial controller"
+  ],
+  "file": "controller.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:8BitDo_Ultimate_2C_Controller_and_Retro_Receiver_for_PS.png",
+  "author": "Lemonix1004",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "controller": [
+    "game",
+    "games",
+    "gaming",
+    "gamer",
+    "xbox",
+    "playstation",
+    "console",
+    "play",
+    "playing",
+    "nintendo"
+   ]
+  },
+  "brands": [
+   "xbox controller",
+   "playstation controller",
+   "xbox",
+   "playstation",
+   "nintendo",
+   "nintendo switch",
+   "ps5",
+   "dualshock"
+  ]
+ },
+ {
+  "name": "dice",
+  "words": [
+   "dice",
+   "roll the dice",
+   "rolling dice",
+   "rolled the dice"
+  ],
+  "blocked": [
+   "slice and dice",
+   "no dice",
+   "dice the",
+   "diced",
+   "dice up",
+   "andrew dice clay"
+  ],
+  "file": "dice.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:W%C3%BCrfelschauer.jpg",
+  "author": "Rhetos",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "diamond",
+  "words": [
+   "diamonds",
+   "diamond ring",
+   "diamond rings"
+  ],
+  "blocked": [
+   "neil diamond",
+   "baseball diamond",
+   "diamond hands",
+   "black diamond",
+   "diamond district",
+   "diamonds are forever",
+   "blood diamonds",
+   "diamond in the rough",
+   "shine like a diamond",
+   "diamond league",
+   "king of diamonds",
+   "queen of diamonds",
+   "ace of diamonds",
+   "diamond play",
+   "diamond dogs",
+   "arizona diamondbacks",
+   "lab grown diamonds",
+   "diamond sword",
+   "diamond armor",
+   "diamond pickaxe"
+  ],
+  "file": "diamond.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Florentiner_Glaskopie_NHM_Ay763.jpg",
+  "author": "Gryffindor",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "diamond": [
+    "ring",
+    "carat",
+    "carats",
+    "jewelry",
+    "jewel",
+    "jeweler",
+    "gem",
+    "necklace",
+    "engagement"
+   ]
+  }
+ },
+ {
+  "name": "television",
+  "words": [
+   "television",
+   "television set",
+   "old tv",
+   "televisions"
+  ],
+  "blocked": [
+   "reality television",
+   "television show",
+   "television shows",
+   "television series",
+   "on television",
+   "television host",
+   "television network",
+   "television star",
+   "television career"
+  ],
+  "file": "television.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Old_Philips_television_set,_pic4.JPG",
+  "author": "Alf van Beem",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "tv": [
+    "screen",
+    "remote",
+    "couch",
+    "sofa",
+    "turn",
+    "inch",
+    "watching",
+    "watch"
+   ]
+  }
+ },
+ {
+  "name": "skiing",
+  "words": [
+   "skiing",
+   "skis",
+   "skier",
+   "skiers",
+   "ski slope",
+   "ski slopes",
+   "ski trip"
+  ],
+  "blocked": [
+   "water skiing",
+   "jet skiing",
+   "water skis",
+   "jet skis",
+   "ski mask"
+  ],
+  "file": "skiing.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Bran%C3%A4s_skiing_(3403036968).jpg",
+  "author": "svensmail from Stockholm, Sweden",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "train",
+  "words": [
+   "steam train",
+   "locomotive",
+   "freight train",
+   "passenger train",
+   "train ride",
+   "trains",
+   "train station",
+   "high speed train",
+   "take the train",
+   "took the train",
+   "the train"
+  ],
+  "blocked": [
+   "train wreck",
+   "train of thought",
+   "hype train",
+   "train them",
+   "train the",
+   "soul train",
+   "gravy train",
+   "train hard",
+   "train your",
+   "train my",
+   "train you",
+   "the train the",
+   "underground railroad",
+   "bullet train",
+   "train tracks",
+   "train track",
+   "railroad tracks",
+   "railroad track"
+  ],
+  "file": "train.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Turistren_Passenger_train_with_Steam_locomotive_no_85_outside_Bogota,_Colombia,_2007_-_2.jpg",
+  "author": "Nils Öberg",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "train": [
+    "station",
+    "ride",
+    "rode",
+    "passenger",
+    "passengers",
+    "ticket",
+    "rail",
+    "conductor",
+    "subway",
+    "platform",
+    "travel"
+   ]
+  }
+ },
+ {
+  "name": "cheese",
+  "words": [
+   "cheese",
+   "cheeses",
+   "cheddar",
+   "parmesan",
+   "mozzarella"
+  ],
+  "blocked": [
+   "mac and cheese",
+   "cheese burger",
+   "cream cheese",
+   "cheesecake",
+   "cheese cake",
+   "say cheese",
+   "big cheese",
+   "cheese steak",
+   "grilled cheese",
+   "cottage cheese",
+   "cheese pizza",
+   "chuck e cheese",
+   "cheese it",
+   "head cheese",
+   "ham and cheese",
+   "nacho cheese",
+   "cut the cheese",
+   "cheese sauce",
+   "cheese stick",
+   "cheese sticks",
+   "swiss cheese",
+   "american cheese",
+   "the cheese touch"
+  ],
+  "file": "cheese.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:02024_1727_Cheese_from_Silesia.jpg",
+  "author": "Silar",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "violin",
+  "words": [
+   "violin",
+   "violins"
+  ],
+  "blocked": [],
+  "file": "violin.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Violin_MET_DP230469.jpg",
+  "author": "Antonio Gragnani",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "microscope",
+  "words": [
+   "microscope",
+   "microscopes"
+  ],
+  "blocked": [
+   "under the microscope",
+   "under a microscope"
+  ],
+  "file": "microscope.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Compound_Microscope_(cropped).JPG",
+  "author": "Acagastya",
+  "licence": "CC0 1.0"
+ },
+ {
+  "name": "wolf",
+  "words": [
+   "wolves"
+  ],
+  "blocked": [
+   "wolf down",
+   "wolf of wall street"
+  ],
+  "file": "wolf.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Canis_lupus_scratching.jpg",
+  "author": "Johan Spaedtke",
+  "licence": "CC0 1.0",
+  "unsure": {
+   "wolf": [
+    "wolves",
+    "pack",
+    "howl",
+    "howling",
+    "animal",
+    "forest",
+    "wild",
+    "dog",
+    "sheep"
+   ]
+  }
+ },
+ {
+  "name": "kenya",
+  "words": [],
+  "blocked": [],
+  "file": "kenya.jpg",
+  "source": "https://wordpress.org/photos/photo/96869eda8e/",
+  "author": "vgnavada",
+  "licence": "CC0 1.0",
+  "place": true,
+  "more": [
+   {
+    "file": "kenya_2.jpg",
+    "source": "https://wordpress.org/photos/photo/2969edadfa/",
+    "author": "vgnavada",
+    "licence": "CC0 1.0"
+   }
+  ]
+ },
+ {
+  "name": "uganda",
+  "words": [],
+  "blocked": [],
+  "file": "uganda.jpg",
+  "source": "https://wordpress.org/photos/photo/2306a075d5/",
+  "author": "Iyundhu Kennedy",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "tanzania",
+  "words": [],
+  "blocked": [],
+  "file": "tanzania.jpg",
+  "source": "https://wordpress.org/photos/photo/87061fcf4e/",
+  "author": "Michael Burridge",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "italy",
+  "words": [],
+  "blocked": [],
+  "file": "italy.jpg",
+  "source": "https://wordpress.org/photos/photo/3056aff269/",
+  "author": "Jefferson Córdoba H",
+  "licence": "CC0 1.0",
+  "place": true,
+  "more": [
+   {
+    "file": "italy_2.jpg",
+    "source": "https://wordpress.org/photos/photo/5126ab03d3/",
+    "author": "Jupa",
+    "licence": "CC0 1.0"
+   },
+   {
+    "file": "italy_3.jpg",
+    "source": "https://wordpress.org/photos/photo/3966af4b78/",
+    "author": "Sebastián Castillo Murillo",
+    "licence": "CC0 1.0"
+   }
+  ]
+ },
+ {
+  "name": "france",
+  "words": [],
+  "blocked": [],
+  "file": "france.jpg",
+  "source": "https://wordpress.org/photos/photo/4426a5c1d6/",
+  "author": "Melissa Solis",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "greece",
+  "words": [],
+  "blocked": [],
+  "file": "greece.jpg",
+  "source": "https://wordpress.org/photos/photo/445666ab38/",
+  "author": "agrigunaite",
+  "licence": "CC0 1.0",
+  "place": true,
+  "more": [
+   {
+    "file": "greece_2.jpg",
+    "source": "https://wordpress.org/photos/photo/3465be6df6/",
+    "author": "Jonathan Desrosiers",
+    "licence": "CC0 1.0"
+   }
+  ]
+ },
+ {
+  "name": "japan",
+  "words": [],
+  "blocked": [],
+  "file": "japan.jpg",
+  "source": "https://wordpress.org/photos/photo/2086b21626/",
+  "author": "CHiSA",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "ireland",
+  "words": [],
+  "blocked": [],
+  "file": "ireland.jpg",
+  "source": "https://wordpress.org/photos/photo/69162f65a6/",
+  "author": "inspry",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "spain",
+  "words": [],
+  "blocked": [],
+  "file": "spain.jpg",
+  "source": "https://wordpress.org/photos/photo/8466b009f6/",
+  "author": "joseandres712",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "germany",
+  "words": [],
+  "blocked": [],
+  "file": "germany.jpg",
+  "source": "https://wordpress.org/photos/photo/8346af2af2/",
+  "author": "Sebastián Castillo Murillo",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "mexico",
+  "words": [],
+  "blocked": [],
+  "file": "mexico.jpg",
+  "source": "https://wordpress.org/photos/photo/2296afc5f2/",
+  "author": "vvega27",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "canada",
+  "words": [],
+  "blocked": [],
+  "file": "canada.jpg",
+  "source": "https://wordpress.org/photos/photo/3096b1a387/",
+  "author": "Bigul Malayi",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "australia",
+  "words": [],
+  "blocked": [],
+  "file": "australia.jpg",
+  "source": "https://wordpress.org/photos/photo/75569292f4/",
+  "author": "bezils",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "turkey",
+  "words": [],
+  "blocked": [],
+  "file": "turkey.jpg",
+  "source": "https://wordpress.org/photos/photo/4946893762/",
+  "author": "Rubel Miah",
+  "licence": "CC0 1.0",
+  "place": true,
+  "more": [
+   {
+    "file": "turkey_2.jpg",
+    "source": "https://wordpress.org/photos/photo/8576899770/",
+    "author": "Rubel Miah",
+    "licence": "CC0 1.0"
+   }
+  ]
+ },
+ {
+  "name": "switzerland",
+  "words": [],
+  "blocked": [],
+  "file": "switzerland.jpg",
+  "source": "https://wordpress.org/photos/photo/6576a21455/",
+  "author": "Ericka Barboza",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "netherlands",
+  "words": [],
+  "blocked": [],
+  "file": "netherlands.jpg",
+  "source": "https://wordpress.org/photos/photo/93466235a5/",
+  "author": "Rámon van Raaij",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "iceland",
+  "words": [],
+  "blocked": [],
+  "file": "iceland.jpg",
+  "source": "https://wordpress.org/photos/photo/31869e50fc/",
+  "author": "Juan Vargas",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "scotland",
+  "words": [],
+  "blocked": [],
+  "file": "scotland.jpg",
+  "source": "https://wordpress.org/photos/photo/1000650636/",
+  "author": "Sadie-Michaela Harris",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "united_arab_emirates",
+  "words": [],
+  "blocked": [],
+  "file": "united_arab_emirates.jpg",
+  "source": "https://wordpress.org/photos/photo/724669f966/",
+  "author": "Bishoy.A",
+  "licence": "CC0 1.0",
+  "place": true
+ },
+ {
+  "name": "india",
+  "words": [],
+  "blocked": [],
+  "file": "india.jpg",
+  "source": "https://wordpress.org/photos/photo/2916b1ce0a/",
+  "author": "Karunesh Johri",
+  "licence": "CC0 1.0",
+  "place": true
+ }
+]

@@ -37,25 +37,45 @@
       (b) => (want.test(b.innerText) || want.test(b.getAttribute('aria-label') ?? '')) && b.getClientRects().length
     )
   }
-  const loop = async () => {
-    await hear()
-    let done = ''
-    for (;;) {
-      try {
-        const r = await fetch(`/__driver?page=${page}`, { method: 'POST', body: done })
-        done = ''
-        if (r.status !== 200) continue
-        const { id, code } = await r.json()
-        try {
-          const value = await (0, eval)(code)
-          done = JSON.stringify({ id, value: value === undefined ? null : value })
-        } catch (e) {
-          done = JSON.stringify({ id, error: String(e?.message ?? e) })
-        }
-      } catch {
-        await new Promise((r) => setTimeout(r, 200))
-      }
-    }
+  if (navigator.locks) {
+    navigator.locks.request(`stoptest-${page}-${Math.random()}`, () => new Promise(() => {})).catch(() => {})
   }
-  loop()
+  let boot = '&boot=1'
+  let lastId = 0
+  let lastDone = ''
+  let chain = Promise.resolve()
+  const connect = async () => {
+    await hear()
+    const open = () => {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
+      const ws = new WebSocket(`${proto}//${location.host}/__driver_ws?page=${page}${boot}`)
+      ws.onopen = () => {
+        boot = ''
+        if (lastDone) { try { ws.send(lastDone) } catch {} }
+      }
+      ws.onmessage = (ev) => {
+        chain = chain.then(async () => {
+          const { id, code } = JSON.parse(ev.data)
+          if (id === lastId && lastDone) {
+            try { ws.send(lastDone) } catch {}
+            return
+          }
+          let done
+          try {
+            const value = await (0, eval)(code)
+            done = JSON.stringify({ id, value: value === undefined ? null : value })
+          } catch (e) {
+            done = JSON.stringify({ id, error: String(e?.message ?? e) })
+          }
+          lastId = id
+          lastDone = done
+          try { ws.send(done) } catch {}
+        })
+      }
+      ws.onclose = () => setTimeout(open, 100)
+      ws.onerror = () => { try { ws.close() } catch {} }
+    }
+    open()
+  }
+  connect()
 })()

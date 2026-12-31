@@ -9,10 +9,12 @@ both models are on the disk already, so what is asked of the internet is the wor
 
 import json
 import os
+import struct
 import sys
 import time
 import wave
 from pathlib import Path
+from types import SimpleNamespace
 
 plan = json.loads(Path(sys.argv[1]).read_text())
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
@@ -46,10 +48,19 @@ faster_whisper.download_model = lambda *_a, **_k: str(speech)
 
 class SpeechEngine:
     def transcribe(self, audio, batch_size=None, progress_callback=None, **_):
+        if progress_callback is None:
+            # HS18 may ask for a short part again. Its sample marker tells the
+            # stand-in which utterance to repeat, independently of a full pass.
+            index = round(-float(audio.min()) * 32768 / 1000) - 1
+            assert 0 <= index < len(plan["text"])
+            text = plan["text"][index]
+            return {"language": language, "segments": [{"text": text}]}
         tell(heard=plan["text"])
-        if progress_callback:
-            progress_callback(100.0)
-        return {"language": language, "segments": [{"start": i * 4.0, "end": i * 4.0 + 3.5, "text": t} for i, t in enumerate(plan["text"])]}
+        progress_callback(100.0)
+        return {"language": language, "segments": [
+            {"start": i * 4.0, "end": i * 4.0 + 3.5, "text": text}
+            for i, text in enumerate(plan["text"])
+        ]}
 
 
 class Letters(torch.nn.Module):
@@ -77,7 +88,10 @@ if not plan.get("real_align_model"):
     there.parent.mkdir(parents=True, exist_ok=True)
     there.write_bytes(b"letters")
 asr_stage.compat.harden_speechbrain_lazy_modules = lambda **_: True
-asr_stage.bundled_vad = lambda: object()
+# HS18: whisperX still aligns the words, with voice spans matching the scripted utterances.
+asr_stage.bundled_vad = lambda: lambda audio: [
+    SimpleNamespace(start=i * 4.0, end=i * 4.0 + 3.5) for i in range(len(plan["text"]))
+]
 sysinfo.available_memory_bytes = lambda: 64 * 1024**3
 
 source = plan.get("source", "/movies/talk.mp4")
@@ -88,7 +102,10 @@ if not audio.exists():
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(16000)
-        w.writeframes(source.encode() * 2 + b"\0\0" * 16000 * 4 * len(plan["text"]))
+        w.writeframes(source.encode() * 2)
+        for i in range(len(plan["text"])):
+            marker = struct.pack("<h", -1000 * (i + 1))
+            w.writeframes(marker * 56000 + b"\0\0" * 8000)
 
 
 class Ingest(queue.Stage):

@@ -1,6 +1,6 @@
 [project]
 name = "publikclip-pipeline"
-version = "0.2.17"
+version = "0.3.0"
 description = "publikclip processing pipeline: long video in, scored vertical clips out"
 license = "AGPL-3.0-or-later"
 requires-python = ">=3.12,<3.13"
@@ -18,6 +18,8 @@ publikclip = "publikclip_pipeline.cli:main"
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "hypothesis>=6",
+    "yt-dlp==2026.12.12",
 ]
 # The pipeline's real runtime dependencies. Deliberately NOT a default
 # group (see `tool.uv.default-groups` below) and deliberately not
@@ -41,6 +43,12 @@ dev = [
 # pipeline group includes it, so one marker covers both once a job has run.
 net = [
     "httpx>=0.27",
+]
+# Optional local commentary voice for `--profile autoclip --vo` (Kokoro-82M via
+# kokoro-onnx, MIT wrapper, Apache-2.0 weights). Not part of `pipeline`: a default
+# install never pulls it; cli.py syncs it on demand (non-fatal when it fails).
+voice = [
+    "kokoro-onnx>=0.4",
 ]
 pipeline = [
     { include-group = "net" },
@@ -82,4 +90,7 @@ build-backend = "uv_build"
 module-root = ""
 
 [tool.pytest.ini_options]
+# a passed test leaves no files behind, and only the last run keeps its failures
+tmp_path_retention_policy = "failed"
+tmp_path_retention_count = 1
 testpaths = ["tests"]

@@ -1,0 +1,2804 @@
+{
+  "status": 200,
+  "source_path": "/catalog/campaigns?sort=startDate.desc&limit=12&page=1..2",
+  "body": {
+    "data": [
+      {
+        "id": "6b2c6fb978417de5f36b0858",
+        "createdAt": "2026-12-24T01:04:57.248Z",
+        "updatedAt": "2026-12-28T18:12:07.195Z",
+        "slug": "pat-ridge-viral-clips-nZKuPGRz",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "Graceland Ranch",
+          "image": "https://cdn.vyro.com/HW2XKYxU/$HW2XKYxU.png"
+        },
+        "name": "Pat Ridge | Viral Clips 2",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "youtube",
+            "x",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 1.05,
+              "platformRates": {
+                "tiktok": {
+                  "payRate": 0.7
+                },
+                "youtube": {
+                  "payRate": 0.7
+                },
+                "x": {
+                  "payRate": 0.7
+                },
+                "instagram": {
+                  "payRate": 1.05
+                }
+              },
+              "rateDerived": true
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 700,
+          "spent": 111.44,
+          "remaining": 588.56,
+          "platformReserves": {
+            "tiktok": {
+              "value": 175,
+              "spent": 16.4,
+              "closedAt": null,
+              "status": "open"
+            },
+            "youtube": {
+              "value": 105,
+              "spent": 3.9,
+              "closedAt": null,
+              "status": "open"
+            },
+            "x": {
+              "value": 105,
+              "spent": 5.48,
+              "closedAt": null,
+              "status": "open"
+            },
+            "instagram": {
+              "value": 315,
+              "spent": 85.66,
+              "closedAt": null,
+              "status": "open"
+            }
+          },
+          "poolStatus": "closed"
+        },
+        "visibility": "public",
+        "serviceModel": "managed",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "caption": "Name Pat Ridge. and he owns a Sober living called graceland ranch. Recovery clips require #Recovery plus #SoberLiving or #Sobriety. ",
+            "hashtags": [
+              "#PatRidge",
+              "#GracelandRanch",
+              "#soberliving",
+              "#sober",
+              "#recovery"
+            ],
+            "textOnScreen": "Show hook text in first 3 seconds, one of: \"He runs a sober living and films everything\" / \"Your son doesn't need another rehab. He needs this\" / \"Day 5 sober. Random room search.\" Add accurate, readable subtitles without covering faces",
+            "ftcDisclosureHashtags": [
+              "#VyroPartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p>Make Pat Ridge recognizable to someone who's never seen him before — and make an addict or their family member stop scrolling. Pat runs Graceland Ranch sober living, is 17 years sober, and films everything. Pick one moment worth sending to a friend: a hard truth about addiction, a confrontation, a room search, a resident turning a corner, or a joke that breaks the tension.</p><p></p><p>IMPORTANT — READ THE FILENAMES: every source video title includes its view count (e.g. \"006 - Searching the house finding substances - 6.5M views\"). Those numbers are proven performance. The higher the views, the stronger the material — prioritize clips from the highest-view videos first. A 6.5M-view moment already worked once; your job is to find the best 30-60 seconds inside it and make it work again for a new audience.</p><p></p><p>Open on the strongest line or reaction in the first 2 seconds. Skip intros. Hook text on screen immediately, speaking to addicts and families — examples: \"He runs a sober living and films everything\" / \"Your son doesn't need another rehab. He needs this\" / \"Day 5 sober. Random room search.\" Give enough context to understand what's at stake, then stay through the payoff. If Pat changes his mind or takes back a comment, keep that part in.</p><p></p><p>Edit vertically in 9:16 with clear dialogue and accurate English captions, clear of app controls. Write a caption specific to the moment, include #PatRidge #GracelandRanch</p><p></p>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "x": {
+                "mode": "paid_partnership"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            },
+            "requiredTaggedAccounts": {
+              "tiktok": [
+                "patrickridge"
+              ],
+              "youtube": [
+                "patrickridgetv"
+              ],
+              "instagram": [
+                "pat_ridge"
+              ]
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": true,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/JyP0yHiw"
+            },
+            {
+              "platform": "frame-io",
+              "title": "Source assets — Pat Ridge | Viral Clips 2",
+              "url": "https://f.io/JyP0yHiw"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-27T16:55:48.760Z"
+        },
+        "startDate": "2026-12-27T16:55:48.760Z",
+        "targetStartDate": "2026-12-26T14:00:00.000Z",
+        "endDate": "2027-01-09T14:00:00.000Z",
+        "isLocked": false,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 1.05,
+        "headlineRateIsRange": true,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or Graceland Ranch.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b291d7c2ec5ceba07ba6ae9",
+        "createdAt": "2026-12-21T12:37:16.482Z",
+        "updatedAt": "2026-12-28T18:12:06.185Z",
+        "slug": "decory-MnDIl1Oa",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "THE AI JOURNEY, INC.",
+          "image": "https://cdn.vyro.com/dSKA4U0O/$dSKA4U0O.png"
+        },
+        "name": "Decory",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 1.05,
+              "platformRates": {}
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 700,
+          "spent": 15.43,
+          "remaining": 684.57,
+          "platformReserves": {}
+        },
+        "visibility": "public",
+        "serviceModel": "managed",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [],
+            "ftcDisclosureHashtags": [
+              "#VyroPartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p><strong>About Decory</strong></p><p>Decory is an AI interior design app for iPhone. Snap a photo of any room and get a full redesign in seconds. It's free on the App Store: <a href=\"https://apps.apple.com/us/app/decory-interior-design-ai/id6474176950\" rel=\"noopener noreferrer\">https://apps.apple.com/us/app/decory-interior-design-ai/id6474176950</a></p><p><strong>What to post</strong></p><p>Short before-and-after room makeovers made with Decory.</p><ul><li>Use the Decory source videos provided, or record your own redesign inside the app.</li><li>Hook in the first 2 seconds: show the \"before\" room, then the AI \"after\" reveal.</li><li>Show it's an app: the phone screen or app interface must appear in the clip.</li><li>Say or caption \"Decory\" and that it's on the iPhone App Store.</li></ul><p><strong>Platforms</strong></p><p>TikTok and Instagram Reels only. YouTube posts will not be paid.</p><p><strong>Brand guidelines</strong></p><ul><li>English captions only.</li><li>Disclose the sponsorship with #ad or the platform's paid-partnership label.</li><li>Keep the post live for at least 30 days.</li><li>Keep it clean and positive. No misleading claims about the app.</li></ul><p><strong>Requirements (posts that break these are rejected and not paid)</strong></p><ul><li>U.S.-based creators only, posting from your own real, established account. No new, bought, botted or recycled accounts.</li><li>At least 40% of the post's views must come from the U.S. When you submit, include a screenshot of your post analytics showing audience by country. No proof, no payout.</li><li>No bought views, likes or comments. Posts with suspicious engagement are rejected.</li><li>Don't repost the same clip across multiple accounts you control.</li></ul><p><strong>Tips that perform</strong></p><ul><li>Messy or empty rooms make the best \"before\" shots.</li><li>Try angles like \"I redesigned my apartment with AI,\" \"rating AI room makeovers,\" or \"my landlord won't let me renovate, so I did this.\"</li><li>Suggested hashtags: #interiordesign #roommakeover #homedecor #beforeandafter #decory</li></ul><p><strong>Good fit</strong></p><p>Creators in home decor, interior design, DIY, renting, apartment life or lifestyle.</p>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": true,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/LTVADNWT"
+            },
+            {
+              "platform": "frame-io",
+              "title": "Source assets — Decory",
+              "url": "https://f.io/LTVADNWT"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-27T16:55:48.759Z"
+        },
+        "startDate": "2026-12-27T16:55:48.759Z",
+        "targetStartDate": "2026-12-25T14:00:00.000Z",
+        "endDate": "2027-01-03T14:00:00.000Z",
+        "isLocked": false,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [
+          {
+            "reason": "platform",
+            "platforms": [
+              "tiktok",
+              "instagram"
+            ]
+          }
+        ],
+        "headlineRate": 1.05,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or THE AI JOURNEY, INC..",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b2d3aa2647b2bc77c2e2f70",
+        "createdAt": "2026-12-24T15:30:42.295Z",
+        "updatedAt": "2026-12-28T18:12:09.145Z",
+        "slug": "straightiolab-J4y7fjKM",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "iHeartPodcasts",
+          "image": "https://cdn.vyro.com/aH6ZDEWV/$aH6ZDEWV.png"
+        },
+        "name": "Post Run High",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "youtube",
+            "tiktok",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 1,
+              "platformRates": {
+                "youtube": {
+                  "payRate": 2
+                },
+                "tiktok": {
+                  "payRate": 2
+                },
+                "instagram": {
+                  "payRate": 1.25
+                }
+              },
+              "rateDerived": true
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 4375,
+          "spent": 2204.54,
+          "remaining": 2170.46,
+          "platformReserves": {
+            "youtube": {
+              "value": 1458,
+              "spent": 197.54,
+              "closedAt": null,
+              "status": "open"
+            },
+            "tiktok": {
+              "value": 1458,
+              "spent": 549,
+              "closedAt": null,
+              "status": "open"
+            },
+            "instagram": {
+              "value": 1458,
+              "spent": 1458,
+              "closedAt": "2026-12-27T00:15:23.273Z",
+              "status": "closed"
+            }
+          },
+          "poolStatus": "open"
+        },
+        "visibility": "public",
+        "serviceModel": "enterprise",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [],
+            "ftcDisclosureHashtags": [
+              "#iHeartPodcasts"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "video": {
+            "minLength": 15
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p>Post Run High is an iHeart podcast about running and health, where experts break down the science behind everyday habits, from the shoes you wear to how you sleep.</p><p></p><p><strong>Creative Direction:</strong></p><p>Have fun with this one. Imagine you’re scrolling your own feed. What would make you stop, watch the whole clip, and send it to a friend? Start with the most surprising or debatable piece of advice, then give people a reason to stick around from the first frame.</p><p></p><p><strong>This campaign is focused on engagement.</strong> People don’t comment on their own, so every clip needs to give viewers a reason to respond: to agree, to push back, or to tag a friend. If the moment doesn’t do that on its own, your on-screen text and caption should.</p><ul><li><strong>Pull the most debatable moments.</strong> Look for advice that challenges what runners do every day: cushioned shoes, flip flops, big-name sneaker brands, sleeping with the door closed. Start as close to the key point as you can while giving viewers enough context to follow it.</li><li><strong>Make it visually interesting.</strong> Every provided clip already has yellow burned-in subtitles and a question hook at the open, so keep both. If you cut a new moment from the podcast, add subtitles and highlight key words in a different color. If there’s room, add a second on-screen hook that takes a stance; if the frame is already busy, put that hook in your caption instead. A well-timed zoom is welcome if it makes the point land harder. Think about what would catch your eye even with the sound off.</li><li><strong>Try a tweet-reply style edit.</strong> Write a short hook at the top of the screen, play the clip in the middle, and add a tweet-style reply at the bottom. The reply can be a reaction or a question that gets people to comment. Example: top text “Cushioned running shoes are making your feet weaker,” the clip in the middle, and a reply underneath like “So my $200 running shoes were a scam??”</li><li><strong>Make it tag-worthy.</strong> Package clips people will want to send to someone (see the hooks and captions below).</li><li><strong>Seed the conversation.</strong> Pick a side or asks the question, and reply to early comments to keep the thread going.</li></ul><h2><strong>Text Instructions</strong></h2><p><strong>Mandatory text:</strong></p><p>“Post Run High with Kate Mackz, an iHeart podcast.”</p><h3><strong>Suggested Messaging Examples:</strong></h3><p>In addition to the mandatory text listed above, you can add your own messaging. Captions that reference the specific clip you&#39;re posting are preferred over general descriptions of the show. Every caption should take a side or end with a question viewers can answer in one line, inviting them into the comments. Use the hooks and captions listed below, or write your own.</p><h3>Hooks &amp; Captions to Prompt Comments</h3><p>Here are some alternative hooks and captions you can use on the provided clips to get people responding in the comments. Add them on screen if there’s room, or use them in your caption.</p><ul><li>“Cushioned or minimal: which side are you on?”</li><li>“Drop the shoe you swear by. Did it make the list?”</li><li>“Share this with someone who lives in flip flops.”</li><li>“Your back pain might start with your big toe. Did anyone else know this? Be honest.”</li><li>“Are you a toe gripper?”</li><li>“Most people fail this 5-second foot test. Let me know if you passed.”</li><li>“Door open or door closed? Real question: socks on or socks off?”</li></ul><h3><strong>Rules</strong></h3><p><strong>Content Rules:</strong></p><ul><li>All content must come exclusively from the materials provided in the content folders.</li><li>Do not use any unauthorized IP, third-party footage, or content from other podcasts or networks.</li><li>Do not alter the appearance of the hosts, the guests, show branding, or set, or introduce new visual elements outside of the show.</li><li>Do not use any outside footage, unrelated visuals, or self-recorded clips.</li><li>No edits that misrepresent the show or take statements out of context, especially around guests&#39; health, grief, family, or personal stories.</li><li><strong><u>Identical or repetitive submissions are not allowed</u></strong> and will be<strong> rejected</strong>.</li></ul><p></p><p><strong>Audio Rules:</strong></p><ul><li>You may use the native audio included in the provided content.</li><li>Do not let audio bleed from one clip to another. Each clip&#39;s audio must remain contained within the clip it originated from.</li><li>Do not use any unlicensed or non-commercial audio, sound effects, or music from other creators or platforms.</li></ul><p></p><p><strong>Reminders</strong></p><ul><li>Your post&#39;s likes and comments must be turned on.</li><li>Any unaffiliated watermarks and logos displayed on screen will be rejected.</li><li>Do not create negative or misleading content about the show. Provocative takes should be about the topic, not the hosts or guests themselves.</li><li>Do not use any logos, hashtags, or content that is not affiliated with this campaign.</li><li>Clips running as paid ads will be rejected (e.g., boosting your post as a promoted ad).</li><li>We review all posts for inauthentic engagement. Accounts flagged for artificial views or activity may be removed from the campaign.</li><li>Due to a high volume of submissions, review times may take several days. Your performance will still be tracked from the time of submission.</li><li>Near the end of the campaign: if total earnings exceed the remaining budget, payouts may be distributed across eligible clips.</li><li>In the event of any conflict between the terms and conditions of this Brief and the Vyro Clipper</li><li>Terms &amp; Conditions (currently found here: <a href=\"https://www.vyro.com/clipper-terms\" rel=\"noopener noreferrer\" target=\"_blank\">https://www.vyro.com/clipper-terms</a>), the terms and</li><li>conditions of this Brief shall govern.</li></ul>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "youtube": {
+                "mode": "either"
+              },
+              "tiktok": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": true,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/15eEV7D5"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-24T15:42:11.309Z"
+        },
+        "startDate": "2026-12-24T15:42:11.309Z",
+        "endDate": "2027-01-07T14:00:00.000Z",
+        "isLocked": false,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 2,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or iHeartPodcasts.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b243f53ac5b05f2abd6f316",
+        "createdAt": "2026-12-17T20:00:19.995Z",
+        "updatedAt": "2026-12-28T18:12:45.787Z",
+        "slug": "beast-games-3-episode-5-KUAMgKiL",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "Beast Games Season 3",
+          "image": "https://cdn.vyro.com/b31kxdwv/$b31kxdwv.png"
+        },
+        "name": "Beast Games 3 Episode 5",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "youtube",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 0.75
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 15000,
+          "spent": 15000,
+          "remaining": 0
+        },
+        "visibility": "public",
+        "serviceModel": "enterprise",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [
+              "#beastgames3"
+            ],
+            "ftcDisclosureHashtags": [
+              "#mrbeastpartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "video": {
+            "minLength": 10
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p>Beast Games: World Champions is here! Help make Season 3 the most viral season yet. Post the best moments and memes from Episode 5 to earn your share of the budget. You have creative freedom to make what you think will go viral.</p><p></p><p>We&#39;ll launch a new campaign for every episode weekly, so check back to keep participating.</p><p></p><p><strong>Collab and story posts are NOT allowed.</strong></p><p></p><p><strong>Idea Starters</strong></p><ul><li>Spectacle: crazy sets, games and unbelievable challenges.</li><li>Humor: the funniest moments.</li><li>Emotion: storylines, eliminations, heroes and villains.</li><li>Memes, compilations, tweet-reply style, edits, etc.</li><li>Search Beast Games on social media to see what worked in Seasons 1 and 2.</li></ul><p><strong>Reminders</strong></p><ul><li>Your post&#39;s likes and comments must be turned on.</li><li>Do not make negative content, or edit footage in a way that misrepresents Beast Games, MrBeast or anyone featured.</li><li>No engagement farming or low-quality brainrot posts. Videos should be genuinely entertaining.</li><li>Do not use any logos, hashtags, watermarks, or content that is not affiliated with this campaign.</li><li>Clips running as a paid ad will be rejected (e.g. boosting your clip as a promoted post).</li><li>We review every post for botted views. Users flagged for fake views will be removed from the campaign and banned from Vyro.</li><li>Due to a high volume of submissions, reviews may take several days. Your views start counting as soon as you submit your post on Vyro, even before it&#39;s reviewed.</li><li>Near the end of the campaign: if earnings for all clips exceed the budget remaining, payouts are evenly distributed across eligible clips.</li></ul><p></p>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            },
+            {
+              "type": "INSTAGRAM_CAROUSEL",
+              "quantity": 1
+            },
+            {
+              "type": "INSTAGRAM_POST",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": false,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/NJNBV_MV"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-24T16:09:54.215Z"
+        },
+        "startDate": "2026-12-23T22:01:55.342Z",
+        "endDate": "2027-01-06T14:00:00.000Z",
+        "isLocked": true,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 0.75,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or Beast Games Season 3.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b242c47234464878f8e4c88",
+        "createdAt": "2026-12-17T18:39:03.095Z",
+        "updatedAt": "2026-12-28T18:12:41.196Z",
+        "slug": "beast-games-3-episode-4-L7bbarjK",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "Beast Games Season 3",
+          "image": "https://cdn.vyro.com/b31kxdwv/$b31kxdwv.png"
+        },
+        "name": "Beast Games 3 Episode 4",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "youtube",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 0.75,
+              "platformRates": {}
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 15000,
+          "spent": 15000,
+          "remaining": 0,
+          "platformReserves": {}
+        },
+        "visibility": "public",
+        "serviceModel": "enterprise",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [
+              "#beastgames3"
+            ],
+            "ftcDisclosureHashtags": [
+              "#mrbeastpartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "video": {
+            "minLength": 10
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p>Beast Games: World Champions is here! Help make Season 3 the most viral season yet. Post the best moments and memes from Episode 4 to earn your share of the budget. You have creative freedom to make what you think will go viral.</p><p></p><p>We&#39;ll launch a new campaign for every episode weekly, so check back to keep participating.</p><p></p><p><strong>Collab and story posts are NOT allowed.</strong></p><p></p><p><strong>Idea Starters</strong></p><ul><li>Spectacle: crazy sets, games and unbelievable challenges.</li><li>Humor: the funniest moments.</li><li>Emotion: storylines, eliminations, heroes and villains.</li><li>Memes, compilations, tweet-reply style, edits, etc.</li><li>Search Beast Games on social media to see what worked in Seasons 1 and 2.</li></ul><p><strong>Reminders</strong></p><ul><li>Your post&#39;s likes and comments must be turned on.</li><li>Do not make negative content, or edit footage in a way that misrepresents Beast Games, MrBeast or anyone featured.</li><li>No engagement farming or low-quality brainrot posts. Videos should be genuinely entertaining.</li><li>Do not use any logos, hashtags, watermarks, or content that is not affiliated with this campaign.</li><li>Clips running as a paid ad will be rejected (e.g. boosting your clip as a promoted post).</li><li>We review every post for botted views. Users flagged for fake views will be removed from the campaign and banned from Vyro.</li><li>Due to a high volume of submissions, reviews may take several days. Your views start counting as soon as you submit your post on Vyro, even before it&#39;s reviewed.</li><li>Near the end of the campaign: if earnings for all clips exceed the budget remaining, payouts are evenly distributed across eligible clips.</li></ul><p></p>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            },
+            {
+              "type": "INSTAGRAM_CAROUSEL",
+              "quantity": 1
+            },
+            {
+              "type": "INSTAGRAM_POST",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": false,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/kL7hHFXE"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-24T07:07:50.306Z"
+        },
+        "startDate": "2026-12-23T15:14:16.134Z",
+        "endDate": "2027-01-06T14:00:00.000Z",
+        "isLocked": true,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 0.75,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or Beast Games Season 3.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b26b7ed6405c0edc0ab6a33",
+        "createdAt": "2026-12-19T16:59:25.868Z",
+        "updatedAt": "2026-12-28T18:12:50.554Z",
+        "slug": "tastebuds-i-asked-mrbeast-to-cook-in-his-kitchen-dUXr_Bxg",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "Tastebuds",
+          "image": "https://cdn.vyro.com/ccW2yC8J/$ccW2yC8J.png"
+        },
+        "name": "I Cooked For a Monkey (IG & TT)",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 1,
+              "platformRates": {}
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 15000,
+          "spent": 12724.9,
+          "remaining": 2275.1,
+          "platformReserves": {}
+        },
+        "visibility": "public",
+        "serviceModel": "enterprise",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [],
+            "ftcDisclosureHashtags": [
+              "#mrbeastpartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p><strong>MrBeast just launched Tastebuds, a new YouTube food channel. Make clips of the best moments from the latest video &quot;I Cooked For a Monkey&quot; and earn your share of the campaign budget.</strong></p><p></p><p><strong>Story posts are NOT allowed.</strong></p><p></p><p>You must tag the Tastebuds account on each platform.<strong> DO NOT collab with any other accounts</strong>:</p><p>Instagram: <a href=\"https://www.instagram.com/tastebuds/\" rel=\"noopener noreferrer\" target=\"_blank\">https://www.instagram.com/tastebuds/</a></p><p>TikTok: <a href=\"https://www.tiktok.com/@tastebuds?is_from_webapp=1&amp;sender_device=pc\" rel=\"noopener noreferrer\" target=\"_blank\">https://www.tiktok.com/@tastebuds?is_from_webapp=1&amp;sender_device=pc</a></p><p>YouTube: <a href=\"https://www.youtube.com/@tastebuds\" rel=\"noopener noreferrer\" target=\"_blank\">https://www.youtube.com/@tastebuds</a></p><p></p><p></p><p><strong>Creative Direction:</strong></p><p>Have fun with this one. Imagine you’re scrolling your own feed. What would make you stop, watch the whole thing, and send it to a friend? Start with a moment that genuinely makes you laugh, then give people a reason to stick around from the first frame.</p><ul><li><strong>Pull the best moments.</strong> Look for oddly specific takes, ridiculous, unexpected punchlines, or reactions that make the bit even better (like the bear moment).</li><li><strong>Make it visually interesting.</strong> Try a strong on-screen hook or a well-timed zoom if it makes the joke land harder. Think about what would catch your eye even with the sound off.</li><li><strong>Make a meme or a compilation.</strong> Turn a moment into a meme, or stitch together funny moments and make a compilation.</li><li><strong>Try a tweet-reply style edit.</strong> Write a short hook at the top of the screen, play the clip in the middle, and add a tweet-style reply at the bottom. The reply can be a funny reaction or a question that gets people to comment. We’ve seen this format drive strong engagement, so feel free to try it with your clip.</li></ul><p></p><p><strong>Rules</strong></p><ul><li>Your post&#39;s likes and comments must be turned on.</li><li>Do not edit the footage in a way that misrepresents the video, the guests, or MrBeast.</li><li>Clips running as a paid ad will be rejected (e.g. &#39;boosting&#39; your clip as a promoted post).</li><li>No engagement farming content. Videos should be genuinely entertaining and add value to viewers. Low quality posts will be rejected.</li><li>Do not use any logos, hashtags, watermarks, or content that is not affiliated with this campaign.</li><li>We review every post for botted views. Users who are flagged for fake views will be removed from the campaign and banned from Vyro.</li><li>Near the end of the campaign: if earnings for all clips exceed the budget remaining, payouts are evenly distributed across eligible clips.</li></ul>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            },
+            "requiredTaggedAccounts": {
+              "tiktok": [
+                "tastebuds"
+              ],
+              "instagram": [
+                "tastebuds"
+              ]
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": true,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/sBR54_45"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-28T13:13:46.937Z"
+        },
+        "startDate": "2026-12-19T17:16:58.436Z",
+        "endDate": "2027-01-02T14:00:00.000Z",
+        "isLocked": true,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [
+          {
+            "reason": "platform",
+            "platforms": [
+              "tiktok",
+              "instagram"
+            ]
+          }
+        ],
+        "headlineRate": 1,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or Tastebuds.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b26ba2dd27397e6d38a01b6",
+        "createdAt": "2026-12-19T17:09:01.140Z",
+        "updatedAt": "2026-12-28T18:11:43.970Z",
+        "slug": "i-cooked-for-a-monkey-3IGOdJvN",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "Tastebuds",
+          "image": "https://cdn.vyro.com/ccW2yC8J/$ccW2yC8J.png"
+        },
+        "name": "I Cooked For a Monkey (YT only)",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "youtube"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 2,
+              "platformRates": {}
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 15000,
+          "spent": 7935.83,
+          "remaining": 7064.17,
+          "platformReserves": {}
+        },
+        "visibility": "public",
+        "serviceModel": "enterprise",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [],
+            "ftcDisclosureHashtags": [
+              "#mrbeastpartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p><strong>MrBeast just launched Tastebuds, a new YouTube food channel. Make clips of the best moments from the latest video &quot;I Cooked For a Monkey&quot; and earn your share of the campaign budget.</strong></p><p></p><p><strong>Story posts are NOT allowed.</strong></p><p></p><p>You must tag the Tastebuds account on each platform.<strong> DO NOT collab with any other accounts</strong>:</p><p>Instagram: <a href=\"https://www.instagram.com/tastebuds/\" rel=\"noopener noreferrer\" target=\"_blank\">https://www.instagram.com/tastebuds/</a></p><p>TikTok: <a href=\"https://www.tiktok.com/@tastebuds?is_from_webapp=1&amp;sender_device=pc\" rel=\"noopener noreferrer\" target=\"_blank\">https://www.tiktok.com/@tastebuds?is_from_webapp=1&amp;sender_device=pc</a></p><p>YouTube: <a href=\"https://www.youtube.com/@tastebuds\" rel=\"noopener noreferrer\" target=\"_blank\">https://www.youtube.com/@tastebuds</a></p><p></p><p></p><p><strong>Creative Direction:</strong></p><p>Have fun with this one. Imagine you’re scrolling your own feed. What would make you stop, watch the whole thing, and send it to a friend? Start with a moment that genuinely makes you laugh, then give people a reason to stick around from the first frame.</p><ul><li><strong>Pull the best moments.</strong> Look for oddly specific takes, ridiculous, unexpected punchlines, or reactions that make the bit even better (like the bear moment).</li><li><strong>Make it visually interesting.</strong> Try a strong on-screen hook or a well-timed zoom if it makes the joke land harder. Think about what would catch your eye even with the sound off.</li><li><strong>Make a meme or a compilation.</strong> Turn a moment into a meme, or stitch together funny moments and make a compilation.</li><li><strong>Try a tweet-reply style edit.</strong> Write a short hook at the top of the screen, play the clip in the middle, and add a tweet-style reply at the bottom. The reply can be a funny reaction or a question that gets people to comment. We’ve seen this format drive strong engagement, so feel free to try it with your clip.</li></ul><p></p><p><strong>Rules</strong></p><ul><li>Your post&#39;s likes and comments must be turned on.</li><li>Do not edit the footage in a way that misrepresents the video, the guests, or MrBeast.</li><li>Clips running as a paid ad will be rejected (e.g. &#39;boosting&#39; your clip as a promoted post).</li><li>No engagement farming content. Videos should be genuinely entertaining and add value to viewers. Low quality posts will be rejected.</li><li>Do not use any logos, hashtags, watermarks, or content that is not affiliated with this campaign.</li><li>We review every post for botted views. Users who are flagged for fake views will be removed from the campaign and banned from Vyro.</li><li>Near the end of the campaign: if earnings for all clips exceed the budget remaining, payouts are evenly distributed across eligible clips.</li></ul>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": true,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/sBR54_45"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-19T17:16:53.973Z"
+        },
+        "startDate": "2026-12-19T17:16:53.973Z",
+        "endDate": "2027-01-02T14:00:00.000Z",
+        "isLocked": false,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 2,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or Tastebuds.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b23043156a74379f66d9fc8",
+        "createdAt": "2026-12-16T21:35:45.298Z",
+        "updatedAt": "2026-12-28T18:12:37.036Z",
+        "slug": "pat-ridge-viral-clips-fhUZa5Pk",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "Graceland Ranch",
+          "image": "https://cdn.vyro.com/HW2XKYxU/$HW2XKYxU.png"
+        },
+        "name": "Pat Ridge | Viral Clips",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "youtube",
+            "x",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 1.4,
+              "platformRates": {}
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 700,
+          "spent": 700,
+          "remaining": 0,
+          "platformReserves": {}
+        },
+        "visibility": "public",
+        "serviceModel": "managed",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "caption": "Name Pat Ridge. Recovery clips require #Recovery plus #SoberLiving or #Sobriety. House disputes require #Storytime and #Squatter. Drain clips require #DIY and #CloggedDrain. Dance clips need no additional topic tags.",
+            "hashtags": [
+              "#PatRidge",
+              "#GracelandRanch"
+            ],
+            "textOnScreen": "Show “Pat Ridge” in the first three seconds. Add accurate, readable subtitles without covering faces or app controls.",
+            "ftcDisclosureHashtags": [
+              "#VyroPartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p>Make Pat Ridge recognizable to someone who’s never seen him before. Pick one moment worth sending to a friend. It might be a hard question Pat answers honestly, a surprising turn in a conversation about recovery, or a joke that breaks the tension.</p><p></p><p>Open on the strongest line or reaction. Skip the intro. Give us enough context to understand what’s at stake, then stay through the payoff. If Pat changes his mind or takes back a comment, keep that part in.</p><p></p><p>Edit vertically in 9:16 with clear dialogue and accurate English captions. Show “Pat Ridge” early on screen, clear of the app controls. Write a caption specific to the moment and include #PatRidge.</p><p></p><p>Use only the supplied footage. Keep titles and cuts true to what happened. Don’t speculate about anyone’s sobriety, reveal private details, ridicule people in vulnerable moments, or promise treatment results. Give each post a distinct angle.</p>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "x": {
+                "mode": "paid_partnership"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            },
+            "requiredTaggedAccounts": {
+              "tiktok": [
+                "patrickridge"
+              ],
+              "youtube": [
+                "patrickridgetv"
+              ],
+              "instagram": [
+                "pat_ridge"
+              ]
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": true,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/ZYJqzYat"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-20T16:10:59.322Z"
+        },
+        "startDate": "2026-12-19T14:11:42.419Z",
+        "targetStartDate": "2026-12-19T14:00:00.000Z",
+        "endDate": "2026-12-31T14:00:00.000Z",
+        "isLocked": true,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 1.4,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or Graceland Ranch.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b231790592eb937c578e0b3",
+        "createdAt": "2026-12-16T22:58:24.978Z",
+        "updatedAt": "2026-12-28T18:12:37.838Z",
+        "slug": "nfl-premier-league-podcast-promotion-ty7guIMu",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "UNFILTERED SATIRE LLC",
+          "image": "https://cdn.vyro.com/BsGyFO0F/$BsGyFO0F.png"
+        },
+        "name": "NFL & Premier League Podcast Promotion",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "youtube",
+            "x",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 2.1,
+              "platformRates": {}
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 1400,
+          "spent": 1400,
+          "remaining": 0,
+          "platformReserves": {}
+        },
+        "visibility": "public",
+        "serviceModel": "managed",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [],
+            "ftcDisclosureHashtags": [
+              "#VyroPartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p>Hello - Broadly speaking we're looking for creators to clip our Podcast content and react and/or promote areas of the show. The show is satirical sports podcast focused on all sports but primarly NFL and premier league football. We're fine with you saying whatever you want for the most part, especially if you want to banter with us. Just keep it respectful.</p>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "x": {
+                "mode": "paid_partnership"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            },
+            "requiredTaggedAccounts": {
+              "tiktok": [
+                "pitchbefumble",
+                "tomryanlive",
+                "itstrevordarr"
+              ],
+              "youtube": [
+                "pitchbefumble"
+              ],
+              "instagram": [
+                "pitchbefumble",
+                "tomryanlive",
+                "itstrevordarr"
+              ]
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": true,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/mfB3wWvi"
+            },
+            {
+              "platform": "frame-io",
+              "title": "Source assets — NFL & Premier League Podcast Promotion",
+              "url": "https://f.io/mfB3wWvi"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-22T21:02:47.040Z"
+        },
+        "startDate": "2026-12-19T14:11:42.418Z",
+        "targetStartDate": "2026-12-19T14:00:00.000Z",
+        "endDate": "2026-12-31T14:00:00.000Z",
+        "isLocked": true,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 2.1,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or UNFILTERED SATIRE LLC.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b21af195bef30e6903862d0",
+        "createdAt": "2026-12-15T21:20:25.307Z",
+        "updatedAt": "2026-12-28T18:12:24.674Z",
+        "slug": "beast-games-3-episode-3-QmNdtg_z",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "Beast Games Season 3",
+          "image": "https://cdn.vyro.com/b31kxdwv/$b31kxdwv.png"
+        },
+        "name": "Beast Games 3 Episode 3",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "youtube",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 0.75,
+              "platformRates": {}
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 15667,
+          "spent": 15667,
+          "remaining": 0,
+          "platformReserves": {}
+        },
+        "visibility": "public",
+        "serviceModel": "enterprise",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [
+              "#beastgames3"
+            ],
+            "ftcDisclosureHashtags": [
+              "#mrbeastpartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "video": {
+            "minLength": 10
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p>Beast Games: World Champions is here! Help make Season 3 the most viral season yet. Post the best moments and memes from Episode 3 to earn your share of the budget. You have creative freedom to make what you think will go viral.</p><p></p><p>We&#39;ll launch a new campaign for every episode weekly, so check back to keep participating.</p><p></p><p><strong>Collab and story posts are NOT allowed.</strong></p><p></p><p><strong>Idea Starters</strong></p><ul><li>Spectacle: crazy sets, games and unbelievable challenges.</li><li>Humor: the funniest moments.</li><li>Emotion: storylines, eliminations, heroes and villains.</li><li>Memes, compilations, tweet-reply style, edits, etc.</li><li>Search Beast Games on social media to see what worked in Seasons 1 and 2.</li></ul><p><strong>Reminders</strong></p><ul><li>Your post&#39;s likes and comments must be turned on.</li><li>Do not make negative content, or edit footage in a way that misrepresents Beast Games, MrBeast or anyone featured.</li><li>No engagement farming or low-quality brainrot posts. Videos should be genuinely entertaining.</li><li>Do not use any logos, hashtags, watermarks, or content that is not affiliated with this campaign.</li><li>Clips running as a paid ad will be rejected (e.g. boosting your clip as a promoted post).</li><li>We review every post for botted views. Users flagged for fake views will be removed from the campaign and banned from Vyro.</li><li>Due to a high volume of submissions, reviews may take several days. Your views start counting as soon as you submit your post on Vyro, even before it&#39;s reviewed.</li><li>Near the end of the campaign: if earnings for all clips exceed the budget remaining, payouts are evenly distributed across eligible clips.</li></ul>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            },
+            {
+              "type": "INSTAGRAM_CAROUSEL",
+              "quantity": 1
+            },
+            {
+              "type": "INSTAGRAM_POST",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": false,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/QbEfsmJj"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-18T08:06:39.681Z"
+        },
+        "startDate": "2026-12-16T14:27:08.144Z",
+        "endDate": "2026-12-30T14:00:00.000Z",
+        "isLocked": true,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 0.75,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or Beast Games Season 3.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b21ae16228daef39cd91837",
+        "createdAt": "2026-12-15T21:16:06.281Z",
+        "updatedAt": "2026-12-28T18:12:22.165Z",
+        "slug": "beast-games-3-episode-2-HMqFykTw",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "Beast Games Season 3",
+          "image": "https://cdn.vyro.com/b31kxdwv/$b31kxdwv.png"
+        },
+        "name": "Beast Games 3 Episode 2",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "youtube",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 0.75
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 15667,
+          "spent": 15667,
+          "remaining": 0
+        },
+        "visibility": "public",
+        "serviceModel": "enterprise",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [
+              "#beastgames3"
+            ],
+            "ftcDisclosureHashtags": [
+              "#mrbeastpartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "video": {
+            "minLength": 10
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p>Beast Games: World Champions is here! Help make Season 3 the most viral season yet. Post the best moments and memes from Episode 2 to earn your share of the budget. You have creative freedom to make what you think will go viral.</p><p></p><p>We&#39;ll launch a new campaign for every episode weekly, so check back to keep participating.</p><p></p><p><strong>Collab and story posts are NOT allowed.</strong></p><p></p><p><strong>Idea Starters</strong></p><ul><li>Spectacle: crazy sets, games and unbelievable challenges.</li><li>Humor: the funniest moments.</li><li>Emotion: storylines, eliminations, heroes and villains.</li><li>Memes, compilations, tweet-reply style, edits, etc.</li><li>Search Beast Games on social media to see what worked in Seasons 1 and 2.</li></ul><p><strong>Reminders</strong></p><ul><li>Your post&#39;s likes and comments must be turned on.</li><li>Do not make negative content, or edit footage in a way that misrepresents Beast Games, MrBeast or anyone featured.</li><li>No engagement farming or low-quality brainrot posts. Videos should be genuinely entertaining.</li><li>Do not use any logos, hashtags, watermarks, or content that is not affiliated with this campaign.</li><li>Clips running as a paid ad will be rejected (e.g. boosting your clip as a promoted post).</li><li>We review every post for botted views. Users flagged for fake views will be removed from the campaign and banned from Vyro.</li><li>Due to a high volume of submissions, reviews may take several days. Your views start counting as soon as you submit your post on Vyro, even before it&#39;s reviewed.</li><li>Near the end of the campaign: if earnings for all clips exceed the budget remaining, payouts are evenly distributed across eligible clips.</li></ul>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            },
+            {
+              "type": "INSTAGRAM_CAROUSEL",
+              "quantity": 1
+            },
+            {
+              "type": "INSTAGRAM_POST",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": false,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/nvhvBtnT"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-17T18:09:51.462Z"
+        },
+        "startDate": "2026-12-16T14:26:44.723Z",
+        "endDate": "2026-12-30T14:00:00.000Z",
+        "isLocked": true,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 0.75,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or Beast Games Season 3.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b2196ccb891d9ce1eb7323b",
+        "createdAt": "2026-12-15T19:36:44.604Z",
+        "updatedAt": "2026-12-28T18:12:18.156Z",
+        "slug": "beast-games-3-episode-1-gr0_84bb",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "Beast Games Season 3",
+          "image": "https://cdn.vyro.com/b31kxdwv/$b31kxdwv.png"
+        },
+        "name": "Beast Games 3 Episode 1",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "youtube",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 0.75,
+              "platformRates": {}
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 15667,
+          "spent": 15667,
+          "remaining": 0,
+          "platformReserves": {}
+        },
+        "visibility": "public",
+        "serviceModel": "enterprise",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [
+              "#beastgames3"
+            ],
+            "ftcDisclosureHashtags": [
+              "#mrbeastpartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "video": {
+            "minLength": 10
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p>Beast Games: World Champions is here! Help make Season 3 the most viral season yet. Post the best moments and memes from Episode 1 to earn your share of the budget. You have creative freedom to make what you think will go viral.</p><p></p><p>We&#39;ll launch a new campaign for every episode weekly, so check back to keep participating.</p><p></p><p><strong>Collab and story posts are NOT allowed.</strong></p><p></p><p><strong>Idea Starters</strong></p><ul><li>Spectacle: crazy sets, games and unbelievable challenges.</li><li>Humor: the funniest moments.</li><li>Emotion: storylines, eliminations, heroes and villains.</li><li>Memes, compilations, tweet-reply style, edits, etc.</li><li>Search Beast Games on social media to see what worked in Seasons 1 and 2.</li></ul><p><strong>Reminders</strong></p><ul><li>Your post&#39;s likes and comments must be turned on.</li><li>Do not make negative content, or edit footage in a way that misrepresents Beast Games, MrBeast or anyone featured.</li><li>No engagement farming or low-quality brainrot posts. Videos should be genuinely entertaining.</li><li>Do not use any logos, hashtags, watermarks, or content that is not affiliated with this campaign.</li><li>Clips running as a paid ad will be rejected (e.g. boosting your clip as a promoted post).</li><li>We review every post for botted views. Users flagged for fake views will be removed from the campaign and banned from Vyro.</li><li>Due to a high volume of submissions, reviews may take several days. Your views start counting as soon as you submit your post on Vyro, even before it&#39;s reviewed.</li><li>Near the end of the campaign: if earnings for all clips exceed the budget remaining, payouts are evenly distributed across eligible clips.</li></ul>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            },
+            {
+              "type": "INSTAGRAM_CAROUSEL",
+              "quantity": 1
+            },
+            {
+              "type": "INSTAGRAM_POST",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": false,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/BYAeakkb"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-17T09:34:01.276Z"
+        },
+        "startDate": "2026-12-16T14:26:22.826Z",
+        "endDate": "2026-12-30T14:00:00.000Z",
+        "isLocked": true,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 0.75,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or Beast Games Season 3.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b00bb01cd67ba89fe3b1b37",
+        "createdAt": "2026-11-20T21:26:25.415Z",
+        "updatedAt": "2026-12-28T18:11:30.402Z",
+        "slug": "arctic-midnight-frost-xP8wGlD8",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "ANFAR USA INC.",
+          "image": "https://cdn.vyro.com/XBfl7yec/$XBfl7yec.png"
+        },
+        "name": "Anfar Midnight Forst Series",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "youtube",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 1.75,
+              "platformRates": {}
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 1050,
+          "spent": 401.3,
+          "remaining": 648.7,
+          "platformReserves": {
+            "tiktok": {
+              "value": 350,
+              "spent": 169.87,
+              "closedAt": null,
+              "status": "open"
+            },
+            "youtube": {
+              "value": 350,
+              "spent": 0,
+              "closedAt": null,
+              "status": "open"
+            },
+            "instagram": {
+              "value": 350,
+              "spent": 231.43,
+              "closedAt": null,
+              "status": "open"
+            }
+          },
+          "poolStatus": "closed"
+        },
+        "visibility": "public",
+        "serviceModel": "managed",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "caption": "Midnight Frost Arctic or Eclipse? ❄️ Arctic: watery, juicy pear & pineapple, black pepper. 🌑 Eclipse: citrus, lavender & sea salt into warm vanilla. Two new extraits by Anfar London, from a house with 75 years of fragrance heritage. Which one's yours?",
+            "hashtags": [
+              "#Midnightfrost",
+              "#anfar",
+              "#FragranceHeritage",
+              "#perfumes"
+            ],
+            "textOnScreen": "Anfar Midnight Frost Series",
+            "ftcDisclosureHashtags": [
+              "#VyroPartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "video": {
+            "minLength": 20
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p><strong>Campaign:</strong> Midnight Frost Arctic &amp; Eclipse — 75 Years Behind Us. A New Era Ahead.</p><p><strong>Brand:</strong> Anfar London</p><p><strong>Hero products:</strong> Midnight Frost Arctic and Midnight Frost Eclipse (Extrait de Parfum, unisex, 95 ml)</p><p><strong>Perfumer:</strong> Ahmedullah Anfar</p><p><strong>1. The goal</strong></p><p>Make viewers want Midnight Frost Arctic and Eclipse. The bottles are the stars of every video. Anfar's 75-year heritage is the reason to trust them, not the main subject.</p><p><strong>2. Key message</strong></p><p>Two new Midnight Frost extraits by Anfar London, made by a house that has worked with fragrance since 1950. Both are fresh and clean, and each has its own personality:</p><ul><li><strong>Midnight Frost Arctic: watery, fruity and crisp.</strong></li><li>Opens with watery notes, apple, jasmine and green galbanum. The heart brings juicy pear and pineapple with lily of the valley and a touch of black pepper. It dries down to cedarwood, amber and musk.</li><li><em>Talking point: icy freshness with a juicy, peppery twist.</em></li><li><strong>Midnight Frost Eclipse: bright, aromatic and warm.</strong></li><li>Opens with mineral amber, apple, grapefruit, Italian bergamot and melon. The heart moves to cypress, lavender, coconut, pear and sea salt. It dries down warm, with vanilla, cedarwood, benzoin, Ambrofix and tonka bean.</li><li><em>Talking point: fresh up top, a salty-aromatic heart, a creamy vanilla-woody finish.</em></li></ul><p><strong>3. Video structure (20–35 sec)</strong></p><ol><li><strong>Hook (0–3s):</strong> Show Arctic and Eclipse on screen in the first second. Suggested hook: <em>\"Two new Midnight Frost drops, from a perfume house that started in 1950.\"</em></li><li><strong>Product reveal (3–10s):</strong> Close-ups of both bottles, caps, labels and spray shots.</li><li><strong>Heritage (10–15s):</strong> One quick beat: 75+ years of Anfar, Arabian perfumery roots, French-inspired craft.</li></ol><ul><li><strong>Meet the pair (15–28s):</strong>Arctic: <em>\"Watery, juicy pear and pineapple, a hint of black pepper, cedar and musk.\"</em></li><li>Eclipse: <em>\"Bright citrus and melon, cypress, lavender and sea salt, then warm vanilla and tonka.\"</em></li></ul><ol><li><strong>Closing (last 3–5s):</strong> Both bottles together, then the end line: <em>\"Midnight Frost Arctic &amp; Eclipse. 75 years of heritage. A new era of fragrance.\"</em></li></ol><p><strong>4. Video requirements</strong></p><ul><li>Vertical 9:16, 20–35 seconds. For TikTok, Instagram Reels and YouTube Shorts.</li><li>Use the official launch footage provided.</li><li>The product must be visible in the first 3 seconds and in at least half of the video.</li><li>Say the full product names clearly: \"Midnight Frost Arctic\" and \"Midnight Frost Eclipse.\"</li><li>Only mention the official notes listed above.</li><li>Natural voiceover or storytelling, with subtitles throughout.</li><li>End on both bottles together.</li></ul><p><strong>5. Creative direction</strong></p><ul><li>Luxury, cinematic and modern.</li><li>Colors move from warm heritage tones to the cool blue, black and silver of Midnight Frost.</li><li>Visual cues that fit the notes (optional): water and ice for Arctic; citrus, sea salt and soft warm light for Eclipse.</li><li>Use creator and crowd footage to build desire for the bottles, not as an event recap.</li><li>Shoot bottles in sharp focus with good light. Don't use filters that change the bottle colors.</li></ul><p><strong>6. Important rules</strong></p><ul><li>Don't claim personal product experience unless it's genuine.</li><li>Don't invent reviews, compliments or endorsements, and don't make your own claims about longevity or projection.</li><li>Don't suggest Midnight Frost itself is 75 years old. The heritage belongs to Anfar, the house.</li><li>Don't describe Arctic and Eclipse simply as day and night fragrances. They are two personalities of the same line.</li><li>Don't compare them to designer fragrances or call them dupes.</li><li>Don't mix them up with other Midnight Frost editions (Tangerine, Intense).</li><li></li></ul>",
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            },
+            "requiredTaggedAccounts": {
+              "tiktok": [
+                "anfar.usa",
+                "oudhalanfar"
+              ],
+              "youtube": [
+                "oudhalanfar"
+              ],
+              "instagram": [
+                "anfar.usa",
+                "oudh.al.anfar"
+              ]
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": true,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/2L4jaEfY"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-16T14:02:12.461Z"
+        },
+        "startDate": "2026-12-16T14:02:12.461Z",
+        "targetStartDate": "2026-12-16T14:00:00.000Z",
+        "endDate": "2026-12-30T14:00:00.000Z",
+        "isLocked": false,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 1.75,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or ANFAR USA INC..",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b22052a5bef30e690389704",
+        "createdAt": "2026-12-16T03:27:38.578Z",
+        "updatedAt": "2026-12-28T18:12:28.917Z",
+        "slug": "upside-foods-segment-1-vs-1-000-000-000-futuristic-tech-dldMoS43",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "UPSIDE Foods",
+          "image": "https://cdn.vyro.com/rJmz12sM/$rJmz12sM.png"
+        },
+        "name": "UPSIDE Foods Segment:  $1 vs $1,000,000,000 Futuristic Tech!",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "youtube",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 1.5,
+              "platformRates": {}
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 9000,
+          "spent": 8435.26,
+          "remaining": 564.74,
+          "platformReserves": {}
+        },
+        "visibility": "public",
+        "serviceModel": "enterprise",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [],
+            "ftcDisclosureHashtags": [
+              "#paidpartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<h3>Background</h3><p>UPSIDE Foods is the leading cultivated meat company, making it possible to eat real meat without killing animals by pioneering advanced science and technology.</p><p><strong>Mission Statement:</strong> The problem with meat isn’t meat. It’s how meat is made. Killing animals has always been the only way to get meat to your plate. It doesn’t have to be. By rethinking meat from the source, it’s UPSIDE’s ambition to make it actually good for people, animals and the planet. UPSIDE is building a new system that moves meat forward by leaving animals behind. No cages. No diseases. Not a compromise or an alternative. Just real meat, made right from the start.</p><p></p><p><strong>Story posts are NOT allowed.</strong></p><p></p><p>You must tag the UPSIDE Foods account on each platform.<strong> DO NOT collab with any other accounts</strong>:</p><p>Instagram: <a href=\"https://www.instagram.com/upsidefoods/\" rel=\"noopener noreferrer\" target=\"_blank\">https://www.instagram.com/upsidefoods/</a></p><p>TikTok: <a href=\"https://www.tiktok.com/@upsidefoods\" rel=\"noopener noreferrer\" target=\"_blank\">https://www.tiktok.com/@upsidefoods</a></p><p>YouTube: <a href=\"https://www.youtube.com/@eatupsidefoods\" rel=\"noopener noreferrer\" target=\"_blank\">https://www.youtube.com/@eatupsidefoods</a></p><h3>Details</h3><p>In ‘$1 vs $1,000,000,000 Futuristic Tech!’ MrBeast explores cutting-edge technologies, including a visit to UPSIDE Foods, where the team makes cultivated chicken. We want you to pull the strongest moments from that tour and turn them into clips that get people curious about what UPSIDE Foods is doing.</p><p></p><p>The content folder contains the UPSIDE Foods segment. <strong>Only clip from this segment.</strong> You don’t need to watch the full MrBeast video.</p><p></p><h3><strong>Creative Direction:</strong></h3><p>Have fun with this one. Keep it positive and imagine you’re scrolling your own feed. What would make you stop, turn the sound on, watch the whole clip, and send it to a friend? Start with a moment that makes you laugh, surprises you, or makes you want to know what happens next.</p><ul><li><strong>Pull the strongest moments.</strong> Look for surprising parts of the tour, funny reactions, or moments that make it easy to understand what UPSIDE Foods does. Get to the good part quickly while giving viewers enough context to follow it.</li><li><strong>Make it visually interesting.</strong> Try a strong on-screen hook or a well-timed zoom if it draws attention to what’s happening. Think about what would catch your eye even with the sound off.</li><li><strong>Make a meme or a compilation.</strong> Turn a reaction into a meme, or cut together a few of the funniest or most surprising moments from the visit.</li><li><strong>Try a tweet-reply style edit.</strong> Write a short hook at the top of the screen, play the clip in the middle, and add a tweet-style reply at the bottom. The reply can be a funny reaction or a question that gets people to comment. We’ve seen this format drive strong engagement, so feel free to try it.</li></ul><p></p><h3><strong>Mandatory caption:</strong></h3><p><strong>Messaging Do’s</strong></p><ul><li>Say, “UPSIDE Chicken” or “UPSIDE cultivated chicken”</li></ul><p></p><p><strong>Messaging Don’t’s</strong></p><ul><li>Do not use the terms, “vegan”, “vegetarian”, or “plant-based”</li><li>No health, nutrition or safety claims</li><li>No claims of being able to buy it in retail (no &quot;now in grocery stores&quot;). Right now it&#39;s only a handful of restaurants.</li></ul><p></p><p><strong>Suggested messaging</strong></p><ul><li>Make Meat Right</li><li>UPSIDE chicken tastes like chicken – because it is chicken.</li><li>Made with real chicken, supercharged with plants.</li><li>UPSIDE cultivated chicken is real chicken, made differently – grown from chicken cells rather than killing chickens.</li><li>At scale, cultivated meat may dramatically reduce the environmental impact of meat, decreasing land use and emissions by over 90% compared to conventional.</li><li>UPSIDE has cracked the code on scaling cultivated meat production to make it more accessible and more affordable.</li><li>UPSIDE is helping build a more sustainable and scalable food system through cellular agriculture.</li><li>It&#39;s not about replacing real meat. It&#39;s about rethinking how it’s made.</li></ul><p></p><p><strong>Example captions</strong></p><ul><li>Their making 1 million lbs of chicken a year, without killing a single chicken 🤯</li><li>We be killing 80 billion chickens a year bro</li><li>1 MILLION lbs of chicken meat—from ONE SINGLE egg bro 🤯</li><li>Nick DiGiovanna’s slinging lab-grown chicken sandwiches for MrBeast! Can he tell which is which?</li><li>Which came first, the chicken or the egg?</li><li>MrBeast is hyped on lab-grown meat</li><li>ngl this looks delicious</li><li>MrBeast tasted UPSIDE cultivated chicken and his reaction…</li><li>1M lbs of UPSIDE Chicken without a single bird harmed?</li><li>Can MrBeast actually tell UPSIDE cultivated chicken apart?</li><li>MrBeast ate chicken that never came from a farm and his face said it all.</li><li>This is not a chicken substitute. It’s the future.</li><li>Everything I thought about “lab-grown meat” is wrong.</li><li>Forget what you think you know about “lab-grown” meat.</li><li>Could you tell the difference?</li><li>Same taste. Real chicken. No suffering. What’s not to love?</li><li>Chicken just got a plot twist. Real chicken without suffering.</li><li>Sounds fake but the chicken is real.</li><li>Scientists really looked at a chicken like, &quot;We can do better.”</li><li>Bro said, &quot;What if we just grew the chicken?&quot; UPSIDE Chicken is changing the game.</li><li>Is this the best chicken since chicken?</li><li>Factory farms don’t want you to see this.</li></ul><p></p><p><strong>Reminders</strong></p><ul><li>Your post&#39;s likes and comments must be turned on.</li><li>Any unaffiliated watermarks and logos displayed on screen will be rejected.</li><li>All content must come exclusively from the materials provided in the content folders.</li><li>Do not create negative or misleading content about the show, UPSIDE Foods, or cultivated meat.</li><li>Do not use any logos, hashtags, or content that is not affiliated with this campaign.</li><li>Clips running as paid ads will be rejected (e.g., boosting your post as a promoted ad).</li><li>We review all posts for inauthentic engagement. Accounts flagged for artificial views or activity may be removed from the campaign.</li><li>Due to a high volume of submissions, review times may take several days. Your performance will still be tracked from the time of submission.</li><li>Near the end of the campaign: if total earnings exceed the remaining budget, payouts may be distributed across eligible clips.</li><li>In the event of any conflict between the terms and conditions of this Brief and the Vyro Clipper</li><li>Terms &amp; Conditions (currently found here: <a href=\"https://www.vyro.com/clipper-terms\" rel=\"noopener noreferrer\" target=\"_blank\">https://www.vyro.com/clipper-terms</a>), the terms and conditions of this Brief shall govern.</li></ul>",
+          "disabledStandardReminders": [],
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "youtube": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            },
+            "requiredTaggedAccounts": {
+              "tiktok": [
+                "upsidefoods"
+              ],
+              "youtube": [
+                "eatupsidefoods"
+              ],
+              "instagram": [
+                "upsidefoods"
+              ]
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": true,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/Vhx0CeSC"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-25T05:12:24.121Z"
+        },
+        "startDate": "2026-12-16T03:42:54.322Z",
+        "endDate": "2026-12-29T14:00:00.000Z",
+        "isLocked": true,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 1.5,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or UPSIDE Foods.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b1cfa41a6f1f61fb03e2be3",
+        "createdAt": "2026-12-12T07:39:45.914Z",
+        "updatedAt": "2026-12-28T18:11:34.263Z",
+        "slug": "smitty-the-goat-viral-clips-sgzOEsMh",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "SMITTY WEALTH ENTERPRISES LLC",
+          "image": "https://cdn.vyro.com/QOjKzFDu/$QOjKzFDu.png"
+        },
+        "name": "Smitty The Goat Viral Clips",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "youtube",
+            "tiktok",
+            "x",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 2.1,
+              "platformRates": {}
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 1400,
+          "spent": 430.3,
+          "remaining": 969.7,
+          "platformReserves": {
+            "youtube": {
+              "value": 350,
+              "spent": 24.2,
+              "closedAt": null,
+              "status": "open"
+            },
+            "tiktok": {
+              "value": 175,
+              "spent": 83.15,
+              "closedAt": null,
+              "status": "open"
+            },
+            "x": {
+              "value": 175,
+              "spent": 175,
+              "closedAt": "2026-12-18T04:10:01.026Z",
+              "status": "closed"
+            },
+            "instagram": {
+              "value": 350,
+              "spent": 147.95,
+              "closedAt": null,
+              "status": "open"
+            }
+          },
+          "poolStatus": "open"
+        },
+        "visibility": "public",
+        "serviceModel": "managed",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "hashtags": [],
+            "textOnScreen": "(YouTube simbol ) YT : Smittythegoat",
+            "ftcDisclosureHashtags": [
+              "#VyroPartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p>Kenny \"Smitty\" Smith is entrepreneur from Chicago  who started with $3000 to his name build a 8 figure business and has coached 6,000+ people on business credit, funding and scaling a businesses on marketing and making money online ..... We want short clips from his YouTube vlogs and all his podcasts and  his instagram we want people to watch his free classes and follow him on YT and IG</p><p></p><p><strong>What to make:</strong></p><ul><li>Vertical clips, 20 to 60 seconds, for TikTok, Instagram Reels and YouTube Shorts</li><li>Pull one clear lesson per clip: business credit, funding, getting clients, ads, scaling past $20K a month</li><li>Hook in the first 3 seconds: a bold line Kenny says, sonething viral  a question, or a mistake people make</li><li>Captions on every clip (big, easy to read, centered)</li><li>On-screen text near the end: <strong>@_<em>smittythegoat_</em></strong></li><li>Caption ends with: Follow &amp; link in his bio</li></ul><p></p><p></p><p><strong>Brand guidelines:</strong></p><ul><li>Keep Kenny's real voice and energy. Don't cut his words to change the meaning</li><li>Clean look: black, white and gold work best. No cheesy stock footage or money-rain effects</li><li>Tag @<em>smittythegoat</em> and turn on collab posts when you can</li></ul><p></p><p></p><p><strong>Do NOT:</strong></p><ul><li>Make income promises or say anyone will get rich, get funded or raise their score</li><li>Show bank balances, stacks of cash or screenshots of earnings</li><li>Add music with explicit lyrics</li><li>Use other creators' clips or AI voice of Kenny</li></ul><p></p><p></p><p><strong>Tips that win:</strong></p><ul><li>Start mid-sentence on the strongest line, not the intro</li><li>Stories beat lectures: the ATM, the credit comeback, a student breakthrough</li><li>One idea per clip. If it needs two points, make two clips</li><li>Test 2 or 3 hooks on the same lesson</li></ul><p></p><p></p><p><strong>Links:</strong></p><ul><li>Source videos: https://www.youtube.com/@smittythegoat</li><li>Kenny's Instagram: instagram.com/<em>smittythegoat</em></li></ul><p></p><p></p><p><strong>Notes:</strong> Clips must stay up at least 30-45 days Questions? Message us in Vyro.</p><p></p><p></p><p>The \"no income promises\" part matters. Finance clips with money claims get flagged.</p>",
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "youtube": {
+                "mode": "either"
+              },
+              "tiktok": {
+                "mode": "either"
+              },
+              "x": {
+                "mode": "paid_partnership"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": true,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/cqx1s9nI"
+            },
+            {
+              "url": "https://f.io/cqx1s9nI"
+            },
+            {
+              "platform": "frame-io",
+              "title": "Source assets — Smitty The Goat Viral Clips",
+              "url": "https://f.io/cqx1s9nI"
+            }
+          ]
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-15T14:05:01.771Z"
+        },
+        "startDate": "2026-12-15T14:05:01.771Z",
+        "targetStartDate": "2026-12-15T14:00:00.000Z",
+        "endDate": "2026-12-29T14:00:00.000Z",
+        "isLocked": false,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "enrolled": false,
+        "restrictions": [],
+        "headlineRate": 2.1,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or SMITTY WEALTH ENTERPRISES LLC.",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      },
+      {
+        "id": "6b19958f825c59fa26a9c074",
+        "createdAt": "2026-12-09T17:53:19.626Z",
+        "updatedAt": "2026-12-28T18:12:17.553Z",
+        "slug": "ask-the-dentist-dr-lisa-creaven-jchAKcOy",
+        "type": "clipping",
+        "goal": "views",
+        "workspace": {
+          "name": "Made By Dentists, Inc."
+        },
+        "name": "Ask the Dentist: Dr. Lisa Creaven, Part 2",
+        "targeting": {
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "tiktok",
+            "instagram"
+          ]
+        },
+        "payoutConfig": {
+          "rules": [
+            {
+              "type": "CPM",
+              "rate": 1.4
+            }
+          ],
+          "creatorEarningsCapCents": null
+        },
+        "budget": {
+          "value": 1260,
+          "spent": 1025.86,
+          "remaining": 234.14
+        },
+        "visibility": "public",
+        "serviceModel": "managed",
+        "requirements": {
+          "logo": {
+            "urls": []
+          },
+          "text": {
+            "caption": "On TikTok and Instagram, tag @madebydentists in your caption. Name the topic, or quote her word for word. Don't add anything she doesn't say, e.g. \"Vaping and your gums. A dentist explains. @madebydentists\"",
+            "hashtags": [],
+            "textOnScreen": "Name her on screen when she first speaks: \"Dr. Lisa Creaven, Dentist & Founder of Made By Dentists\"",
+            "ftcDisclosureHashtags": [
+              "#VyroPartner"
+            ]
+          },
+          "audio": {
+            "links": []
+          },
+          "subtitles": {
+            "required": false
+          },
+          "video": {
+            "minLength": 15
+          },
+          "socialAccount": {
+            "requireFreshProfile": false
+          },
+          "brief": "<p>A practicing dentist says what most people only hear in the chair. Dr. Lisa Creaven, Dentist &amp; Founder of Made By Dentists, sat down for 11 short conversations on what patients get wrong about their mouths.</p><h3>What to do</h3><p>Cut the best moments from the videos in Media into short clips and post them as Instagram Reels or TikTok videos. Media has a long video (about 1 to 2 minutes) for each topic, plus short hook cuts. Open on her strongest line and let her do the talking.</p><h3>Start with these topics</h3><ul><li>Smoking and vaping</li><li>Toothbrush bacteria</li><li>Gum disease starts younger than you think</li><li>Diabetes, blood sugar and your gums</li><li>Flossing</li><li>Dry mouth</li><li>Hydroxyapatite</li></ul><h3>Other topics in Media</h3><ul><li>GLP-1s</li><li>ADHD</li><li>Xylitol</li><li>Manual vs sonic toothbrush</li></ul><h3>What works</h3><ul><li>Start on the stat or the myth she busts, not the setup.</li><li>Burn in captions. Most people watch on mute.</li><li>One topic per clip.</li></ul><h3>Captions</h3><p>Name the topic, or quote her word for word. Don't add anything she doesn't say.</p><ul><li>\"Vaping and your gums. A dentist explains. @madebydentists\"</li><li>\"How clean is your toothbrush? A dentist explains. @madebydentists\"</li><li>\"Gum disease isn't an old-person problem. A dentist explains. @madebydentists\"</li><li>\"Your gums and your blood sugar are linked. Dr. Lisa Creaven of @madebydentists explains.\"</li></ul><h3>Required</h3><ul><li>On TikTok and Instagram, tag @madebydentists in the caption.</li><li>Name her on screen when she first speaks: Dr. Lisa Creaven, Dentist &amp; Founder of Made By Dentists.</li></ul><h3>Hard lines</h3><p>Posts that break any of these will be rejected.</p><ul><li>Only use the videos in Media. Every clip opens on Dr. Lisa and stays on our footage.</li><li>No gameplay, film, TV, sport, fight or other third-party footage, before, during or alongside her. No split screens.</li><li>No sexual or suggestive images, and nothing violent or shocking.</li><li>No swearing in captions, on-screen text or audio. No music with explicit lyrics.</li><li>No AI of any kind: no AI-generated video, images, voiceover or avatars, and no AI voice, face or lip-sync edits of Dr. Lisa.</li><li>Only use what she says in the video. No added stats, health claims, cures or medical advice in captions, voiceover or on-screen text.</li><li>Don't cut her words so they mean something she didn't say.</li><li>Nothing negative about fluoride. Don't frame any clip as anti-fluoride, and don't caption hydroxyapatite clips as fluoride vs hydroxyapatite.</li><li>Don't name or show other oral-care brands.</li><li></li></ul>",
+          "minViewsPerClip": 5000,
+          "formats": [
+            {
+              "type": "INSTAGRAM_REEL",
+              "quantity": 1
+            }
+          ],
+          "platformRules": {
+            "ftcDisclosure": {
+              "tiktok": {
+                "mode": "either"
+              },
+              "instagram": {
+                "mode": "either"
+              }
+            },
+            "requiredTaggedAccounts": {
+              "tiktok": [
+                "madebydentists"
+              ],
+              "instagram": [
+                "madebydentists"
+              ]
+            }
+          },
+          "collaboration": {
+            "allowCollabAndTagging": false,
+            "allowStoryPosts": false
+          }
+        },
+        "media": {
+          "links": [
+            {
+              "url": "https://f.io/ctmtt7aA"
+            },
+            {
+              "platform": "frame-io",
+              "title": "Source assets — Ask the Dentist: Dr. Lisa Creaven, Part 2",
+              "url": "https://f.io/ctmtt7aA"
+            }
+          ]
+        },
+        "displayOption": {
+          "workspaceImage": "https://cdn.vyro.com/bUl3Fz_A/$bUl3Fz_A.png"
+        },
+        "status": {
+          "id": "active",
+          "timestamp": "2026-12-26T20:11:54.239Z"
+        },
+        "startDate": "2026-12-15T14:05:01.766Z",
+        "targetStartDate": "2026-12-15T14:00:00.000Z",
+        "endDate": "2026-12-29T14:00:00.000Z",
+        "isLocked": true,
+        "demographicsVisibleToBrand": false,
+        "leaderboardUsernamesHidden": false,
+        "creatorPreferences": {
+          "minFollowers": 1000
+        },
+        "enrolled": false,
+        "restrictions": [
+          {
+            "reason": "platform",
+            "platforms": [
+              "tiktok",
+              "instagram"
+            ]
+          },
+          {
+            "reason": "followers",
+            "minFollowers": 1000
+          }
+        ],
+        "headlineRate": 1.4,
+        "headlineRateIsRange": false,
+        "reminders": [
+          {
+            "group": "do",
+            "rule": "Keep your post's likes and comments on.",
+            "source": "standard",
+            "key": "likes-comments-on"
+          },
+          {
+            "group": "avoid",
+            "rule": "Edits that misrepresent the video or Made By Dentists, Inc..",
+            "source": "standard",
+            "key": "misrepresentation"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Running clips as paid ads or boosted posts. These are rejected.",
+            "source": "standard",
+            "key": "paid-ads"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Engagement farming or low-quality posts. These are rejected.",
+            "source": "standard",
+            "key": "engagement-farming"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Logos, hashtags, watermarks or content not affiliated with this campaign.",
+            "source": "standard",
+            "key": "unaffiliated-content"
+          },
+          {
+            "group": "strictly-prohibited",
+            "rule": "Botted or fake views. Every post is reviewed, and flagged accounts are removed and banned.",
+            "source": "standard",
+            "key": "fake-views"
+          },
+          {
+            "group": "payouts",
+            "rule": "If total earnings exceed the remaining budget near the end, payouts split evenly across eligible clips.",
+            "source": "standard",
+            "key": "payout-split"
+          }
+        ]
+      }
+    ],
+    "meta_page1": {
+      "items": {
+        "totalItems": 16,
+        "limit": 12,
+        "begins": 1,
+        "ends": 12
+      },
+      "page": {
+        "current": 1,
+        "previous": null,
+        "next": 2,
+        "totalPages": 2,
+        "size": 12
+      }
+    },
+    "meta_page2": {
+      "items": {
+        "totalItems": 16,
+        "limit": 12,
+        "begins": 13,
+        "ends": 16
+      },
+      "page": {
+        "current": 2,
+        "previous": 1,
+        "next": null,
+        "totalPages": 2,
+        "size": 4
+      }
+    }
+  }
+}

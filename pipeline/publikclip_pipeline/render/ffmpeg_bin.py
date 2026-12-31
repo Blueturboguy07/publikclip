@@ -15,12 +15,73 @@ import os
 import platform
 import shutil
 import subprocess
+import threading
+import time
 import zipfile
 from functools import lru_cache
 from pathlib import Path
 
 from .. import config
 from ..jobs.queue import whole_file
+
+
+class Stuck(RuntimeError):
+    """ffmpeg did not come to an end in its time and was stopped."""
+
+
+def run(args: list[str], limit_s: float, what: str, **more) -> subprocess.CompletedProcess:
+    """`subprocess.run` with a time limit that ends with an error in plain words. (ffmpeg 9.1 never ends when it encodes a pure
+    tone to mono AAC at 192 kb/s.)"""
+    more.setdefault("stdin", subprocess.DEVNULL)
+    if more.get("text"):
+        more.setdefault("encoding", "utf-8")
+        more.setdefault("errors", "replace")
+    if "input" in more:
+        more.pop("stdin")
+    try:
+        return subprocess.run(args, timeout=limit_s, **more)
+    except subprocess.TimeoutExpired as err:
+        raise Stuck(f"{what}: ffmpeg did not finish within {limit_s:.0f} s and was stopped.") from err
+
+
+class ReadLimit:
+    """Stops a process that gives nothing for `limit_s` while somebody waits for its output. The time that the reader takes
+    for its own work does not count."""
+
+    def __init__(self, proc: subprocess.Popen, limit_s: float, what: str):
+        self.proc, self.limit_s, self.what = proc, limit_s, what
+        self.stuck = False
+        self._since: float | None = None
+        self._end = threading.Event()
+        threading.Thread(target=self._watch, daemon=True).start()
+
+    def _watch(self) -> None:
+        while not self._end.wait(min(1.0, self.limit_s / 4)):
+            since = self._since
+            if since is not None and time.monotonic() - since > self.limit_s:
+                self.stuck = True
+                self.proc.kill()
+                return
+
+    def read(self, size: int) -> bytes:
+        self._since = time.monotonic()
+        try:
+            got = self.proc.stdout.read(size)
+        finally:
+            self._since = None
+        if self.stuck:
+            raise Stuck(f"{self.what}: ffmpeg gave nothing for {self.limit_s:.0f} s and was stopped.")
+        return got
+
+    def close(self) -> None:
+        self._end.set()
+        self.proc.stdout.close()
+        try:
+            self.proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait()
+
 
 _KEG_CANDIDATES = [
     "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",
@@ -32,31 +93,47 @@ _KEG_CANDIDATES = [
 # PUBLIKCLIP_HOME/bin so end users never touch Homebrew.
 _STATIC_BASE = "https://ffmpeg.martin-riedl.de/redirect/latest/macos/{arch}/release/{tool}.zip"
 
-# Static Windows build with libass: BtbN's GPL build ships ffmpeg.exe and
-# ffprobe.exe (with the subtitles filter) in one zip under a stable
-# latest-release URL. ~80 MB once, into PUBLIKCLIP_HOME/bin.
+# Static Windows builds with libass, asked in this order. Each zip ships
+# ffmpeg.exe and ffprobe.exe (with the subtitles filter), ~100 to 200 MB once,
+# into PUBLIKCLIP_HOME/bin. The first address is BtbN's fixed "latest" tag:
+# "releases/latest/download" points at the newest daily build, whose files
+# carry other names, so it answers 404 for part of every day. The fixed tag is
+# refilled once a day, and the second site covers those minutes.
 _STATIC_WINDOWS = (
-    "https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/"
-    "ffmpeg-master-latest-win64-gpl.zip"
+    "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/"
+    "ffmpeg-master-latest-win64-gpl.zip",
+    "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
 )
 
 _EXE = ".exe" if platform.system() == "Windows" else ""
 
 
-def _has_subtitles_filter(binary: str) -> bool:
+class _Unsure(Exception):
+    """What was found while an ffmpeg could not be asked. An error is not kept: the next clip asks again (HS8)."""
+
+
+def _has_subtitles_filter(binary: str) -> bool | None:
+    """None: it could not be asked."""
     try:
         proc = subprocess.run(
             [binary, "-hide_banner", "-filters"],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
         )
     except (OSError, subprocess.TimeoutExpired):
-        return False
-    return " subtitles " in proc.stdout
+        return None
+    return " subtitles " in proc.stdout if proc.returncode >= 0 else None
+
+
+def resolve() -> tuple[str, bool]:
+    """(ffmpeg_path, has_subtitles)."""
+    try:
+        return _resolve()
+    except _Unsure as found:
+        return found.args[0]
 
 
 @lru_cache(maxsize=1)
-def resolve() -> tuple[str, bool]:
-    """(ffmpeg_path, has_subtitles)."""
+def _resolve() -> tuple[str, bool]:
     candidates: list[str] = []
     env = os.environ.get("PUBLIKCLIP_FFMPEG")
     if env:
@@ -75,15 +152,26 @@ def resolve() -> tuple[str, bool]:
         candidates.append(path_ffmpeg)
 
     fallback: str | None = None
+    unsure = False
     for cand in candidates:
         if not os.path.exists(cand):
             continue
         fallback = fallback or cand
-        if _has_subtitles_filter(cand):
-            return _export_to_path(cand), True
+        has = _has_subtitles_filter(cand)
+        if has:
+            found = (_export_to_path(cand), True)
+            if unsure:
+                raise _Unsure(found)
+            return found
+        unsure = unsure or has is None
+    if unsure and fallback:
+        raise _Unsure((_export_to_path(fallback), False))
     if fallback:
         return _export_to_path(fallback), False
     return "ffmpeg", False
+
+
+resolve.cache_clear = _resolve.cache_clear
 
 
 def _export_to_path(binary: str) -> str:
@@ -180,9 +268,13 @@ def _ensure_capable_windows(progress) -> bool:
         return True
     if progress:
         progress(-1, "Downloading ffmpeg (one-time, caption support)…")
+    return any(_fetch_windows(url, wanted) for url in _STATIC_WINDOWS)
+
+
+def _fetch_windows(url: str, wanted: dict[str, Path]) -> bool:
     zpath = config.bin_dir() / "ffmpeg-static.zip"
     try:
-        if not _download(_STATIC_WINDOWS, zpath):
+        if not _download(url, zpath):
             return False
         with zipfile.ZipFile(zpath) as zf:
             for name in zf.namelist():

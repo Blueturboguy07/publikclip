@@ -12,16 +12,18 @@ mode differ from what the run produced.
 from __future__ import annotations
 
 import json
-import subprocess
+import os
 from pathlib import Path
 
-from .. import config
+from .. import config, mild_words
 from ..audio_library import library as audio_lib
 from ..captions import ass as ass_mod
 from ..jobs import queue
+from ..jobs.queue import REPLACE_WAIT_S
 from ..render import ffmpeg_bin, renderer
-from . import audio_suggest, store
-from .timeline import AudioItem, ClipEdit, TimeRemap, detect_dead_space, keep_ranges
+from ..render.evidence import file_sha256, write_render_evidence
+from . import audio_suggest, auto_replay, store
+from .timeline import AudioItem, ClipEdit, TimeRemap, detect_dead_space, edit_hash, keep_ranges
 
 # sidechaincompress presets keyed by the clip's music-brief duck_intensity
 # (threshold is LINEAR 0..1 — lower fires on quieter speech; ratio is the
@@ -52,6 +54,15 @@ def _load_camera(job_dir: Path) -> dict:
     return clips if "trajectories" in clips else _load_stage(job_dir, "camera")
 
 
+def _masks_swears(job_dir: Path) -> bool:
+    """Whether this job masks strong swear words; a job without readable settings uses the default (on)."""
+    try:
+        s = config.Settings.from_json(queue.read_json_compat(job_dir / "settings.json"))
+    except (OSError, ValueError, TypeError):
+        return True
+    return s.mask_swears and s.autoclip.get("mask_swears") is not False
+
+
 def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
     """Everything the timeline UI needs, in one JSON blob."""
     ingest = _load_stage(job_dir, "ingest")
@@ -59,11 +70,16 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
     events = _load_stage(job_dir, "events")
     score = _load_stage(job_dir, "score")
     clip = score["clips"][clip_idx]
-    edit = store.edit_for_clip(job_dir, clip_idx, clip)
+    render_data, render_entry = store.render_entry(job_dir, clip_idx)
+    edit = store.edit_for_clip(job_dir, clip_idx, clip, render_data, render_entry)
+    automatic = auto_replay.is_automatic(render_data, render_entry)
+    source = auto_replay.read_source(render_entry) if automatic else None
+    baseline = auto_replay.defaults(render_entry, source) if automatic else edit
+    source_ranges = auto_replay.source_ranges(source["entry"] if source else render_entry) if automatic else None
 
     duration = float(ingest["probe"]["duration_sec"])
-    win_a = max(0.0, edit.start - pad)
-    win_b = min(duration, edit.end + pad)
+    win_a = max(0.0, baseline.start - pad)
+    win_b = min(duration, baseline.end + pad)
 
     words = [
         {"word": w["word"], "start": w["start"], "end": w["end"], "speaker": w.get("speaker", 0)}
@@ -81,15 +97,37 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
     all_words = [
         w for seg in diarize["segments"] for w in seg.get("words", [])
     ]
-    cuts = detect_dead_space(all_words, events["timeline"], edit.start, edit.end)
+    if automatic:
+        cuts = auto_replay.extra_cuts(all_words, events["timeline"], ClipEdit(win_a, win_b))
+    else:
+        cuts = detect_dead_space(all_words, events["timeline"], edit.start, edit.end)
 
     trajectory = None
     if (job_dir / "camera.json").exists():
         cam = _load_camera(job_dir)
         traj_file = cam.get("trajectories", {}).get(str(clip_idx))
         if traj_file and Path(traj_file).exists():
-            t = json.loads(Path(traj_file).read_text())
+            t = json.loads(Path(traj_file).read_text(encoding="utf-8"))
+            t = _full_screen(t, int(ingest["probe"]["height"]))
             trajectory = {"fps": t.get("fps", 25), "frames": t.get("frames", [])}
+
+    raw_rendered_path = render_entry.get("path") if isinstance(render_entry, dict) else None
+    rendered_path = (
+        str(raw_rendered_path)
+        if raw_rendered_path and Path(str(raw_rendered_path)).is_file()
+        else None
+    )
+    saved_edit = store.has_saved_edit(job_dir, clip_idx)
+    current_hash = edit_hash(edit)
+    raw_rendered_hash = render_entry.get("edit_hash") if isinstance(render_entry, dict) else None
+    rendered_edit_hash = str(raw_rendered_hash) if isinstance(raw_rendered_hash, str) and raw_rendered_hash else None
+    if not rendered_path:
+        render_current = False
+    elif saved_edit:
+        # Older render entry without an edit_hash plus an existing saved edit counts as not rendered.
+        render_current = bool(rendered_edit_hash) and rendered_edit_hash == current_hash
+    else:
+        render_current = True
 
     return {
         "clip_index": clip_idx,
@@ -99,12 +137,27 @@ def context_for_clip(job_dir: Path, clip_idx: int, pad: float = 45.0) -> dict:
         "trajectory": trajectory,
         "source_duration": duration,
         "edit": edit.to_json(),
-        "words": words,
+        "has_saved_edit": saved_edit,
+        "edit_hash": current_hash,
+        "rendered_path": rendered_path,
+        "rendered_edit_hash": rendered_edit_hash,
+        "render_current": render_current,
+        "words": mild_words.mask_words(words, mask_swears=_masks_swears(job_dir)),
         "rms": rms,
         "rms_grid": grid,
         "events": clip_events,
         "auto_cuts": cuts,
-        "run_caption_preset": _load_clips(job_dir).get("caption_preset", "classic"),
+        "run_caption_preset": (source["entry"] if source else render_entry).get("caption_look")
+                              if automatic else render_data.get("caption_preset", "classic"),
+        **({
+            "automatic_ranges": source_ranges,
+            "rendered_ranges": render_entry.get("keep_ranges") or source_ranges,
+            "run_camera_mode": auto_replay.run_camera_mode(render_data),
+            "automatic_headline": auto_replay.headline_look(source, render_entry, baseline),
+            "trajectories": auto_replay.preview_trajectories(
+                source, render_data, render_entry, lambda t: _full_screen(t, int(ingest["probe"]["height"]))
+            ),
+        } if automatic else {}),
     }
 
 
@@ -118,17 +171,35 @@ def _camera_needs_redirect(job_dir: Path, clip_idx: int, edit: ClipEdit, score_c
     return False
 
 
+def _full_screen(traj: dict, src_h: int) -> dict:
+    """The editor always fills the screen. A crop that was made for the picture between two bands, or that stands for the
+    whole width, becomes one of 9:16 around the same middle, so that nothing is stretched."""
+    from ..camera import layouts, tiles
+
+    def fit(crop: list) -> list:
+        x, y, w, h = crop[:4]
+        if tiles.is_whole(crop, src_h):
+            y, h = 0.0, float(src_h)
+        elif layouts.of(traj) == layouts.FULL:
+            return crop
+        wide = h * layouts.aspect(layouts.FULL)
+        return [round(x + (w - wide) / 2, 2), y, round(wide, 2), h]
+
+    return {**traj, "frames": [fit(f) for f in traj.get("frames", [])]}
+
+
 def _trajectory_for(job_dir: Path, clip_idx: int, edit: ClipEdit, score_clip: dict, settings: config.Settings, emit) -> dict:
     if not _camera_needs_redirect(job_dir, clip_idx, edit, score_clip):
         traj_path = _load_camera(job_dir)["trajectories"][str(clip_idx)]
-        return json.loads(Path(traj_path).read_text())
+        return _full_screen(json.loads(Path(traj_path).read_text(encoding="utf-8")), int(_load_stage(job_dir, "ingest")["probe"]["height"]))
 
     emit(-1, "Re-directing camera for new bounds…")
     import numpy as np
 
     from ..camera import asd as asd_mod
-    from ..camera import director
+    from ..camera import director, moments
     from ..camera.detect import FaceDetector
+    from ..music import mode as music_mode
     from ..models import registry, specs
 
     ingest = _load_stage(job_dir, "ingest")
@@ -154,6 +225,8 @@ def _trajectory_for(job_dir: Path, clip_idx: int, edit: ClipEdit, score_clip: di
         analysis, clip_turns, events["timeline"],
         np.asarray(curves["dynamics"], dtype=float), float(curves["grid_sec"]),
         edit.start, edit.end, src_w, src_h, cam_settings,
+        follow=(job_dir / "asr.json").exists() and music_mode.is_no_dialogue_mode({"asr": _load_stage(job_dir, "asr")}),
+        stressed=moments.stressed(moments.spoken_words(diarize["segments"], curves, tighten=False), edit.start, edit.end, curves),
     )
     return {"fps": traj.fps, "frames": traj.frames, "cuts": traj.cuts, "punches": traj.punches}
 
@@ -322,9 +395,17 @@ def suggest_audio_for_clip(job_dir: Path, clip_idx: int) -> list[AudioItem]:
     events = _load_stage(job_dir, "events")
     score = _load_stage(job_dir, "score")
     clip = score["clips"][clip_idx]
-    edit = store.edit_for_clip(job_dir, clip_idx, clip)
-
-    if edit.remove_dead_space:
+    render_data, entry = store.render_entry(job_dir, clip_idx)
+    edit = store.edit_for_clip(job_dir, clip_idx, clip, render_data, entry)
+    if auto_replay.is_automatic(render_data, entry):
+        source = auto_replay.read_source(entry)
+        baseline = auto_replay.defaults(entry, source)
+        duration = _load_stage(job_dir, "ingest")["probe"]["duration_sec"]
+        words = [w for seg in diarize["segments"] for w in seg.get("words", [])]
+        cuts = auto_replay.extra_cuts(words, events["timeline"],
+                                     ClipEdit(max(0, baseline.start - 45), min(duration, baseline.end + 45)))
+        ranges = auto_replay.edited_ranges(auto_replay.source_ranges(source["entry"] if source else entry), edit, cuts)
+    elif edit.remove_dead_space:
         all_words = [w for seg in diarize["segments"] for w in seg.get("words", [])]
         cuts = detect_dead_space(all_words, events["timeline"], edit.start, edit.end)
         ranges = keep_ranges(edit.start, edit.end, cuts, edit.disabled_cuts)
@@ -344,11 +425,15 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
     events = _load_stage(job_dir, "events")
     score = _load_stage(job_dir, "score")
     settings = config.Settings.from_json(queue.read_json_compat(job_dir / "settings.json"))
-    # settings.json keeps the first style; a restyle is only written down with the clips it made.
-    settings.caption_preset = _load_clips(job_dir).get("caption_preset") or settings.caption_preset
-    settings.camera = config.CameraSettings(**(_load_camera(job_dir).get("camera_settings") or settings.camera.__dict__))
+    render_data, entry = store.render_entry(job_dir, clip_idx)
     clip = score["clips"][clip_idx]
-    edit = store.edit_for_clip(job_dir, clip_idx, clip)
+    edit = store.edit_for_clip(job_dir, clip_idx, clip, render_data, entry)
+    if auto_replay.is_automatic(render_data, entry):
+        return auto_replay.render_edit(job_dir, render_data, entry, edit, settings, ingest, diarize, events, clip, emit)
+    # The checkpoint carries the last rendered style, including after a restyle.
+    settings.caption_preset = render_data.get("caption_preset") or settings.caption_preset
+    settings.camera = config.CameraSettings(**(_load_camera(job_dir).get("camera_settings") or settings.camera.__dict__))
+    rendered_hash = edit_hash(edit)
 
     # --- keep ranges + remap ------------------------------------------------
     if edit.remove_dead_space:
@@ -407,7 +492,16 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
     out_dir.mkdir(exist_ok=True)
     ass_path = out_dir / f"clip_{clip_idx:02d}.ass"
     ass_path.write_text(
-        ass_mod.build_ass(cap_words, clip_events_out, preset_name=preset, emoji_ok=emoji_ok),
+        ass_mod.build_ass(
+            cap_words,
+            clip_events_out,
+            preset_name=preset,
+            emoji_ok=emoji_ok,
+            headline=edit.headline,
+            clip_duration=remap.output_duration,
+            mask_swears=settings.mask_swears,
+            mask_headline=False,
+        ),
         encoding="utf-8",
     )
 
@@ -426,10 +520,14 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
 
     cmd_path = out_dir / f"clip_{clip_idx:02d}.cmd"
     cmd_path.write_text("\n".join(renderer.sendcmd_lines(boxes, fps)) + "\n")
+    source_fps = (ingest.get("probe") or {}).get("fps")
+    if source_fps is None:
+        source_fps = renderer.probe_source_fps(ingest["media_path"])
+    out_fps = renderer.resolve_output_fps(source_fps, fps)
     vchain = (
         f"[vc]sendcmd=f={renderer._q(cmd_path)},"  # noqa: SLF001
         f"crop@c=w={boxes[0][0]}:h={boxes[0][1]}:x={boxes[0][2]}:y={boxes[0][3]},"
-        f"scale={renderer.OUT_W}:{renderer.OUT_H}:flags=lanczos,setsar=1[vb]"
+        f"scale={renderer.OUT_W}:{renderer.OUT_H}:flags=lanczos,setsar=1,fps={out_fps:g}[vb]"
     )
     graph.append(vchain)
 
@@ -448,14 +546,21 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
         edit.audio, duck_intensity, 1 + ov_added, lib_index
     )
     graph.extend(audio_chains)
-    graph.append(f"[{speech_label}]loudnorm=I={settings.lufs_target}:TP={settings.true_peak_db}:LRA=11[af]")
+    graph.append(f"[{speech_label}]{renderer.loudness_filters(settings.lufs_target, settings.true_peak_db)}[af]")
 
     if renderer.videotoolbox_available():
         vcodec = ["-c:v", "h264_videotoolbox", "-b:v", renderer.VT_BITRATE, "-allow_sw", "1"]
     else:
-        vcodec = ["-c:v", "libx264", "-preset", "medium", "-crf", str(renderer.X264_CRF)]
+        vcodec = [
+            "-c:v", "libx264", "-preset", "medium", "-crf", str(renderer.X264_CRF),
+            "-profile:v", "high", "-level", "4.2",
+        ]
 
     out_path = out_dir / f"clip_{clip_idx:02d}.mp4"
+    # Render to a sibling temporary file so a failed ffmpeg run or failed
+    # verify_output never corrupts or overwrites the last good clip file.
+    tmp_path = out_dir / f".clip_{clip_idx:02d}.{os.getpid()}.tmp.mp4"
+    tmp_path.unlink(missing_ok=True)
     args = [
         ffmpeg_bin.ffmpeg(), "-y", "-v", "error",
         "-ss", f"{span_a:.3f}", "-t", f"{span_b - span_a:.3f}", "-i", ingest["media_path"],
@@ -465,21 +570,61 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
         "-map", f"[{vlabel}]", "-map", "[af]",
         *vcodec,
         "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        "-c:a", "aac", "-aac_tns", "0", "-b:a", "192k", "-ar", "48000", "-ac", "2",
         "-movflags", "+faststart", "-map_metadata", "-1",
+        str(tmp_path),
     ]
-    with queue.whole_file(out_path) as tmp:
-        proc = subprocess.run([*args, str(tmp)], capture_output=True, text=True, timeout=1800)
+    try:
+        proc = ffmpeg_bin.run(args, renderer.encode_limit_s(remap.output_duration), "Rendering the clip", capture_output=True, text=True)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
+    finally:
         cmd_path.unlink(missing_ok=True)
-        if proc.returncode != 0:
-            raise RuntimeError(f"Clip render failed: {(proc.stderr or '')[-800:]}")
-        check = renderer.verify_output(tmp, remap.output_duration)
+    if proc.returncode != 0:
+        tmp_path.unlink(missing_ok=True)
+        raise RuntimeError(f"Clip render failed: {(proc.stderr or '')[-800:]}")
+
+    try:
+        loudness = renderer.settle_loudness(tmp_path, settings.lufs_target, settings.true_peak_db)
+        check = renderer.verify_output(tmp_path, remap.output_duration)
         if not check["streams"]:
             raise RuntimeError("Clip render failed: it has no picture or no sound.")
         # Only too short is a fault: a picture placed near the end can make the clip a little longer.
         if check["duration"] < remap.output_duration - 1.5:
-            raise RuntimeError(f"Clip render failed: it is {check['duration']:.1f} s long, not {remap.output_duration:.1f} s.")
+            raise RuntimeError(
+                f"Clip render failed: it is {check['duration']:.1f} s long, not {remap.output_duration:.1f} s."
+            )
+        sha256 = file_sha256(tmp_path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
+
+    try:
+        queue.replace_with_retry(tmp_path, out_path, wait_s=REPLACE_WAIT_S)
+    except PermissionError as exc:
+        tmp_path.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"Could not replace {out_path.name} because another player has it open; "
+            f"the previous clip was kept. Close the video player or switch to Edit view and render again. ({exc})"
+        ) from exc
+    except OSError as exc:
+        tmp_path.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"Could not replace {out_path.name} (it may be open in another player); "
+            f"the previous clip was kept. ({exc})"
+        ) from exc
+
     _write_credits(out_dir, clip_idx, edit.audio, lib_index)
+
+    layers = []
+    shown_headline = ass_mod.active_headline(edit.headline, clip_duration=check["duration"]) if captions_ok else None
+    if shown_headline:
+        text, start, end = shown_headline
+        layers.append({"type": "text_info", "text": text, "start_s": start, "end_s": end, "adds_info": True})
+    evidence = write_render_evidence(
+        out_path, {"layers": layers, "excluded": loudness.get("ok") is False}, sha256=sha256
+    )
 
     entry = {
         "clip": clip_idx,
@@ -491,6 +636,10 @@ def render_clip_edit(job_dir: Path, clip_idx: int, emit) -> dict:
         "words": len(cap_words),
         "event_tags": len(clip_events_out),
         "edited": True,
+        "edit_hash": rendered_hash,
+        "evidence": evidence,
+        "loudness": loudness,
+        **({"excluded": True, "exclude_reason": "loudness_off_target"} if loudness.get("ok") is False else {}),
     }
 
     # keep render.json in sync so the review UI reflects the new file

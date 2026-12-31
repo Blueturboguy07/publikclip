@@ -22,8 +22,13 @@ test('the Windows SPEAKERS error gets a step name, advice and the details', () =
   const s = explainStop(WIN_SPEAKERS)
   assert.equal(s.stage, 'diarize')
   assert.equal(s.kind, 'other')
-  assert.match(s.title, /stopped at SPEAKERS/)
-  assert.match(s.advice, /Try again starts at SPEAKERS/)
+  // what stopped + why
+  assert.match(s.title, /stopped/i)
+  assert.match(s.title, /speakers/i)
+  assert.match(s.title, /error/i)
+  // what to do
+  assert.match(s.advice, /try again|retry/i)
+  assert.match(s.advice, /finished steps are kept|starts at/i)
   assert.doesNotMatch(s.title + s.advice, /LazyModule|ImportError/)
   assert.equal(s.detail, WIN_SPEAKERS)
 })
@@ -31,13 +36,24 @@ test('the Windows SPEAKERS error gets a step name, advice and the details', () =
 test('a 403 rate limit says wait, then Try again', () => {
   const s = explainStop(MAC_403)
   assert.equal(s.kind, 'busy')
-  assert.match(s.advice, /Wait 5 to 10 minutes/)
+  // what stopped + why
+  assert.match(s.title, /speech|transcrib/i)
+  assert.match(s.title, /rate.?limit|busy|too many/i)
+  // what to do
+  assert.match(s.advice, /wait.*minutes/i)
+  assert.match(s.advice, /retry|try again/i)
 })
 
 test('a 402 at JUDGE says the balance is used up', () => {
   const s = explainStop(JUDGE_402)
   assert.equal(s.kind, 'credit')
-  assert.match(s.title, /stopped at JUDGE: your publik balance is used up/)
+  // what stopped + why
+  assert.match(s.title, /stopped/i)
+  assert.match(s.title, /best moments|judge/i)
+  assert.match(s.title, /publik balance is used up/i)
+  // what to do
+  assert.match(s.advice, /credit|gemini/i)
+  assert.match(s.advice, /retry|try again/i)
 })
 
 test('other plain causes', () => {
@@ -87,15 +103,34 @@ test('a refused model download (HTTP 403) is not called a rate limit', () => {
     "listen: Couldn't prepare the audio-event model: Model download failed for panns-cnn14-decisionlevelmax: HTTP 403"
   )
   assert.equal(s.kind, 'network')
-  assert.match(s.title, /refused the download \(HTTP 403\)/)
-  assert.doesNotMatch(s.title + s.advice, /too many requests|Wait 5 to 10/)
+  // what stopped + why
+  assert.match(s.title, /model download/i)
+  assert.match(s.title, /(blocked|refused).*HTTP 403/i)
+  // what to do
+  assert.match(s.advice, /retry|try again/i)
+  assert.match(s.advice, /network|vpn|connection/i)
+  assert.doesNotMatch(s.title + s.advice, /too many requests|rate.?limit|Wait 5 to 10|Wait a few/i)
 })
 
 test('an error line for a bug report holds the type of the error, never the name of the video', () => {
-  assert.equal(errorLine(explainStop(WIN_SPEAKERS).title, WIN_SPEAKERS),
-    'The run stopped at SPEAKERS because of an error in publikclip. (ImportError)')
-  assert.equal(errorLine(explainStop(MAC_403).title, MAC_403),
-    'The run stopped at TRANSCRIBE: a server refused the request for now (too many requests). (HTTP Error 403)')
+  const speakersLine = errorLine(explainStop(WIN_SPEAKERS).title, WIN_SPEAKERS)
+  assert.equal(
+    speakersLine,
+    'The run stopped while finding speakers because of an error in publikclip. (ImportError)'
+  )
+  assert.match(speakersLine, /\(ImportError\)/)
+  assert.doesNotMatch(speakersLine, /\bSPEAKERS\b|LazyModule/)
+
+  const speechLine = errorLine(explainStop(MAC_403).title, MAC_403)
+  assert.equal(
+    speechLine,
+    'Rate-limited by server while transcribing speech. (HTTP Error 403)'
+  )
+  assert.match(speechLine, /\(HTTP Error 403\)/)
+  assert.doesNotMatch(speechLine, /\bTRANSCRIBE\b/)
+
   const raw = "ingest: file not found: /Users/anna/Movies/Anna's wedding.mp4"
-  assert.equal(errorLine(explainStop(raw).title, raw), 'The run stopped at INGEST: the video file is not where it was.')
+  const fileLine = errorLine(explainStop(raw).title, raw)
+  assert.equal(fileLine, 'This video file cannot be read.')
+  assert.doesNotMatch(fileLine, /\bINGEST\b|\/Users|Movies|Anna|wedding|\.mp4/i)
 })

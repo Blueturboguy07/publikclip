@@ -18,24 +18,23 @@ punch-ins (M3), music mood (M2). Computed exactly once.
 
 from __future__ import annotations
 
-import subprocess
 import time
 from pathlib import Path
 
 from .. import config
 from ..jobs.queue import Stage, StageContext, StageError, whole_file
 from ..models import registry, specs
+from ..music import mode as music_mode
 from ..render import ffmpeg_bin
 
 
 def _extract_wav(media: Path, dst: Path, sr: int) -> None:
-    proc = subprocess.run(
-        [
-            ffmpeg_bin.ffmpeg(), "-y", "-i", str(media),
-            "-vn", "-ac", "1", "-ar", str(sr), "-c:a", "pcm_s16le", str(dst),
-        ],
-        capture_output=True, text=True, timeout=3600,
-    )
+    try:
+        proc = ffmpeg_bin.run(
+            [ffmpeg_bin.ffmpeg(), "-y", "-i", str(media), "-vn", "-ac", "1", "-ar", str(sr), "-c:a", "pcm_s16le", str(dst)],
+            3600, "Extracting the sound", capture_output=True, text=True)
+    except ffmpeg_bin.Stuck as err:
+        raise StageError(str(err)) from err
     if proc.returncode != 0:
         raise StageError(f"Audio extraction failed: {(proc.stderr or '')[-500:]}")
 
@@ -54,6 +53,9 @@ class EventsStage(Stage):
             raise StageError("Events need ingest + asr outputs.")
         media = Path(ingest["media_path"])
         audio16 = Path(ingest["audio_path"])
+
+        if asr.get("mode") in music_mode.FALLBACK_MODES:
+            return self._run_music(ctx, ingest, asr)
 
         import json
 
@@ -204,4 +206,35 @@ class EventsStage(Stage):
             "benchmark": bench,
             # Measured constant, recorded once for M3's punch-in math:
             "panns_effective_resolution_sec": 0.32,
+        }
+
+    def _run_music(self, ctx: StageContext, ingest: dict, asr: dict) -> dict:
+        """Music footage: only the continuous energy curves (the camera director reads
+        them). The speech-event models (PANNs laugh and shout classes, speech emotion)
+        have nothing to find in a song and are downloads this job does not need."""
+        import json
+
+        import librosa
+
+        from . import dsp, ser
+
+        y16k, _ = librosa.load(str(ingest["audio_path"]), sr=16000, mono=True)
+        mode = asr.get("mode") or music_mode.MODE
+        ctx.emit(0.3, "Measuring audio energy…", mode=mode)
+        curves = dsp.energy_curves(y16k)
+        arousal = ser.arousal_curve_dsp(curves["dynamics"], curves["grid_sec"])
+        curves["arousal"] = [round(float(v), 4) for v in arousal]
+        curves["arousal_grid_sec"] = ser.GRID_SEC
+        curves["arousal_source"] = "dsp-proxy"
+        curves_path = ctx.job_dir / "curves.json"
+        curves_path.write_text(json.dumps(curves))
+        return {
+            "timeline": dsp.long_pauses(asr["segments"]),
+            "counts": {},
+            "curves_path": str(curves_path),
+            "arousal_source": "dsp-proxy",
+            "duration_sec": round(len(y16k) / 16000.0, 1),
+            "benchmark": {},
+            "panns_effective_resolution_sec": 0.32,
+            "mode": mode,
         }

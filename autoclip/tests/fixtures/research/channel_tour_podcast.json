@@ -1,0 +1,2440 @@
+{
+ "observed_at": "2026-12-01T12:00:00Z",
+ "channel": {
+  "id": "UCabcdefresearch00000006",
+  "handle": "@TheTourPodcast",
+  "name": "The Tour Podcast",
+  "followers": 8300
+ },
+ "ids": {
+  "a1": "8pvJG72rFp_",
+  "a3": "JSvAZ2Ovs7b",
+  "vod": "-XANA4BIq32",
+  "low": "NqiD52LUoXS",
+  "ordinary": "655KkAcF5ay",
+  "es": "Cc1ooqd7IqM",
+  "adult": "gq71iabviKx",
+  "short200": "nn251zR9pT_",
+  "members": "8T61hZ8TeRr",
+  "collab": "Ai8SGntEqO7",
+  "live": "mKrbNwg-3dh",
+  "upcoming": "vk9PRMz3TwW",
+  "priv1": "gUBlLJRRTTB",
+  "priv2": "Ou5cd9PkdqH",
+  "history": [
+   "L05xcQ2U-Io",
+   "SWBxiKcGvVp",
+   "gXfDNVD85UI",
+   "IMb5H3_rTOe",
+   "hUwoOA--15z",
+   "8b04ZWvHRMz",
+   "kTc324IfUvm",
+   "E3vpAwJje1e",
+   "HNL8lkRCFDJ",
+   "uwJ6soo78rP",
+   "DIxJ0Pm7GTC",
+   "gs0h57GElOW"
+  ]
+ },
+ "videos_tab": [
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "nn251zR9pT_",
+   "url": "https://www.youtube.com/watch?v=nn251zR9pT_",
+   "title": "Tour highlight in 200 seconds",
+   "duration": 200,
+   "view_count": 8000,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "NqiD52LUoXS",
+   "url": "https://www.youtube.com/watch?v=NqiD52LUoXS",
+   "title": "Soundcheck stories, part 3",
+   "duration": 1500,
+   "view_count": 900,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "Cc1ooqd7IqM",
+   "url": "https://www.youtube.com/watch?v=Cc1ooqd7IqM",
+   "title": "Como sobrevivir a una gira de seis meses",
+   "duration": 2400,
+   "view_count": 20000,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "Ai8SGntEqO7",
+   "url": "https://www.youtube.com/watch?v=Ai8SGntEqO7",
+   "title": "Reaction Hub x The Tour Podcast: crossover special",
+   "duration": 2400,
+   "view_count": 90000,
+   "channel": "Reaction Hub",
+   "channel_id": "UCabcdefresearch00000014",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "gq71iabviKx",
+   "url": "https://www.youtube.com/watch?v=gq71iabviKx",
+   "title": "Backstage after dark: the uncensored cut",
+   "duration": 2200,
+   "view_count": 15000,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "JSvAZ2Ovs7b",
+   "url": "https://www.youtube.com/watch?v=JSvAZ2Ovs7b",
+   "title": "Tour bus confessions: the 600 second cut",
+   "duration": 600,
+   "view_count": 3360,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "gUBlLJRRTTB",
+   "url": "https://www.youtube.com/watch?v=gUBlLJRRTTB",
+   "title": "[Private video]",
+   "duration": null,
+   "view_count": null,
+   "availability": "private"
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "Ou5cd9PkdqH",
+   "url": "https://www.youtube.com/watch?v=Ou5cd9PkdqH",
+   "title": "[Deleted video]",
+   "duration": null,
+   "view_count": null,
+   "availability": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "8pvJG72rFp_",
+   "url": "https://www.youtube.com/watch?v=8pvJG72rFp_",
+   "title": "Dana Whitfield on quitting her law firm to live in a van",
+   "duration": 3600,
+   "view_count": 3360,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "8T61hZ8TeRr",
+   "url": "https://www.youtube.com/watch?v=8T61hZ8TeRr",
+   "title": "Members only: the unreleased tour documentary",
+   "duration": 3000,
+   "view_count": 6000,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "655KkAcF5ay",
+   "url": "https://www.youtube.com/watch?v=655KkAcF5ay",
+   "title": "Q and A: your road questions",
+   "duration": 2000,
+   "view_count": 1000,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "L05xcQ2U-Io",
+   "url": "https://www.youtube.com/watch?v=L05xcQ2U-Io",
+   "title": "Episode 201: the van breaks down",
+   "duration": 1800,
+   "view_count": 1680,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "SWBxiKcGvVp",
+   "url": "https://www.youtube.com/watch?v=SWBxiKcGvVp",
+   "title": "Episode 200: ten years on the road",
+   "duration": 1860,
+   "view_count": 2592,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "gXfDNVD85UI",
+   "url": "https://www.youtube.com/watch?v=gXfDNVD85UI",
+   "title": "Episode 199: merch table wars",
+   "duration": 1920,
+   "view_count": 2592,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "IMb5H3_rTOe",
+   "url": "https://www.youtube.com/watch?v=IMb5H3_rTOe",
+   "title": "Episode 198: the Nashville interview",
+   "duration": 1980,
+   "view_count": 3600,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "hUwoOA--15z",
+   "url": "https://www.youtube.com/watch?v=hUwoOA--15z",
+   "title": "Episode 197: how to book a venue",
+   "duration": 2040,
+   "view_count": 5016,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "8b04ZWvHRMz",
+   "url": "https://www.youtube.com/watch?v=8b04ZWvHRMz",
+   "title": "Episode 196: the tour manager speaks",
+   "duration": 2100,
+   "view_count": 5520,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "kTc324IfUvm",
+   "url": "https://www.youtube.com/watch?v=kTc324IfUvm",
+   "title": "Episode 195: sleeping in a van",
+   "duration": 2160,
+   "view_count": 5376,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "E3vpAwJje1e",
+   "url": "https://www.youtube.com/watch?v=E3vpAwJje1e",
+   "title": "Episode 194: songwriting on the move",
+   "duration": 2220,
+   "view_count": 8160,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "HNL8lkRCFDJ",
+   "url": "https://www.youtube.com/watch?v=HNL8lkRCFDJ",
+   "title": "Episode 193: fan mail special",
+   "duration": 2280,
+   "view_count": 11808,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "uwJ6soo78rP",
+   "url": "https://www.youtube.com/watch?v=uwJ6soo78rP",
+   "title": "Episode 192: the one that got away",
+   "duration": 2340,
+   "view_count": 10584,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "DIxJ0Pm7GTC",
+   "url": "https://www.youtube.com/watch?v=DIxJ0Pm7GTC",
+   "title": "Episode 191: gear talk",
+   "duration": 2400,
+   "view_count": 15048,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "gs0h57GElOW",
+   "url": "https://www.youtube.com/watch?v=gs0h57GElOW",
+   "title": "Episode 190: first show back",
+   "duration": 2460,
+   "view_count": 15840,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": null
+  }
+ ],
+ "streams_tab": [
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "mKrbNwg-3dh",
+   "url": "https://www.youtube.com/watch?v=mKrbNwg-3dh",
+   "title": "LIVE: soundcheck from Denver",
+   "duration": 0,
+   "view_count": 450,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": "is_live"
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "vk9PRMz3TwW",
+   "url": "https://www.youtube.com/watch?v=vk9PRMz3TwW",
+   "title": "Premiere: tour documentary part 2",
+   "duration": 0,
+   "view_count": null,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": "is_upcoming"
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "-XANA4BIq32",
+   "url": "https://www.youtube.com/watch?v=-XANA4BIq32",
+   "title": "Live from the Fillmore: the full stream replay",
+   "duration": 5400,
+   "view_count": 3780,
+   "channel": "The Tour Podcast",
+   "channel_id": "UCabcdefresearch00000006",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "availability": null,
+   "live_status": "was_live"
+  }
+ ],
+ "details": {
+  "8pvJG72rFp_": {
+   "id": "8pvJG72rFp_",
+   "title": "Dana Whitfield on quitting her law firm to live in a van",
+   "webpage_url": "https://www.youtube.com/watch?v=8pvJG72rFp_",
+   "duration": 3600,
+   "view_count": 3360,
+   "like_count": 134,
+   "comment_count": 13,
+   "upload_date": "20261129",
+   "timestamp": 1795953600,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": [
+    {
+     "start_time": 0.0,
+     "end_time": 36.0,
+     "value": 0.2
+    },
+    {
+     "start_time": 36.0,
+     "end_time": 72.0,
+     "value": 0.229
+    },
+    {
+     "start_time": 72.0,
+     "end_time": 108.0,
+     "value": 0.338
+    },
+    {
+     "start_time": 108.0,
+     "end_time": 144.0,
+     "value": 0.147
+    },
+    {
+     "start_time": 144.0,
+     "end_time": 180.0,
+     "value": 0.256
+    },
+    {
+     "start_time": 180.0,
+     "end_time": 216.0,
+     "value": 0.365
+    },
+    {
+     "start_time": 216.0,
+     "end_time": 252.0,
+     "value": 0.175
+    },
+    {
+     "start_time": 252.0,
+     "end_time": 288.0,
+     "value": 0.284
+    },
+    {
+     "start_time": 288.0,
+     "end_time": 324.0,
+     "value": 0.393
+    },
+    {
+     "start_time": 324.0,
+     "end_time": 360.0,
+     "value": 0.202
+    },
+    {
+     "start_time": 360.0,
+     "end_time": 396.0,
+     "value": 0.311
+    },
+    {
+     "start_time": 396.0,
+     "end_time": 432.0,
+     "value": 0.12
+    },
+    {
+     "start_time": 432.0,
+     "end_time": 468.0,
+     "value": 0.229
+    },
+    {
+     "start_time": 468.0,
+     "end_time": 504.0,
+     "value": 0.338
+    },
+    {
+     "start_time": 504.0,
+     "end_time": 540.0,
+     "value": 0.147
+    },
+    {
+     "start_time": 540.0,
+     "end_time": 576.0,
+     "value": 0.256
+    },
+    {
+     "start_time": 576.0,
+     "end_time": 612.0,
+     "value": 0.365
+    },
+    {
+     "start_time": 612.0,
+     "end_time": 648.0,
+     "value": 0.175
+    },
+    {
+     "start_time": 648.0,
+     "end_time": 684.0,
+     "value": 0.284
+    },
+    {
+     "start_time": 684.0,
+     "end_time": 720.0,
+     "value": 0.393
+    },
+    {
+     "start_time": 720.0,
+     "end_time": 756.0,
+     "value": 0.9
+    },
+    {
+     "start_time": 756.0,
+     "end_time": 792.0,
+     "value": 0.7
+    },
+    {
+     "start_time": 792.0,
+     "end_time": 828.0,
+     "value": 0.12
+    },
+    {
+     "start_time": 828.0,
+     "end_time": 864.0,
+     "value": 0.229
+    },
+    {
+     "start_time": 864.0,
+     "end_time": 900.0,
+     "value": 0.338
+    },
+    {
+     "start_time": 900.0,
+     "end_time": 936.0,
+     "value": 0.147
+    },
+    {
+     "start_time": 936.0,
+     "end_time": 972.0,
+     "value": 0.256
+    },
+    {
+     "start_time": 972.0,
+     "end_time": 1008.0,
+     "value": 0.365
+    },
+    {
+     "start_time": 1008.0,
+     "end_time": 1044.0,
+     "value": 0.175
+    },
+    {
+     "start_time": 1044.0,
+     "end_time": 1080.0,
+     "value": 0.284
+    },
+    {
+     "start_time": 1080.0,
+     "end_time": 1116.0,
+     "value": 0.393
+    },
+    {
+     "start_time": 1116.0,
+     "end_time": 1152.0,
+     "value": 0.202
+    },
+    {
+     "start_time": 1152.0,
+     "end_time": 1188.0,
+     "value": 0.311
+    },
+    {
+     "start_time": 1188.0,
+     "end_time": 1224.0,
+     "value": 0.12
+    },
+    {
+     "start_time": 1224.0,
+     "end_time": 1260.0,
+     "value": 0.229
+    },
+    {
+     "start_time": 1260.0,
+     "end_time": 1296.0,
+     "value": 0.338
+    },
+    {
+     "start_time": 1296.0,
+     "end_time": 1332.0,
+     "value": 0.147
+    },
+    {
+     "start_time": 1332.0,
+     "end_time": 1368.0,
+     "value": 0.256
+    },
+    {
+     "start_time": 1368.0,
+     "end_time": 1404.0,
+     "value": 0.365
+    },
+    {
+     "start_time": 1404.0,
+     "end_time": 1440.0,
+     "value": 0.175
+    },
+    {
+     "start_time": 1440.0,
+     "end_time": 1476.0,
+     "value": 0.284
+    },
+    {
+     "start_time": 1476.0,
+     "end_time": 1512.0,
+     "value": 0.393
+    },
+    {
+     "start_time": 1512.0,
+     "end_time": 1548.0,
+     "value": 0.202
+    },
+    {
+     "start_time": 1548.0,
+     "end_time": 1584.0,
+     "value": 0.311
+    },
+    {
+     "start_time": 1584.0,
+     "end_time": 1620.0,
+     "value": 0.12
+    },
+    {
+     "start_time": 1620.0,
+     "end_time": 1656.0,
+     "value": 0.229
+    },
+    {
+     "start_time": 1656.0,
+     "end_time": 1692.0,
+     "value": 0.338
+    },
+    {
+     "start_time": 1692.0,
+     "end_time": 1728.0,
+     "value": 0.147
+    },
+    {
+     "start_time": 1728.0,
+     "end_time": 1764.0,
+     "value": 0.256
+    },
+    {
+     "start_time": 1764.0,
+     "end_time": 1800.0,
+     "value": 0.365
+    },
+    {
+     "start_time": 1800.0,
+     "end_time": 1836.0,
+     "value": 0.65
+    },
+    {
+     "start_time": 1836.0,
+     "end_time": 1872.0,
+     "value": 0.4
+    },
+    {
+     "start_time": 1872.0,
+     "end_time": 1908.0,
+     "value": 0.393
+    },
+    {
+     "start_time": 1908.0,
+     "end_time": 1944.0,
+     "value": 0.202
+    },
+    {
+     "start_time": 1944.0,
+     "end_time": 1980.0,
+     "value": 0.311
+    },
+    {
+     "start_time": 1980.0,
+     "end_time": 2016.0,
+     "value": 0.12
+    },
+    {
+     "start_time": 2016.0,
+     "end_time": 2052.0,
+     "value": 0.229
+    },
+    {
+     "start_time": 2052.0,
+     "end_time": 2088.0,
+     "value": 0.338
+    },
+    {
+     "start_time": 2088.0,
+     "end_time": 2124.0,
+     "value": 0.147
+    },
+    {
+     "start_time": 2124.0,
+     "end_time": 2160.0,
+     "value": 0.256
+    },
+    {
+     "start_time": 2160.0,
+     "end_time": 2196.0,
+     "value": 0.365
+    },
+    {
+     "start_time": 2196.0,
+     "end_time": 2232.0,
+     "value": 0.175
+    },
+    {
+     "start_time": 2232.0,
+     "end_time": 2268.0,
+     "value": 0.284
+    },
+    {
+     "start_time": 2268.0,
+     "end_time": 2304.0,
+     "value": 0.393
+    },
+    {
+     "start_time": 2304.0,
+     "end_time": 2340.0,
+     "value": 0.202
+    },
+    {
+     "start_time": 2340.0,
+     "end_time": 2376.0,
+     "value": 0.311
+    },
+    {
+     "start_time": 2376.0,
+     "end_time": 2412.0,
+     "value": 0.12
+    },
+    {
+     "start_time": 2412.0,
+     "end_time": 2448.0,
+     "value": 0.229
+    },
+    {
+     "start_time": 2448.0,
+     "end_time": 2484.0,
+     "value": 0.338
+    },
+    {
+     "start_time": 2484.0,
+     "end_time": 2520.0,
+     "value": 0.147
+    },
+    {
+     "start_time": 2520.0,
+     "end_time": 2556.0,
+     "value": 0.256
+    },
+    {
+     "start_time": 2556.0,
+     "end_time": 2592.0,
+     "value": 0.365
+    },
+    {
+     "start_time": 2592.0,
+     "end_time": 2628.0,
+     "value": 0.175
+    },
+    {
+     "start_time": 2628.0,
+     "end_time": 2664.0,
+     "value": 0.284
+    },
+    {
+     "start_time": 2664.0,
+     "end_time": 2700.0,
+     "value": 0.393
+    },
+    {
+     "start_time": 2700.0,
+     "end_time": 2736.0,
+     "value": 0.202
+    },
+    {
+     "start_time": 2736.0,
+     "end_time": 2772.0,
+     "value": 0.311
+    },
+    {
+     "start_time": 2772.0,
+     "end_time": 2808.0,
+     "value": 0.12
+    },
+    {
+     "start_time": 2808.0,
+     "end_time": 2844.0,
+     "value": 0.229
+    },
+    {
+     "start_time": 2844.0,
+     "end_time": 2880.0,
+     "value": 0.338
+    },
+    {
+     "start_time": 2880.0,
+     "end_time": 2916.0,
+     "value": 0.147
+    },
+    {
+     "start_time": 2916.0,
+     "end_time": 2952.0,
+     "value": 0.256
+    },
+    {
+     "start_time": 2952.0,
+     "end_time": 2988.0,
+     "value": 0.365
+    },
+    {
+     "start_time": 2988.0,
+     "end_time": 3024.0,
+     "value": 0.175
+    },
+    {
+     "start_time": 3024.0,
+     "end_time": 3060.0,
+     "value": 0.284
+    },
+    {
+     "start_time": 3060.0,
+     "end_time": 3096.0,
+     "value": 0.393
+    },
+    {
+     "start_time": 3096.0,
+     "end_time": 3132.0,
+     "value": 0.202
+    },
+    {
+     "start_time": 3132.0,
+     "end_time": 3168.0,
+     "value": 0.311
+    },
+    {
+     "start_time": 3168.0,
+     "end_time": 3204.0,
+     "value": 0.12
+    },
+    {
+     "start_time": 3204.0,
+     "end_time": 3240.0,
+     "value": 0.229
+    },
+    {
+     "start_time": 3240.0,
+     "end_time": 3276.0,
+     "value": 0.338
+    },
+    {
+     "start_time": 3276.0,
+     "end_time": 3312.0,
+     "value": 0.147
+    },
+    {
+     "start_time": 3312.0,
+     "end_time": 3348.0,
+     "value": 0.256
+    },
+    {
+     "start_time": 3348.0,
+     "end_time": 3384.0,
+     "value": 0.365
+    },
+    {
+     "start_time": 3384.0,
+     "end_time": 3420.0,
+     "value": 0.175
+    },
+    {
+     "start_time": 3420.0,
+     "end_time": 3456.0,
+     "value": 0.284
+    },
+    {
+     "start_time": 3456.0,
+     "end_time": 3492.0,
+     "value": 0.393
+    },
+    {
+     "start_time": 3492.0,
+     "end_time": 3528.0,
+     "value": 0.202
+    },
+    {
+     "start_time": 3528.0,
+     "end_time": 3564.0,
+     "value": 0.311
+    },
+    {
+     "start_time": 3564.0,
+     "end_time": 3600.0,
+     "value": 0.12
+    }
+   ],
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/8pvJG72rFp_/maxresdefault.jpg",
+   "description": "Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six figure law career to live in a van and tour with her band. Dana Whitfield left a six",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=8pvJG72rFp_"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/8pvJG72rFp_/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "JSvAZ2Ovs7b": {
+   "id": "JSvAZ2Ovs7b",
+   "title": "Tour bus confessions: the 600 second cut",
+   "webpage_url": "https://www.youtube.com/watch?v=JSvAZ2Ovs7b",
+   "duration": 600,
+   "view_count": 3360,
+   "like_count": 134,
+   "comment_count": 13,
+   "upload_date": "20261129",
+   "timestamp": 1795953600,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/JSvAZ2Ovs7b/maxresdefault.jpg",
+   "description": "Tour bus confessions: the 600 second cut. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=JSvAZ2Ovs7b"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/JSvAZ2Ovs7b/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "NqiD52LUoXS": {
+   "id": "NqiD52LUoXS",
+   "title": "Soundcheck stories, part 3",
+   "webpage_url": "https://www.youtube.com/watch?v=NqiD52LUoXS",
+   "duration": 1500,
+   "view_count": 900,
+   "like_count": 36,
+   "comment_count": 3,
+   "upload_date": "20261130",
+   "timestamp": 1796018400,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/NqiD52LUoXS/maxresdefault.jpg",
+   "description": "Soundcheck stories, part 3. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=NqiD52LUoXS"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/NqiD52LUoXS/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "655KkAcF5ay": {
+   "id": "655KkAcF5ay",
+   "title": "Q and A: your road questions",
+   "webpage_url": "https://www.youtube.com/watch?v=655KkAcF5ay",
+   "duration": 2000,
+   "view_count": 1000,
+   "like_count": 40,
+   "comment_count": 4,
+   "upload_date": "20261128",
+   "timestamp": 1795874400,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/655KkAcF5ay/maxresdefault.jpg",
+   "description": "Q and A: your road questions. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=655KkAcF5ay"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/655KkAcF5ay/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "Cc1ooqd7IqM": {
+   "id": "Cc1ooqd7IqM",
+   "title": "Como sobrevivir a una gira de seis meses",
+   "webpage_url": "https://www.youtube.com/watch?v=Cc1ooqd7IqM",
+   "duration": 2400,
+   "view_count": 20000,
+   "like_count": 800,
+   "comment_count": 80,
+   "upload_date": "20261130",
+   "timestamp": 1796018400,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "es",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/Cc1ooqd7IqM/maxresdefault.jpg",
+   "description": "En este episodio hablamos de como sobrevivir a una gira de seis meses con un grupo de amigos y por que la paciencia es la clave.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=Cc1ooqd7IqM"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/Cc1ooqd7IqM/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "gq71iabviKx": {
+   "id": "gq71iabviKx",
+   "title": "Backstage after dark: the uncensored cut",
+   "webpage_url": "https://www.youtube.com/watch?v=gq71iabviKx",
+   "duration": 2200,
+   "view_count": 15000,
+   "like_count": 600,
+   "comment_count": 60,
+   "upload_date": "20261129",
+   "timestamp": 1795982400,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 18,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/gq71iabviKx/maxresdefault.jpg",
+   "description": "Backstage after dark: the uncensored cut. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=gq71iabviKx"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/gq71iabviKx/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "nn251zR9pT_": {
+   "id": "nn251zR9pT_",
+   "title": "Tour highlight in 200 seconds",
+   "webpage_url": "https://www.youtube.com/watch?v=nn251zR9pT_",
+   "duration": 200,
+   "view_count": 8000,
+   "like_count": 320,
+   "comment_count": 32,
+   "upload_date": "20261130",
+   "timestamp": 1796054400,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/nn251zR9pT_/maxresdefault.jpg",
+   "description": "Tour highlight in 200 seconds. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=nn251zR9pT_"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/nn251zR9pT_/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "8T61hZ8TeRr": {
+   "id": "8T61hZ8TeRr",
+   "title": "Members only: the unreleased tour documentary",
+   "webpage_url": "https://www.youtube.com/watch?v=8T61hZ8TeRr",
+   "duration": 3000,
+   "view_count": 6000,
+   "like_count": 240,
+   "comment_count": 24,
+   "upload_date": "20261129",
+   "timestamp": 1795946400,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "subscriber_only",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/8T61hZ8TeRr/maxresdefault.jpg",
+   "description": "Members only: the unreleased tour documentary. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=8T61hZ8TeRr"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/8T61hZ8TeRr/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "Ai8SGntEqO7": {
+   "id": "Ai8SGntEqO7",
+   "title": "Reaction Hub x The Tour Podcast: crossover special",
+   "webpage_url": "https://www.youtube.com/watch?v=Ai8SGntEqO7",
+   "duration": 2400,
+   "view_count": 90000,
+   "like_count": 3600,
+   "comment_count": 360,
+   "upload_date": "20261129",
+   "timestamp": 1795982400,
+   "channel_id": "UCabcdefresearch00000014",
+   "channel": "Reaction Hub",
+   "uploader": "Reaction Hub",
+   "uploader_id": "@ReactionHubOfficial",
+   "channel_follower_count": 1240000,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/Ai8SGntEqO7/maxresdefault.jpg",
+   "description": "Reaction Hub x The Tour Podcast: crossover special. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=Ai8SGntEqO7"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/Ai8SGntEqO7/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "-XANA4BIq32": {
+   "id": "-XANA4BIq32",
+   "title": "Live from the Fillmore: the full stream replay",
+   "webpage_url": "https://www.youtube.com/watch?v=-XANA4BIq32",
+   "duration": 5400,
+   "view_count": 3780,
+   "like_count": 151,
+   "comment_count": 15,
+   "upload_date": "20261129",
+   "timestamp": 1795932000,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "was_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": [
+    {
+     "start_time": 0.0,
+     "end_time": 90.0,
+     "title": "Cold open"
+    },
+    {
+     "start_time": 90.0,
+     "end_time": 3000.0,
+     "title": "Main conversation"
+    },
+    {
+     "start_time": 3000.0,
+     "end_time": 3120.0,
+     "title": "Listener questions"
+    },
+    {
+     "start_time": 3120.0,
+     "end_time": 5280.0,
+     "title": "Second set"
+    },
+    {
+     "start_time": 5280.0,
+     "end_time": 5400.0,
+     "title": "Goodbyes"
+    }
+   ],
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/-XANA4BIq32/maxresdefault.jpg",
+   "description": "Live from the Fillmore: the full stream replay. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=-XANA4BIq32"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/-XANA4BIq32/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "mKrbNwg-3dh": {
+   "id": "mKrbNwg-3dh",
+   "title": "LIVE: soundcheck from Denver",
+   "webpage_url": "https://www.youtube.com/watch?v=mKrbNwg-3dh",
+   "duration": 0,
+   "view_count": 450,
+   "like_count": 18,
+   "comment_count": 1,
+   "upload_date": "20261201",
+   "timestamp": 1796122800,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "is_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/mKrbNwg-3dh/maxresdefault.jpg",
+   "description": "LIVE: soundcheck from Denver. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=mKrbNwg-3dh"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/mKrbNwg-3dh/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "vk9PRMz3TwW": {
+   "id": "vk9PRMz3TwW",
+   "title": "Premiere: tour documentary part 2",
+   "webpage_url": "https://www.youtube.com/watch?v=vk9PRMz3TwW",
+   "duration": 0,
+   "view_count": null,
+   "like_count": null,
+   "comment_count": null,
+   "upload_date": "20261201",
+   "timestamp": 1796126400,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "is_upcoming",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/vk9PRMz3TwW/maxresdefault.jpg",
+   "description": "Premiere: tour documentary part 2. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=vk9PRMz3TwW"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/vk9PRMz3TwW/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "L05xcQ2U-Io": {
+   "id": "L05xcQ2U-Io",
+   "title": "Episode 201: the van breaks down",
+   "webpage_url": "https://www.youtube.com/watch?v=L05xcQ2U-Io",
+   "duration": 1800,
+   "view_count": 1680,
+   "like_count": 67,
+   "comment_count": 6,
+   "upload_date": "20261124",
+   "timestamp": 1795521600,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/L05xcQ2U-Io/maxresdefault.jpg",
+   "description": "Episode 201: the van breaks down. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=L05xcQ2U-Io"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/L05xcQ2U-Io/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "SWBxiKcGvVp": {
+   "id": "SWBxiKcGvVp",
+   "title": "Episode 200: ten years on the road",
+   "webpage_url": "https://www.youtube.com/watch?v=SWBxiKcGvVp",
+   "duration": 1860,
+   "view_count": 2592,
+   "like_count": 103,
+   "comment_count": 10,
+   "upload_date": "20261122",
+   "timestamp": 1795348800,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/SWBxiKcGvVp/maxresdefault.jpg",
+   "description": "Episode 200: ten years on the road. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=SWBxiKcGvVp"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/SWBxiKcGvVp/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "gXfDNVD85UI": {
+   "id": "gXfDNVD85UI",
+   "title": "Episode 199: merch table wars",
+   "webpage_url": "https://www.youtube.com/watch?v=gXfDNVD85UI",
+   "duration": 1920,
+   "view_count": 2592,
+   "like_count": 103,
+   "comment_count": 10,
+   "upload_date": "20261119",
+   "timestamp": 1795089600,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/gXfDNVD85UI/maxresdefault.jpg",
+   "description": "Episode 199: merch table wars. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=gXfDNVD85UI"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/gXfDNVD85UI/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "IMb5H3_rTOe": {
+   "id": "IMb5H3_rTOe",
+   "title": "Episode 198: the Nashville interview",
+   "webpage_url": "https://www.youtube.com/watch?v=IMb5H3_rTOe",
+   "duration": 1980,
+   "view_count": 3600,
+   "like_count": 144,
+   "comment_count": 14,
+   "upload_date": "20261116",
+   "timestamp": 1794830400,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/IMb5H3_rTOe/maxresdefault.jpg",
+   "description": "Episode 198: the Nashville interview. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=IMb5H3_rTOe"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/IMb5H3_rTOe/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "hUwoOA--15z": {
+   "id": "hUwoOA--15z",
+   "title": "Episode 197: how to book a venue",
+   "webpage_url": "https://www.youtube.com/watch?v=hUwoOA--15z",
+   "duration": 2040,
+   "view_count": 5016,
+   "like_count": 200,
+   "comment_count": 20,
+   "upload_date": "20261112",
+   "timestamp": 1794484800,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/hUwoOA--15z/maxresdefault.jpg",
+   "description": "Episode 197: how to book a venue. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=hUwoOA--15z"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/hUwoOA--15z/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "8b04ZWvHRMz": {
+   "id": "8b04ZWvHRMz",
+   "title": "Episode 196: the tour manager speaks",
+   "webpage_url": "https://www.youtube.com/watch?v=8b04ZWvHRMz",
+   "duration": 2100,
+   "view_count": 5520,
+   "like_count": 220,
+   "comment_count": 22,
+   "upload_date": "20261108",
+   "timestamp": 1794139200,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/8b04ZWvHRMz/maxresdefault.jpg",
+   "description": "Episode 196: the tour manager speaks. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=8b04ZWvHRMz"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/8b04ZWvHRMz/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "kTc324IfUvm": {
+   "id": "kTc324IfUvm",
+   "title": "Episode 195: sleeping in a van",
+   "webpage_url": "https://www.youtube.com/watch?v=kTc324IfUvm",
+   "duration": 2160,
+   "view_count": 5376,
+   "like_count": 215,
+   "comment_count": 21,
+   "upload_date": "20261103",
+   "timestamp": 1793707200,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/kTc324IfUvm/maxresdefault.jpg",
+   "description": "Episode 195: sleeping in a van. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=kTc324IfUvm"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/kTc324IfUvm/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "E3vpAwJje1e": {
+   "id": "E3vpAwJje1e",
+   "title": "Episode 194: songwriting on the move",
+   "webpage_url": "https://www.youtube.com/watch?v=E3vpAwJje1e",
+   "duration": 2220,
+   "view_count": 8160,
+   "like_count": 326,
+   "comment_count": 32,
+   "upload_date": "20261028",
+   "timestamp": 1793188800,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/E3vpAwJje1e/maxresdefault.jpg",
+   "description": "Episode 194: songwriting on the move. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=E3vpAwJje1e"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/E3vpAwJje1e/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "HNL8lkRCFDJ": {
+   "id": "HNL8lkRCFDJ",
+   "title": "Episode 193: fan mail special",
+   "webpage_url": "https://www.youtube.com/watch?v=HNL8lkRCFDJ",
+   "duration": 2280,
+   "view_count": 11808,
+   "like_count": 472,
+   "comment_count": 47,
+   "upload_date": "20261021",
+   "timestamp": 1792584000,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/HNL8lkRCFDJ/maxresdefault.jpg",
+   "description": "Episode 193: fan mail special. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=HNL8lkRCFDJ"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/HNL8lkRCFDJ/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "uwJ6soo78rP": {
+   "id": "uwJ6soo78rP",
+   "title": "Episode 192: the one that got away",
+   "webpage_url": "https://www.youtube.com/watch?v=uwJ6soo78rP",
+   "duration": 2340,
+   "view_count": 10584,
+   "like_count": 423,
+   "comment_count": 42,
+   "upload_date": "20261013",
+   "timestamp": 1791892800,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/uwJ6soo78rP/maxresdefault.jpg",
+   "description": "Episode 192: the one that got away. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=uwJ6soo78rP"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/uwJ6soo78rP/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "DIxJ0Pm7GTC": {
+   "id": "DIxJ0Pm7GTC",
+   "title": "Episode 191: gear talk",
+   "webpage_url": "https://www.youtube.com/watch?v=DIxJ0Pm7GTC",
+   "duration": 2400,
+   "view_count": 15048,
+   "like_count": 601,
+   "comment_count": 60,
+   "upload_date": "20261005",
+   "timestamp": 1791201600,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/DIxJ0Pm7GTC/maxresdefault.jpg",
+   "description": "Episode 191: gear talk. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=DIxJ0Pm7GTC"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/DIxJ0Pm7GTC/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  },
+  "gs0h57GElOW": {
+   "id": "gs0h57GElOW",
+   "title": "Episode 190: first show back",
+   "webpage_url": "https://www.youtube.com/watch?v=gs0h57GElOW",
+   "duration": 2460,
+   "view_count": 15840,
+   "like_count": 633,
+   "comment_count": 63,
+   "upload_date": "20260926",
+   "timestamp": 1790424000,
+   "channel_id": "UCabcdefresearch00000006",
+   "channel": "The Tour Podcast",
+   "uploader": "The Tour Podcast",
+   "uploader_id": "@TheTourPodcast",
+   "channel_follower_count": 8300,
+   "availability": "public",
+   "live_status": "not_live",
+   "age_limit": 0,
+   "language": "en",
+   "chapters": null,
+   "heatmap": null,
+   "categories": [
+    "Entertainment"
+   ],
+   "thumbnail": "https://i.ytimg.com/vi/gs0h57GElOW/maxresdefault.jpg",
+   "description": "Episode 190: first show back. Subscribe for more.",
+   "formats": [
+    {
+     "format_id": "137",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?expire=1796140000&ei=SECRETSIG123&id=gs0h57GElOW"
+    }
+   ],
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0",
+    "Cookie": "SID=SECRETCOOKIE; HSID=SECRETCOOKIE2"
+   },
+   "requested_formats": [
+    {
+     "format_id": "299",
+     "url": "https://rr3---sn-8xgp1vo-p5qe.googlevideo.com/videoplayback?sig=SECRETSIG123"
+    }
+   ],
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/gs0h57GElOW/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    }
+   ],
+   "automatic_captions": {},
+   "subtitles": {},
+   "extractor": "youtube",
+   "extractor_key": "Youtube",
+   "channel_url": "https://www.youtube.com/channel/x",
+   "uploader_url": "https://www.youtube.com/@x",
+   "epoch": 1796126400,
+   "playable_in_embed": true,
+   "tags": [
+    "podcast"
+   ],
+   "format": "299 - 1920x1080"
+  }
+ }
+}

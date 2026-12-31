@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sign in with publik</title>
+    <title>publikclip</title>
     <style>
-      :root { color-scheme: dark; }
+      :root { color-scheme: only dark; }
       * { box-sizing: border-box; }
       html, body { height: 100%; margin: 0; }
       body {
@@ -18,10 +18,12 @@
         -webkit-user-select: none;
         user-select: none;
       }
-      main { width: 100%; padding: 28px 32px; }
-      h1 { font-size: 20px; margin: 0 40px 10px 0; letter-spacing: 0.01em; } /* the bug button is at its right */
+      main { width: min(100% - 48px, 420px); padding: 28px 32px; border: 1px solid #4a4538; }
+      .brand { font-size: 24px; font-weight: 800; color: #f3efe6; margin-bottom: 16px; }
+      h1 { font-size: 20px; margin: 0 40px 10px 0; letter-spacing: 0.01em; }
       p { margin: 0 0 8px; color: #cfc8ba; }
-      .note { color: #f0a640; min-height: 1.5em; }
+      .note { color: #f0a640; }
+      .note:empty { display: none; }
       .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
       button {
         font: inherit;
@@ -39,7 +41,9 @@
   </head>
   <body>
     <main id="gate" aria-live="polite">
+      <p class="brand">publikclip</p>
       <h1 id="title">Sign in with publik</h1>
+      <p id="sign-in-purpose">Sign in to link this computer to your Publik account and use Publik API for clip research and editing.</p>
       <p id="body"></p>
       <p id="note" class="note"></p>
       <div id="buttons" class="buttons"></div>

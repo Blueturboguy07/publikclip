@@ -22,11 +22,13 @@ Everything is local; nothing is shared.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import sqlite3
 import subprocess
 import time
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 
@@ -99,20 +101,25 @@ THUMB_BACKFILL_PER_SYNC = 15
 DURATION_PROBES_PER_SYNC = 10
 
 
-def _connect() -> sqlite3.Connection:
+@contextlib.contextmanager
+def _connect() -> Iterator[sqlite3.Connection]:
     config.ensure_home()
     conn = sqlite3.connect(config.db_path(), timeout=30.0)
-    conn.row_factory = sqlite3.Row
-    conn.executescript(SCHEMA)
-    have = {
-        (table, row["name"])
-        for table, _, _ in _MIGRATIONS
-        for row in conn.execute(f"PRAGMA table_info({table})")
-    }
-    for table, column, decl in _MIGRATIONS:
-        if (table, column) not in have:
-            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
-    return conn
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.executescript(SCHEMA)
+        have = {
+            (table, row["name"])
+            for table, _, _ in _MIGRATIONS
+            for row in conn.execute(f"PRAGMA table_info({table})")
+        }
+        for table, column, decl in _MIGRATIONS:
+            if (table, column) not in have:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def _parse_ts(iso: str | None) -> float | None:
